@@ -1,4 +1,5 @@
 import uuid
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
@@ -30,6 +31,11 @@ class ResetPasswordRequest(BaseModel):
     password: str = Field(min_length=8, max_length=128)
 
 
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(min_length=1)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -38,6 +44,14 @@ class UserOut(BaseModel):
     name: str
     role: UserRole
     phone: str | None = None
+    preferred_locale: str = "en"
+    preferred_country_code: str = "KE"
+    assigned_country_code: str | None = None
+
+
+class UpdatePreferencesRequest(BaseModel):
+    preferred_locale: Literal["en", "fr", "vi"] | None = None
+    preferred_country_code: str | None = Field(default=None, min_length=2, max_length=2)
 
 
 class TokenPair(BaseModel):

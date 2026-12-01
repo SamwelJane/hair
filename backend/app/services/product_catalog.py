@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models.catalog import Category, Product, ProductVariant, Supplier
-from app.models.enums import ProductStatus, ReviewStatus
+from app.models.enums import ProductStatus, ReviewStatus, StockType
 from app.models.orders import Review
 
 SortOption = Literal["newest", "price_asc", "price_desc"]
@@ -31,8 +31,21 @@ class ProductFilters:
     sort: SortOption = "newest"
 
 
-def _apply_filters(stmt: Select, filters: ProductFilters) -> Select:
-    stmt = stmt.where(Product.status == ProductStatus.PUBLISHED)
+def _retail_price_expr(default_commission_pct: Decimal):
+    margin_pct = func.coalesce(func.nullif(Supplier.default_margin_pct, 0), default_commission_pct)
+    return Product.base_price_usd * (1 + (margin_pct / 100))
+
+
+def _apply_filters(stmt: Select, filters: ProductFilters, *, default_commission_pct: Decimal = Decimal(0)) -> Select:
+    stmt = stmt.where(Product.status == ProductStatus.PUBLISHED, Product.stock_type != StockType.DISCONTINUED)
+
+    need_supplier_join = (
+        filters.min_price_usd is not None
+        or filters.max_price_usd is not None
+        or filters.sort in ("price_asc", "price_desc")
+    )
+    if need_supplier_join:
+        stmt = stmt.join(Supplier, Product.supplier_id == Supplier.id)
 
     if filters.category_slug:
         stmt = stmt.where(Product.category.has(Category.slug == filters.category_slug))
@@ -50,9 +63,9 @@ def _apply_filters(stmt: Select, filters: ProductFilters) -> Select:
             )
         )
     if filters.min_price_usd is not None:
-        stmt = stmt.where(Product.base_price_usd >= filters.min_price_usd)
+        stmt = stmt.where(_retail_price_expr(default_commission_pct) >= filters.min_price_usd)
     if filters.max_price_usd is not None:
-        stmt = stmt.where(Product.base_price_usd <= filters.max_price_usd)
+        stmt = stmt.where(_retail_price_expr(default_commission_pct) <= filters.max_price_usd)
     if filters.length or filters.texture or filters.color:
         conditions = [ProductVariant.product_id == Product.id]
         if filters.length:
@@ -88,19 +101,33 @@ async def rating_summary(
 
 
 async def list_published_products(
-    db: AsyncSession, filters: ProductFilters, *, page: int, page_size: int
+    db: AsyncSession,
+    filters: ProductFilters,
+    *,
+    page: int,
+    page_size: int,
+    default_commission_pct: Decimal = Decimal(0),
 ) -> tuple[list[Product], int, dict[uuid.UUID, tuple[float | None, int]]]:
-    total = await db.scalar(_apply_filters(select(func.count(Product.id)), filters)) or 0
+    total = (
+        await db.scalar(
+            _apply_filters(select(func.count(Product.id)), filters, default_commission_pct=default_commission_pct)
+        )
+        or 0
+    )
 
-    stmt = _apply_filters(select(Product), filters)
+    stmt = _apply_filters(select(Product), filters, default_commission_pct=default_commission_pct)
     if filters.sort == "price_asc":
-        stmt = stmt.order_by(Product.base_price_usd.asc())
+        stmt = stmt.order_by(_retail_price_expr(default_commission_pct).asc())
     elif filters.sort == "price_desc":
-        stmt = stmt.order_by(Product.base_price_usd.desc())
+        stmt = stmt.order_by(_retail_price_expr(default_commission_pct).desc())
     else:
         stmt = stmt.order_by(Product.created_at.desc())
 
-    stmt = stmt.options(selectinload(Product.images)).offset((page - 1) * page_size).limit(page_size)
+    stmt = (
+        stmt.options(selectinload(Product.images), selectinload(Product.supplier), selectinload(Product.variants))
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    )
     products = list((await db.execute(stmt)).scalars().all())
 
     ratings = await rating_summary(db, [p.id for p in products])
@@ -159,7 +186,13 @@ async def list_active_suppliers(db: AsyncSession) -> list[Supplier]:
 
 
 async def list_variant_facets(db: AsyncSession) -> tuple[list[str], list[str], list[str]]:
-    rows = (await db.execute(select(ProductVariant.length, ProductVariant.texture, ProductVariant.color))).all()
+    rows = (
+        await db.execute(
+            select(ProductVariant.length, ProductVariant.texture, ProductVariant.color)
+            .join(Product, ProductVariant.product_id == Product.id)
+            .where(Product.status == ProductStatus.PUBLISHED, Product.stock_type != StockType.DISCONTINUED)
+        )
+    ).all()
     lengths = sorted({r[0] for r in rows if r[0]})
     textures = sorted({r[1] for r in rows if r[1]})
     colors = sorted({r[2] for r in rows if r[2]})

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiClient } from "../../lib/apiClient";
 
 /** Admin Promotions Page — /admin/promotions
  *
@@ -24,17 +25,7 @@ const STATUS_COLORS: Record<string, string> = {
   EXPIRED: "promo-status--expired",
 };
 
-function authHeaders() {
-  return {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${localStorage.getItem("access_token")}`,
-  };
-}
-
-function fetchAllPromotions(status: string) {
-  const q = status ? `?status=${status}` : "";
-  return fetch(`/api/admin/promotions${q}`, { headers: authHeaders() }).then((r) => r.json());
-}
+type PromotionStatus = "PENDING" | "APPROVED" | "REJECTED" | "ACTIVE" | "EXPIRED";
 
 type Promotion = {
   id: string;
@@ -66,22 +57,27 @@ export function AdminPromotionsPage() {
 
   const { data: promotions = [], isLoading } = useQuery({
     queryKey: ["admin-promotions", filterStatus],
-    queryFn: () => fetchAllPromotions(filterStatus),
+    queryFn: async () => {
+      const { data, error } = await apiClient.GET("/admin/promotions", {
+        params: { query: filterStatus ? { status: filterStatus as PromotionStatus } : {} },
+      });
+      if (error) throw error;
+      return data;
+    },
   });
 
   const approveMutation = useMutation({
     mutationFn: async ({ id, notes, start, days }: { id: string; notes: string; start: string; days: number }) => {
-      const res = await fetch(`/api/admin/promotions/${id}/approve`, {
-        method: "POST",
-        headers: authHeaders(),
-        body: JSON.stringify({
+      const { data, error } = await apiClient.POST("/admin/promotions/{promotion_id}/approve", {
+        params: { path: { promotion_id: id } },
+        body: {
           admin_notes: notes || null,
           start_date: start || null,
           duration_days: days,
-        }),
+        },
       });
-      if (!res.ok) throw new Error(await res.text());
-      return res.json();
+      if (error) throw error;
+      return data;
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["admin-promotions"] });
@@ -93,13 +89,12 @@ export function AdminPromotionsPage() {
 
   const rejectMutation = useMutation({
     mutationFn: async ({ id, notes }: { id: string; notes: string }) => {
-      const res = await fetch(`/api/admin/promotions/${id}/reject`, {
-        method: "POST",
-        headers: authHeaders(),
-        body: JSON.stringify({ admin_notes: notes }),
+      const { data, error } = await apiClient.POST("/admin/promotions/{promotion_id}/reject", {
+        params: { path: { promotion_id: id } },
+        body: { admin_notes: notes },
       });
-      if (!res.ok) throw new Error(await res.text());
-      return res.json();
+      if (error) throw error;
+      return data;
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["admin-promotions"] });

@@ -150,6 +150,7 @@ export function useCreateExternalShipment() {
       customerName: string;
       customerPhone: string;
       customerEmail?: string;
+      destinationCountryCode?: string;
       supplierReference?: string;
       notes?: string;
       weightGrams?: number;
@@ -162,6 +163,7 @@ export function useCreateExternalShipment() {
           customer_name: payload.customerName,
           customer_phone: payload.customerPhone,
           customer_email: payload.customerEmail,
+          destination_country_code: payload.destinationCountryCode ?? "KE",
           supplier_reference: payload.supplierReference,
           notes: payload.notes,
           weight_grams: payload.weightGrams,
@@ -238,11 +240,20 @@ export function useConsolidation(consolidationId: string | undefined) {
 export function useCreateConsolidation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (payload: { originWarehouseId?: string; destinationWarehouseId?: string; freightMethod?: string; freightProvider?: string } = {}) => {
+    mutationFn: async (
+      payload: {
+        originWarehouseId?: string;
+        destinationWarehouseId?: string;
+        destinationCountryCode?: string;
+        freightMethod?: string;
+        freightProvider?: string;
+      } = {},
+    ) => {
       const { data, error } = await apiClient.POST("/warehouse/consolidations", {
         body: {
           origin_warehouse_id: payload.originWarehouseId,
           destination_warehouse_id: payload.destinationWarehouseId,
+          destination_country_code: payload.destinationCountryCode ?? "KE",
           freight_method: payload.freightMethod,
           freight_provider: payload.freightProvider,
         },
@@ -469,6 +480,29 @@ export function useClearCustoms(declarationId: string) {
       void queryClient.invalidateQueries({ queryKey: ["warehouse-customs-declaration", declarationId] });
       void queryClient.invalidateQueries({ queryKey: ["warehouse-customs-declarations"] });
       void queryClient.invalidateQueries({ queryKey: ["warehouse-consolidations"] });
+    },
+  });
+}
+
+export function useDeliverPackage(packageId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: { recipientName: string; deliveryMethod: string; notes?: string }) => {
+      const { data, error } = await apiClient.POST("/warehouse/packages/{package_id}/deliver", {
+        params: { path: { package_id: packageId } },
+        body: {
+          recipient_name: payload.recipientName,
+          delivery_method: payload.deliveryMethod,
+          notes: payload.notes,
+        },
+      });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["warehouse-package", packageId] });
+      void queryClient.invalidateQueries({ queryKey: ["warehouse-packages"] });
+      void queryClient.invalidateQueries({ queryKey: ["warehouse-dashboard"] });
     },
   });
 }

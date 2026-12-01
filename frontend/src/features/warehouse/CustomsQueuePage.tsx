@@ -20,19 +20,21 @@ export function CustomsQueuePage() {
       </div>
 
       {isLoading ? <p>Loading...</p> : (
-        <table className="page-table">
-          <thead><tr><th>Consolidation</th><th>HS Code</th><th>Declared Value</th><th>Status</th></tr></thead>
-          <tbody>
-            {data?.declarations.map((d) => (
-              <tr key={d.id}>
-                <td><Link to={`/warehouse/customs/${d.id}`}>{d.consolidation_code ?? d.id}</Link></td>
-                <td>{d.hs_code ?? "-"}</td>
-                <td>{d.declared_value_usd != null ? `$${d.declared_value_usd}` : "-"}</td>
-                <td><span className="badge">{d.status.replaceAll("_", " ")}</span></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="table-scroll">
+          <table className="page-table">
+            <thead><tr><th>Consolidation</th><th>HS Code</th><th>Declared Value</th><th>Status</th></tr></thead>
+            <tbody>
+              {data?.declarations.map((d) => (
+                <tr key={d.id}>
+                  <td><Link to={`/warehouse/customs/${d.id}`}>{d.consolidation_code ?? d.id}</Link></td>
+                  <td>{d.hs_code ?? "-"}</td>
+                  <td>{d.declared_value_usd != null ? `$${d.declared_value_usd}` : "-"}</td>
+                  <td><span className="badge">{d.status.replaceAll("_", " ")}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {data?.declarations.length === 0 && <p>No customs declarations found.</p>}
 

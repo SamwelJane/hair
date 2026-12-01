@@ -23,6 +23,7 @@ async def create_external_shipment(
     customer_name: str,
     customer_phone: str,
     customer_email: str | None,
+    destination_country_code: str = "KE",
     supplier_reference: str | None,
     notes: str | None,
     weight_grams: int | None,
@@ -36,12 +37,14 @@ async def create_external_shipment(
     atomic step, mirroring the real single-screen intake workflow (spec
     section 12: enter customer/supplier/package details, generate tracking
     number, create package, all before printing the label)."""
-    tracking_number = await generate_external_shipment_tracking_number(db)
+    country_code = destination_country_code.strip().upper()
+    tracking_number = await generate_external_shipment_tracking_number(db, country_code=country_code)
     shipment = ExternalShipment(
         tracking_number=tracking_number,
         customer_name=customer_name,
         customer_phone=customer_phone,
         customer_email=customer_email,
+        destination_country_code=country_code,
         supplier_reference=supplier_reference,
         notes=notes,
         created_by_id=actor_user_id,
@@ -80,7 +83,11 @@ async def create_external_shipment(
         action="CREATE_EXTERNAL_SHIPMENT",
         entity_type="ExternalShipment",
         entity_id=str(shipment.id),
-        metadata={"trackingNumber": tracking_number, "customerPhone": customer_phone},
+        metadata={
+            "trackingNumber": tracking_number,
+            "customerPhone": customer_phone,
+            "destinationCountry": country_code,
+        },
     )
     await db.commit()
     await db.refresh(shipment)

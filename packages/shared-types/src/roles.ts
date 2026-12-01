@@ -5,8 +5,16 @@ export const ADMIN_ROLES = ["ADMIN", "STAFF"] as const;
 export const SUPPLIER_ROLES = ["SUPPLIER"] as const;
 export const WAREHOUSE_ROLES = ["WAREHOUSE"] as const;
 export const KENYA_OPS_ROLES = ["KENYA_OPS"] as const;
+export const COUNTRY_REP_ROLES = ["COUNTRY_REP", "KENYA_OPS"] as const;
 
-export type UserRole = "ADMIN" | "STAFF" | "SUPPLIER" | "CUSTOMER" | "WAREHOUSE" | "KENYA_OPS";
+export type UserRole =
+  | "ADMIN"
+  | "STAFF"
+  | "SUPPLIER"
+  | "CUSTOMER"
+  | "WAREHOUSE"
+  | "KENYA_OPS"
+  | "COUNTRY_REP";
 
 export function isAdminRole(role: UserRole): boolean {
   return (ADMIN_ROLES as readonly string[]).includes(role);
@@ -21,5 +29,9 @@ export function isWarehouseRole(role: UserRole): boolean {
 }
 
 export function isKenyaOpsRole(role: UserRole): boolean {
-  return (KENYA_OPS_ROLES as readonly string[]).includes(role);
+  return (COUNTRY_REP_ROLES as readonly string[]).includes(role);
+}
+
+export function isCountryRepRole(role: UserRole): boolean {
+  return (COUNTRY_REP_ROLES as readonly string[]).includes(role);
 }

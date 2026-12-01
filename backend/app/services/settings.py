@@ -70,9 +70,14 @@ async def toggle_discount_code_active(db: AsyncSession, discount_id: uuid.UUID, 
     return discount
 
 
-async def update_exchange_rate(db: AsyncSession, *, rate: Decimal, actor_user_id: uuid.UUID) -> ExchangeRate:
+async def update_exchange_rate(
+    db: AsyncSession, *, rate: Decimal, actor_user_id: uuid.UUID, target_currency: str = "KES"
+) -> ExchangeRate:
+    normalized_currency = target_currency.strip().upper()
     existing = await db.scalar(
-        select(ExchangeRate).where(ExchangeRate.base_currency == "USD", ExchangeRate.target_currency == "KES")
+        select(ExchangeRate).where(
+            ExchangeRate.base_currency == "USD", ExchangeRate.target_currency == normalized_currency
+        )
     )
     previous_rate = existing.rate if existing else None
 
@@ -81,12 +86,22 @@ async def update_exchange_rate(db: AsyncSession, *, rate: Decimal, actor_user_id
         existing.updated_by_id = actor_user_id
         record = existing
     else:
-        record = ExchangeRate(base_currency="USD", target_currency="KES", rate=rate, updated_by_id=actor_user_id)
+        record = ExchangeRate(
+            base_currency="USD", target_currency=normalized_currency, rate=rate, updated_by_id=actor_user_id
+        )
         db.add(record)
 
     await log_audit(
-        db, user_id=actor_user_id, action="UPDATE_EXCHANGE_RATE", entity_type="ExchangeRate", entity_id="USD_KES",
-        metadata={"from": str(previous_rate) if previous_rate is not None else None, "to": str(rate)},
+        db,
+        user_id=actor_user_id,
+        action="UPDATE_EXCHANGE_RATE",
+        entity_type="ExchangeRate",
+        entity_id=f"USD_{normalized_currency}",
+        metadata={
+            "currency": normalized_currency,
+            "from": str(previous_rate) if previous_rate is not None else None,
+            "to": str(rate),
+        },
     )
     await db.commit()
     await db.refresh(record)
@@ -132,6 +147,15 @@ async def upsert_shipping_rule(
     estimated_days_min: int,
     estimated_days_max: int,
     actor_user_id: uuid.UUID,
+    currency_code: str = "KES",
+    currency_symbol: str = "KSh",
+    decimal_places: int = 0,
+    default_locale: str = "en",
+    fx_spread_pct: Decimal = Decimal(0),
+    is_active: bool = True,
+    local_hub_name: str | None = None,
+    local_hub_address: str | None = None,
+    local_support_whatsapp: str | None = None,
 ) -> CountryShippingRule:
     normalized_code = country_code.strip().upper()
     existing = await db.scalar(select(CountryShippingRule).where(CountryShippingRule.country_code == normalized_code))
@@ -143,12 +167,36 @@ async def upsert_shipping_rule(
         existing.customs_rate_pct = customs_rate_pct
         existing.estimated_days_min = estimated_days_min
         existing.estimated_days_max = estimated_days_max
+        existing.currency_code = currency_code.strip().upper()
+        existing.currency_symbol = currency_symbol
+        existing.decimal_places = decimal_places
+        existing.default_locale = default_locale
+        existing.fx_spread_pct = fx_spread_pct
+        existing.is_active = is_active
+        if local_hub_name is not None:
+            existing.local_hub_name = local_hub_name
+        existing.local_hub_address = local_hub_address
+        existing.local_support_whatsapp = local_support_whatsapp
         rule = existing
     else:
         rule = CountryShippingRule(
-            country_code=normalized_code, country_name=country_name, base_fee_usd=base_fee_usd,
-            per_kg_fee_usd=per_kg_fee_usd, customs_rate_pct=customs_rate_pct,
-            estimated_days_min=estimated_days_min, estimated_days_max=estimated_days_max,
+            country_code=normalized_code,
+            flag_code=normalized_code,
+            country_name=country_name,
+            base_fee_usd=base_fee_usd,
+            per_kg_fee_usd=per_kg_fee_usd,
+            customs_rate_pct=customs_rate_pct,
+            estimated_days_min=estimated_days_min,
+            estimated_days_max=estimated_days_max,
+            currency_code=currency_code.strip().upper(),
+            currency_symbol=currency_symbol,
+            decimal_places=decimal_places,
+            default_locale=default_locale,
+            fx_spread_pct=fx_spread_pct,
+            is_active=is_active,
+            local_hub_name=local_hub_name or f"{country_name} Collection Hub",
+            local_hub_address=local_hub_address,
+            local_support_whatsapp=local_support_whatsapp,
         )
         db.add(rule)
 

@@ -5,7 +5,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_db
-from app.core.permissions import require_permission
+from app.core.permissions import effective_rep_country, require_permission
 from app.models.consolidation import Consolidation
 from app.models.identity import User
 from app.models.packages import Package
@@ -57,6 +57,7 @@ async def _consolidation_to_out(db: AsyncSession, consolidation: Consolidation) 
         shipment_code=consolidation.shipment_code,
         origin_warehouse_id=consolidation.origin_warehouse_id,
         destination_warehouse_id=consolidation.destination_warehouse_id,
+        destination_country_code=consolidation.destination_country_code,
         freight_method=consolidation.freight_method,
         freight_provider=consolidation.freight_provider,
         carrier=consolidation.carrier,
@@ -86,6 +87,7 @@ async def create_consolidation(
             db,
             origin_warehouse_id=payload.origin_warehouse_id,
             destination_warehouse_id=payload.destination_warehouse_id,
+            destination_country_code=payload.destination_country_code,
             freight_method=payload.freight_method,
             freight_provider=payload.freight_provider,
             actor_user_id=user.id,
@@ -104,6 +106,10 @@ async def list_consolidations(
 ) -> ConsolidationListOut:
     stmt = select(Consolidation)
     count_stmt = select(func.count()).select_from(Consolidation)
+    rep_country = effective_rep_country(user)
+    if rep_country:
+        stmt = stmt.where(Consolidation.destination_country_code == rep_country)
+        count_stmt = count_stmt.where(Consolidation.destination_country_code == rep_country)
     if status:
         stmt = stmt.where(Consolidation.status == status)
         count_stmt = count_stmt.where(Consolidation.status == status)
@@ -116,6 +122,7 @@ async def list_consolidations(
         ConsolidationListItemOut(
             id=c.id,
             consolidation_code=c.consolidation_code,
+            destination_country_code=c.destination_country_code,
             status=c.status,
             total_weight_grams=c.total_weight_grams,
             total_volume_cbm=c.total_volume_cbm,
@@ -136,6 +143,9 @@ async def get_consolidation(
     consolidation = await db.get(Consolidation, consolidation_id)
     if consolidation is None:
         raise HTTPException(status_code=404, detail="Consolidation not found")
+    rep_country = effective_rep_country(user)
+    if rep_country and consolidation.destination_country_code != rep_country:
+        raise HTTPException(status_code=403, detail="Access denied for this country corridor")
     return await _consolidation_to_out(db, consolidation)
 
 
@@ -156,6 +166,7 @@ async def add_package(
         consolidation_service.ConsolidationNotOpenError,
         consolidation_service.PackageAlreadyAssignedError,
         consolidation_service.PackageNotEligibleError,
+        consolidation_service.CrossCountryConsolidationError,
     ) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return await _consolidation_to_out(db, consolidation)
@@ -262,6 +273,12 @@ async def arrive_kenya(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(require_permission("consolidation.receive")),
 ) -> ConsolidationOut:
+    existing = await db.get(Consolidation, consolidation_id)
+    if existing is None:
+        raise HTTPException(status_code=404, detail=f"Consolidation {consolidation_id} not found.")
+    rep_country = effective_rep_country(user)
+    if rep_country and existing.destination_country_code != rep_country:
+        raise HTTPException(status_code=403, detail="Access denied for this country corridor")
     try:
         consolidation = await consolidation_service.mark_arrived_kenya(
             db, consolidation_id=consolidation_id, actor_user_id=user.id
@@ -271,6 +288,15 @@ async def arrive_kenya(
     except consolidation_service.InvalidConsolidationTransitionError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return await _consolidation_to_out(db, consolidation)
+
+
+@router.post("/{consolidation_id}/arrive-destination", response_model=ConsolidationOut)
+async def arrive_destination(
+    consolidation_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_permission("consolidation.receive")),
+) -> ConsolidationOut:
+    return await arrive_kenya(consolidation_id=consolidation_id, db=db, user=user)
 
 
 @router.post("/{consolidation_id}/exceptions", response_model=OpsExceptionOut, status_code=201)

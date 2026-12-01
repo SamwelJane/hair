@@ -51,7 +51,7 @@ async def test_supplier_can_create_product_scoped_to_own_supplier_and_country(cl
     assert resp.status_code == 201
     body = resp.json()
     assert body["slug"] == "curly-bundle-18in"
-    assert body["status"] == "published"
+    assert body["status"] == "draft"
     assert body["country_of_origin"] == supplier.country
     assert "supplier_id" not in body
 

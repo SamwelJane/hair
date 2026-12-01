@@ -1,21 +1,10 @@
-import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { apiClient } from "../apiClient";
+import { AuthContext, AuthRequestError, type AuthContextValue } from "./useAuth";
 import { tokenStore } from "./tokenStore";
 
-interface AuthContextValue {
-  user: ReturnType<typeof tokenStore.getState>["user"];
-  accessToken: string | null;
-  initializing: boolean;
-  isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string) => Promise<void>;
-  logout: () => Promise<void>;
-}
-
-const AuthContext = createContext<AuthContextValue | null>(null);
-
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const state = useSyncExternalStore(tokenStore.subscribe, tokenStore.getState);
+  const state = useSyncExternalStore(tokenStore.subscribe, tokenStore.getState, tokenStore.getState);
 
   useEffect(() => {
     void tokenStore.initialize();
@@ -30,11 +19,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { data, error } = await apiClient.POST("/auth/login", { body: { email, password } });
       if (error) throw new AuthRequestError(error);
       tokenStore.applyTokenPair(data);
+      return data.user;
     },
     async register(name, email, password) {
       const { data, error } = await apiClient.POST("/auth/register", { body: { name, email, password } });
       if (error) throw new AuthRequestError(error);
       tokenStore.applyTokenPair(data);
+      return data.user;
     },
     async logout() {
       const refreshToken = tokenStore.getRefreshToken();
@@ -48,19 +39,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-export class AuthRequestError extends Error {
-  detail: unknown;
-
-  constructor(detail: unknown) {
-    super(typeof detail === "object" && detail && "detail" in detail ? String((detail as { detail: unknown }).detail) : "Request failed");
-    this.detail = detail;
-  }
-}
-
-export function useAuth(): AuthContextValue {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used within AuthProvider");
-  return ctx;
 }

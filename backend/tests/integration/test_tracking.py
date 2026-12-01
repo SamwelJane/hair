@@ -41,7 +41,7 @@ async def test_track_platform_order_before_warehouse_receipt_shows_order_status(
     assert body["tracking_number"] == tracking_number
     assert body["status"] == "PENDING_PAYMENT"
     assert body["packages"] == []
-    assert body["events"] == []
+    assert [e["label"] for e in body["events"]] == ["Order Placed"]
 
 
 async def test_track_platform_order_through_full_pipeline(client, warehouse_user, vn_warehouse, checkout_fixtures):

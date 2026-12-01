@@ -23,20 +23,37 @@ class EmailAlreadyRegisteredError(Exception):
 
 
 async def create_user(
-    db: AsyncSession, *, email: str, name: str, role: UserRole, password: str, actor_user_id: uuid.UUID
+    db: AsyncSession,
+    *,
+    email: str,
+    name: str,
+    role: UserRole,
+    password: str,
+    actor_user_id: uuid.UUID,
+    assigned_country_code: str | None = None,
+    preferred_locale: str = "en",
 ) -> User:
     normalized_email = email.strip().lower()
     existing = await db.scalar(select(User).where(User.email == normalized_email))
     if existing is not None:
         raise EmailAlreadyRegisteredError(f"Email {normalized_email} is already registered")
 
-    user = User(email=normalized_email, name=name, role=role, password_hash=hash_password(password))
+    country_code = assigned_country_code.strip().upper() if assigned_country_code else None
+    user = User(
+        email=normalized_email,
+        name=name,
+        role=role,
+        password_hash=hash_password(password),
+        assigned_country_code=country_code,
+        preferred_locale=preferred_locale,
+        preferred_country_code=country_code or "KE",
+    )
     db.add(user)
     await db.flush()
 
     await log_audit(
         db, user_id=actor_user_id, action="CREATE_USER", entity_type="User", entity_id=str(user.id),
-        metadata={"email": normalized_email, "role": role.value},
+        metadata={"email": normalized_email, "role": role.value, "assignedCountryCode": country_code},
     )
     await db.commit()
     await db.refresh(user)
@@ -52,6 +69,12 @@ async def toggle_user_active(db: AsyncSession, user_id: uuid.UUID, *, actor_user
         raise UserNotFoundError(f"User {user_id} not found")
 
     user.is_active = not user.is_active
+    if not user.is_active:
+        await db.execute(
+            update(RefreshToken)
+            .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
+            .values(revoked_at=datetime.now(UTC))
+        )
     await log_audit(
         db, user_id=actor_user_id, action="ACTIVATE_USER" if user.is_active else "DEACTIVATE_USER",
         entity_type="User", entity_id=str(user_id),

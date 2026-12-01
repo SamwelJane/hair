@@ -1,12 +1,16 @@
+import { useState } from "react";
 import { useSearchParams } from "react-router";
+import { useLocale } from "../../lib/i18n/useLocale";
 import { ProductCard } from "./ProductCard";
-import { useCategories, useProductFacets, useProducts, useSuppliers, type ProductFilters } from "./hooks";
+import { useCategories, useProductFacets, useProducts, type ProductFilters } from "./hooks";
 
 export function ProductsPage() {
+  const { dict, activeCountry, fmt } = useLocale();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [draftQuery, setDraftQuery] = useState(searchParams.get("q") ?? "");
+
   const filters: ProductFilters = {
     category: searchParams.get("category") ?? undefined,
-    supplier_id: searchParams.get("supplierId") ?? undefined,
     q: searchParams.get("q") ?? undefined,
     min_price: searchParams.get("minPrice") ?? undefined,
     max_price: searchParams.get("maxPrice") ?? undefined,
@@ -19,7 +23,6 @@ export function ProductsPage() {
 
   const { data, isLoading, isError } = useProducts(filters);
   const { data: categories } = useCategories();
-  const { data: suppliers } = useSuppliers();
   const { data: facets } = useProductFacets();
 
   function updateFilter(key: string, value: string) {
@@ -30,52 +33,69 @@ export function ProductsPage() {
     setSearchParams(next);
   }
 
+  function clearFilters() {
+    setDraftQuery("");
+    setSearchParams(new URLSearchParams());
+  }
+
+  const hasFilters = Boolean(filters.category || filters.q || filters.length || filters.texture || filters.color);
+
   return (
     <div className="page">
-      <h1>Shop</h1>
+      <h1>{dict.catalog.heading}</h1>
+      <p className="muted" style={{ marginTop: "-0.35rem", marginBottom: "1rem" }}>
+        {fmt(dict.catalog.subtitle, {
+          currency: activeCountry.currency_code,
+          country: activeCountry.country_name,
+        })}
+      </p>
 
-      <form className="filter-bar" onSubmit={(e) => e.preventDefault()}>
+      <form
+        className="filter-bar"
+        onSubmit={(e) => {
+          e.preventDefault();
+          updateFilter("q", draftQuery.trim());
+        }}
+      >
         <input
           type="search"
-          placeholder="Search..."
-          defaultValue={filters.q ?? ""}
-          onBlur={(e) => updateFilter("q", e.target.value)}
+          placeholder={dict.nav.searchPlaceholder}
+          value={draftQuery}
+          onChange={(e) => setDraftQuery(e.target.value)}
         />
         <select value={filters.category ?? ""} onChange={(e) => updateFilter("category", e.target.value)}>
-          <option value="">All categories</option>
+          <option value="">{dict.catalog.allCategories}</option>
           {categories?.map((c) => (
             <option key={c.id} value={c.slug}>{c.name}</option>
           ))}
         </select>
-        <select value={filters.supplier_id ?? ""} onChange={(e) => updateFilter("supplierId", e.target.value)}>
-          <option value="">All suppliers</option>
-          {suppliers?.map((s) => (
-            <option key={s.id} value={s.id}>{s.name}</option>
-          ))}
-        </select>
         <select value={filters.length ?? ""} onChange={(e) => updateFilter("length", e.target.value)}>
-          <option value="">Any length</option>
+          <option value="">{dict.product.selectLength}</option>
           {facets?.lengths.map((l) => (
             <option key={l} value={l}>{l}</option>
           ))}
         </select>
         <select value={filters.texture ?? ""} onChange={(e) => updateFilter("texture", e.target.value)}>
-          <option value="">Any texture</option>
+          <option value="">{dict.product.selectTexture}</option>
           {facets?.textures.map((t) => (
             <option key={t} value={t}>{t}</option>
           ))}
         </select>
         <select value={filters.color ?? ""} onChange={(e) => updateFilter("color", e.target.value)}>
-          <option value="">Any color</option>
+          <option value="">{dict.product.selectColor}</option>
           {facets?.colors.map((c) => (
             <option key={c} value={c}>{c}</option>
           ))}
         </select>
         <select value={filters.sort ?? "newest"} onChange={(e) => updateFilter("sort", e.target.value)}>
-          <option value="newest">Newest</option>
-          <option value="price_asc">Price: Low to High</option>
-          <option value="price_desc">Price: High to Low</option>
+          <option value="newest">{dict.catalog.sortNewest}</option>
+          <option value="price_asc">{dict.catalog.sortPriceAsc}</option>
+          <option value="price_desc">{dict.catalog.sortPriceDesc}</option>
         </select>
+        <button type="submit">Apply</button>
+        {hasFilters && (
+          <button type="button" onClick={clearFilters}>Clear</button>
+        )}
       </form>
 
       {isLoading && <p>Loading products...</p>}
@@ -83,19 +103,24 @@ export function ProductsPage() {
 
       <div className="product-grid">
         {data?.items.map((product) => <ProductCard key={product.id} product={product} />)}
-        {data?.items.length === 0 && <p>No products match your filters.</p>}
+        {data?.items.length === 0 && (
+          <div className="callout">
+            <p>{dict.catalog.emptyTitle}</p>
+            <button type="button" onClick={clearFilters}>Reset Filters</button>
+          </div>
+        )}
       </div>
 
       {data && data.total > data.page_size && (
         <div className="pagination">
           <button
             type="button"
-            disabled={filters.page === 1}
+            disabled={(filters.page ?? 1) === 1}
             onClick={() => updateFilter("page", String((filters.page ?? 1) - 1))}
           >
             Previous
           </button>
-          <span>Page {filters.page}</span>
+          <span>Page {filters.page ?? 1}</span>
           <button
             type="button"
             disabled={(filters.page ?? 1) * data.page_size >= data.total}

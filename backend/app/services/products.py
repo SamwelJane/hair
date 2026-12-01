@@ -2,6 +2,7 @@ import uuid
 from decimal import Decimal
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -17,11 +18,17 @@ from app.models.catalog import (
 )
 from app.models.enums import (
     AttachmentType,
+    CapSize,
     DrawnType,
     HairCategory,
+    HairGrade,
+    LaceSize,
+    LaceType,
     ProductStatus,
+    StockType,
     TextureCategory,
     TipType,
+    WeftType,
     WigConstruction,
 )
 from app.services.audit import log_audit
@@ -38,6 +45,28 @@ class VariantNotFoundError(Exception):
 
 class TooManyImagesError(Exception):
     pass
+
+
+class DuplicateSkuError(Exception):
+    pass
+
+
+class InvalidProductDataError(Exception):
+    pass
+
+
+async def _unique_product_slug(db: AsyncSession, name: str, *, exclude_id: uuid.UUID | None = None) -> str:
+    base = slugify(name) or f"product-{uuid.uuid4().hex[:6]}"
+    candidate = base
+    suffix = 2
+    while True:
+        stmt = select(Product.id).where(Product.slug == candidate)
+        if exclude_id is not None:
+            stmt = stmt.where(Product.id != exclude_id)
+        if await db.scalar(stmt) is None:
+            return candidate
+        candidate = f"{base}-{suffix}"
+        suffix += 1
 
 
 class ProductInput:
@@ -62,6 +91,7 @@ class ProductInput:
         processing_time_days: int = 7,
         base_weight_grams: int = 200,
         status: ProductStatus = ProductStatus.PUBLISHED,
+        stock_type: StockType = StockType.MADE_TO_ORDER,
         drawn_type: DrawnType | None = None,
         texture_category: TextureCategory | None = None,
         attachment_type: AttachmentType | None = None,
@@ -69,6 +99,22 @@ class ProductInput:
         wig_construction: WigConstruction | None = None,
         wig_cap_size: str | None = None,
         wig_features: list[str] | None = None,
+        hair_grade: HairGrade | None = None,
+        texture_pattern: str | None = None,
+        lace_type: LaceType | None = None,
+        lace_size: LaceSize | None = None,
+        cap_size: CapSize | None = None,
+        weft_type: WeftType | None = None,
+        parting_style: str | None = None,
+        pieces_per_pack: int | None = None,
+        moq: int = 1,
+        wholesale_tiers: list[dict] | None = None,
+        pre_plucked: bool = False,
+        bleached_knots: bool = False,
+        baby_hair: bool = False,
+        glueless_elastic_band: bool = False,
+        video_url: str | None = None,
+        translations: dict[str, dict[str, str]] | None = None,
     ) -> None:
         self.name = name
         self.category_id = category_id
@@ -85,6 +131,7 @@ class ProductInput:
         self.processing_time_days = processing_time_days
         self.base_weight_grams = base_weight_grams
         self.status = status
+        self.stock_type = stock_type
         self.drawn_type = drawn_type
         self.texture_category = texture_category
         self.attachment_type = attachment_type
@@ -92,6 +139,22 @@ class ProductInput:
         self.wig_construction = wig_construction
         self.wig_cap_size = wig_cap_size
         self.wig_features = wig_features or []
+        self.hair_grade = hair_grade
+        self.texture_pattern = texture_pattern
+        self.lace_type = lace_type
+        self.lace_size = lace_size
+        self.cap_size = cap_size
+        self.weft_type = weft_type
+        self.parting_style = parting_style
+        self.pieces_per_pack = pieces_per_pack
+        self.moq = moq
+        self.wholesale_tiers = wholesale_tiers
+        self.pre_plucked = pre_plucked
+        self.bleached_knots = bleached_knots
+        self.baby_hair = baby_hair
+        self.glueless_elastic_band = glueless_elastic_band
+        self.video_url = video_url
+        self.translations = translations
 
 
 async def list_products_admin(
@@ -121,7 +184,7 @@ async def list_products_admin(
 async def create_product(db: AsyncSession, data: ProductInput, *, actor_user_id: uuid.UUID) -> Product:
     product = Product(
         name=data.name,
-        slug=slugify(data.name),
+        slug=await _unique_product_slug(db, data.name),
         category_id=data.category_id,
         supplier_id=data.supplier_id,
         description=data.description,
@@ -135,6 +198,7 @@ async def create_product(db: AsyncSession, data: ProductInput, *, actor_user_id:
         base_price_usd=data.base_price_usd,
         base_weight_grams=data.base_weight_grams,
         status=data.status,
+        stock_type=data.stock_type,
         hair_category=data.hair_category,
         drawn_type=data.drawn_type,
         texture_category=data.texture_category,
@@ -143,6 +207,22 @@ async def create_product(db: AsyncSession, data: ProductInput, *, actor_user_id:
         wig_construction=data.wig_construction,
         wig_cap_size=data.wig_cap_size,
         wig_features=data.wig_features,
+        hair_grade=data.hair_grade,
+        texture_pattern=data.texture_pattern,
+        lace_type=data.lace_type,
+        lace_size=data.lace_size,
+        cap_size=data.cap_size,
+        weft_type=data.weft_type,
+        parting_style=data.parting_style,
+        pieces_per_pack=data.pieces_per_pack,
+        moq=data.moq,
+        wholesale_tiers=data.wholesale_tiers,
+        pre_plucked=data.pre_plucked,
+        bleached_knots=data.bleached_knots,
+        baby_hair=data.baby_hair,
+        glueless_elastic_band=data.glueless_elastic_band,
+        video_url=data.video_url,
+        translations=data.translations,
     )
     db.add(product)
     await db.flush()
@@ -177,6 +257,7 @@ async def update_product(
     product.base_price_usd = data.base_price_usd
     product.base_weight_grams = data.base_weight_grams
     product.status = data.status
+    product.stock_type = data.stock_type
     product.hair_category = data.hair_category
     product.drawn_type = data.drawn_type
     product.texture_category = data.texture_category
@@ -185,6 +266,22 @@ async def update_product(
     product.wig_construction = data.wig_construction
     product.wig_cap_size = data.wig_cap_size
     product.wig_features = data.wig_features
+    product.hair_grade = data.hair_grade
+    product.texture_pattern = data.texture_pattern
+    product.lace_type = data.lace_type
+    product.lace_size = data.lace_size
+    product.cap_size = data.cap_size
+    product.weft_type = data.weft_type
+    product.parting_style = data.parting_style
+    product.pieces_per_pack = data.pieces_per_pack
+    product.moq = data.moq
+    product.wholesale_tiers = data.wholesale_tiers
+    product.pre_plucked = data.pre_plucked
+    product.bleached_knots = data.bleached_knots
+    product.baby_hair = data.baby_hair
+    product.glueless_elastic_band = data.glueless_elastic_band
+    product.video_url = data.video_url
+    product.translations = data.translations
 
     await log_audit(
         db, user_id=actor_user_id, action="UPDATE_PRODUCT", entity_type="Product", entity_id=str(product_id),
@@ -221,9 +318,15 @@ class VariantInput:
 async def create_variant(
     db: AsyncSession, product_id: uuid.UUID, data: VariantInput, *, actor_user_id: uuid.UUID
 ) -> ProductVariant:
+    product = await db.get(Product, product_id)
+    if product is None:
+        raise ProductNotFoundError(f"Product {product_id} not found")
+    if Decimal(product.base_price_usd) + Decimal(data.price_delta_usd) <= 0:
+        raise InvalidProductDataError("Final variant price (base price + price delta) must be greater than $0.00.")
+
     variant = ProductVariant(
         product_id=product_id,
-        sku=data.sku,
+        sku=data.sku.strip(),
         length=data.length,
         length_inches=parse_length_inches(data.length),
         density=data.density,
@@ -234,7 +337,11 @@ async def create_variant(
         weight_override_grams=data.weight_override_grams,
     )
     db.add(variant)
-    await db.flush()
+    try:
+        await db.flush()
+    except IntegrityError as exc:
+        await db.rollback()
+        raise DuplicateSkuError(f"SKU '{data.sku}' is already in use.") from exc
 
     await log_audit(
         db, user_id=actor_user_id, action="CREATE_PRODUCT_VARIANT", entity_type="ProductVariant",
@@ -248,10 +355,13 @@ async def create_variant(
 async def update_variant(
     db: AsyncSession, variant_id: uuid.UUID, data: VariantInput, *, actor_user_id: uuid.UUID
 ) -> ProductVariant:
-    variant = await db.get(ProductVariant, variant_id)
+    variant = await db.get(ProductVariant, variant_id, options=[selectinload(ProductVariant.product)])
     if variant is None:
         raise VariantNotFoundError(f"Variant {variant_id} not found")
+    if Decimal(variant.product.base_price_usd) + Decimal(data.price_delta_usd) <= 0:
+        raise InvalidProductDataError("Final variant price (base price + price delta) must be greater than $0.00.")
 
+    variant.sku = data.sku.strip()
     variant.length = data.length
     variant.length_inches = parse_length_inches(data.length)
     variant.density = data.density
@@ -261,9 +371,15 @@ async def update_variant(
     variant.stock_qty = data.stock_qty
     variant.weight_override_grams = data.weight_override_grams
 
+    try:
+        await db.flush()
+    except IntegrityError as exc:
+        await db.rollback()
+        raise DuplicateSkuError(f"SKU '{data.sku}' is already in use.") from exc
+
     await log_audit(
         db, user_id=actor_user_id, action="UPDATE_PRODUCT_VARIANT", entity_type="ProductVariant",
-        entity_id=str(variant_id), metadata={"productId": str(variant.product_id)},
+        entity_id=str(variant_id), metadata={"productId": str(variant.product_id), "sku": variant.sku},
     )
     await db.commit()
     await db.refresh(variant)

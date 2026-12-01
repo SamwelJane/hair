@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.deps import get_db, require_admin
+from app.integrations.cloudinary_client import InvalidImageError
 from app.models.catalog import Product
 from app.models.enums import ProductStatus
 from app.models.identity import User
@@ -16,6 +17,7 @@ from app.schemas.admin_products import (
     ProductRequest,
     ProductVariantOut,
     VariantRequest,
+    WholesaleTierIn,
 )
 from app.services import products as products_service
 
@@ -43,6 +45,7 @@ def _product_to_out(product: Product) -> ProductOut:
         processing_time_days=product.processing_time_days,
         base_weight_grams=product.base_weight_grams,
         status=product.status,
+        stock_type=product.stock_type,
         drawn_type=product.drawn_type,
         texture_category=product.texture_category,
         attachment_type=product.attachment_type,
@@ -50,6 +53,22 @@ def _product_to_out(product: Product) -> ProductOut:
         wig_construction=product.wig_construction,
         wig_cap_size=product.wig_cap_size,
         wig_features=product.wig_features,
+        hair_grade=product.hair_grade,
+        texture_pattern=product.texture_pattern,
+        lace_type=product.lace_type,
+        lace_size=product.lace_size,
+        cap_size=product.cap_size,
+        weft_type=product.weft_type,
+        parting_style=product.parting_style,
+        pieces_per_pack=product.pieces_per_pack,
+        moq=product.moq,
+        wholesale_tiers=[WholesaleTierIn(**t) for t in (product.wholesale_tiers or [])],
+        pre_plucked=product.pre_plucked,
+        bleached_knots=product.bleached_knots,
+        baby_hair=product.baby_hair,
+        glueless_elastic_band=product.glueless_elastic_band,
+        video_url=product.video_url,
+        translations=product.translations,
         variants=[
             ProductVariantOut(
                 id=v.id,
@@ -89,6 +108,7 @@ def _to_input(payload: ProductRequest) -> products_service.ProductInput:
         processing_time_days=payload.processing_time_days,
         base_weight_grams=payload.base_weight_grams,
         status=payload.status,
+        stock_type=payload.stock_type,
         drawn_type=payload.drawn_type,
         texture_category=payload.texture_category,
         attachment_type=payload.attachment_type,
@@ -96,6 +116,22 @@ def _to_input(payload: ProductRequest) -> products_service.ProductInput:
         wig_construction=payload.wig_construction,
         wig_cap_size=payload.wig_cap_size,
         wig_features=payload.wig_features,
+        hair_grade=payload.hair_grade,
+        texture_pattern=payload.texture_pattern,
+        lace_type=payload.lace_type,
+        lace_size=payload.lace_size,
+        cap_size=payload.cap_size,
+        weft_type=payload.weft_type,
+        parting_style=payload.parting_style,
+        pieces_per_pack=payload.pieces_per_pack,
+        moq=payload.moq,
+        wholesale_tiers=[t.model_dump(mode="json") for t in payload.wholesale_tiers] if payload.wholesale_tiers else None,
+        pre_plucked=payload.pre_plucked,
+        bleached_knots=payload.bleached_knots,
+        baby_hair=payload.baby_hair,
+        glueless_elastic_band=payload.glueless_elastic_band,
+        video_url=payload.video_url,
+        translations=payload.translations,
     )
 
 
@@ -170,21 +206,28 @@ async def create_variant(
     db: AsyncSession = Depends(get_db),
     admin: User = Depends(require_admin),
 ) -> ProductOut:
-    await products_service.create_variant(
-        db,
-        product_id,
-        products_service.VariantInput(
-            sku=payload.sku,
-            length=payload.length,
-            density=payload.density,
-            texture=payload.texture,
-            color=payload.color,
-            price_delta_usd=payload.price_delta_usd,
-            stock_qty=payload.stock_qty,
-            weight_override_grams=payload.weight_override_grams,
-        ),
-        actor_user_id=admin.id,
-    )
+    try:
+        await products_service.create_variant(
+            db,
+            product_id,
+            products_service.VariantInput(
+                sku=payload.sku,
+                length=payload.length,
+                density=payload.density,
+                texture=payload.texture,
+                color=payload.color,
+                price_delta_usd=payload.price_delta_usd,
+                stock_qty=payload.stock_qty,
+                weight_override_grams=payload.weight_override_grams,
+            ),
+            actor_user_id=admin.id,
+        )
+    except products_service.ProductNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except products_service.DuplicateSkuError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except products_service.InvalidProductDataError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     product = await _load_product(db, product_id)
     return _product_to_out(product)
 
@@ -215,6 +258,10 @@ async def update_variant(
         )
     except products_service.VariantNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except products_service.DuplicateSkuError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except products_service.InvalidProductDataError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     product = await _load_product(db, product_id)
     return _product_to_out(product)
 
@@ -242,6 +289,10 @@ async def upload_image(
     db: AsyncSession = Depends(get_db),
     admin: User = Depends(require_admin),
 ) -> ProductOut:
+    existing = await _load_product(db, product_id)
+    if variant_id is not None and variant_id not in {v.id for v in existing.variants}:
+        raise HTTPException(status_code=404, detail="Variant not found")
+
     file_bytes = await file.read()
     if not file_bytes:
         raise HTTPException(status_code=400, detail="Empty file")
@@ -250,8 +301,10 @@ async def upload_image(
         await products_service.upload_product_image(
             db, product_id, file_bytes, variant_id=variant_id, actor_user_id=admin.id
         )
-    except products_service.TooManyImagesError as exc:
+    except (products_service.TooManyImagesError, InvalidImageError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     product = await _load_product(db, product_id)
     return _product_to_out(product)

@@ -248,3 +248,92 @@ async def test_failed_mpesa_payment_leaves_order_unpaid_with_no_fulfilment_side_
 
     order_detail = (await client.get(f"/orders/{order_number}", params={"guest_token": guest_token})).json()
     assert order_detail["packages"] == []
+
+
+async def test_paid_to_delivered_auto_syncs_expected_manifest_and_kenya_handoff(
+    client, db, admin_user, warehouse_user, kenya_ops_user, vn_warehouse, checkout_fixtures
+):
+    from app.core.security import hash_password
+    from app.models.enums import UserRole
+    from app.models.identity import User
+    from app.models.payments import SupplierOrder
+
+    admin_headers = {"Authorization": f"Bearer {await _login(client, admin_user.email, 'adminpass1')}"}
+    warehouse_headers = await _warehouse_headers(client, warehouse_user)
+    kenya_headers = await _kenya_headers(client, kenya_ops_user)
+    customer_headers = await _register(client, "full-sync@example.com")
+
+    sup_user = User(
+        email="sup-sync@example.com",
+        name="Sup Sync",
+        password_hash=hash_password("suppass1"),
+        role=UserRole.SUPPLIER,
+    )
+    db.add(sup_user)
+    await db.flush()
+    checkout_fixtures["supplier"].user_id = sup_user.id
+    await db.commit()
+    supplier_headers = {"Authorization": f"Bearer {await _login(client, 'sup-sync@example.com', 'suppass1')}"}
+
+    checkout_resp = await client.post(
+        "/orders",
+        json=checkout_payload(checkout_fixtures["product"].id, checkout_fixtures["variant"].id),
+        headers=customer_headers,
+    )
+    order_number = checkout_resp.json()["order_number"]
+    tracking_number = checkout_resp.json()["tracking_number"]
+    order = (await db.execute(select(Order).where(Order.order_number == order_number))).scalar_one()
+    payment = (await db.execute(select(Payment).where(Payment.order_id == order.id))).scalar_one()
+
+    # Confirm bank payment -> auto-dispatches PAID -> SENT_TO_SUPPLIER
+    confirm_resp = await client.post(
+        "/payments/bank-transfer/confirm",
+        json={"payment_id": str(payment.id)},
+        headers=admin_headers,
+    )
+    assert confirm_resp.status_code == 200
+    await db.refresh(order)
+    assert order.status == OrderStatus.SENT_TO_SUPPLIER
+
+    so = (await db.execute(select(SupplierOrder).where(SupplierOrder.order_id == order.id))).scalar_one()
+    await client.post(f"/supplier/orders/{so.id}/status", json={"to_status": "ACKNOWLEDGED", "eta_days": 4}, headers=supplier_headers)
+    await client.post(f"/supplier/orders/{so.id}/status", json={"to_status": "IN_PRODUCTION"}, headers=supplier_headers)
+    await client.post(f"/supplier/orders/{so.id}/status", json={"to_status": "READY"}, headers=supplier_headers)
+
+    await db.refresh(order)
+    assert order.status == OrderStatus.READY_FOR_PICKUP
+    expected_pkgs = (await db.execute(select(Package).where(Package.order_id == order.id))).scalars().all()
+    assert len(expected_pkgs) == 1
+    assert expected_pkgs[0].status == PackageStatus.EXPECTED
+
+    # Warehouse scan promotes EXPECTED -> RECEIVED cleanly & syncs Order -> RECEIVED_AT_OFFICE
+    recv_resp = await client.post(
+        "/warehouse/packages/receive",
+        json={"tracking_number": tracking_number},
+        headers=warehouse_headers,
+    )
+    assert recv_resp.status_code == 201
+    pkg_id = recv_resp.json()["id"]
+    assert pkg_id == str(expected_pkgs[0].id)
+    await db.refresh(order)
+    assert order.status == OrderStatus.RECEIVED_AT_OFFICE
+
+    await _walk_consolidation_to_customs_cleared(client, warehouse_headers, kenya_headers, pkg_id)
+
+    # Kenya Ops completes final delivery handoff -> Package & Order DELIVERED
+    deliver_resp = await client.post(
+        f"/warehouse/packages/{pkg_id}/deliver",
+        json={"recipient_name": "Salon Owner", "delivery_method": "Nairobi Office Pickup"},
+        headers=kenya_headers,
+    )
+    assert deliver_resp.status_code == 200
+    assert deliver_resp.json()["status"] == "DELIVERED"
+
+    await db.refresh(order)
+    assert order.status == OrderStatus.DELIVERED
+
+    # Timeline synthesizes both commercial milestones and logistics events
+    track = (await client.get(f"/track/{tracking_number}")).json()
+    labels = [ev["label"] for ev in track["events"]]
+    assert "Order Placed" in labels
+    assert "Delivered to Customer" in labels

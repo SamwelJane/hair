@@ -9,13 +9,22 @@ def _round2(value: Decimal) -> Decimal:
     return value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
+def compute_retail_price(supplier_price_usd: Decimal, margin_pct: Decimal) -> Decimal:
+    """Applies platform/supplier markup to a base supplier cost."""
+    if not margin_pct:
+        return _round2(supplier_price_usd)
+    return _round2(supplier_price_usd * (Decimal(1) + (margin_pct / Decimal(100))))
+
+
 @dataclass
 class PriceLineItem:
     unit_price_usd: Decimal
     quantity: int
-    # Per-line commission %, driven by that line's supplier margin. Falls
-    # back to the top-level commission_pct (the platform default) when None.
+    # Per-line markup %, driven by that line's supplier margin. Falls back to
+    # the top-level commission_pct (or 0 when unset) when None.
     margin_pct: Decimal | None = None
+    # Active DEAL placement retail unit price (already includes any margin).
+    deal_unit_price_usd: Decimal | None = None
 
 
 @dataclass
@@ -43,7 +52,7 @@ class PriceBreakdown:
     total_weight_grams: int
     supplier_subtotal_usd: Decimal = Decimal(0)
     platform_margin_usd: Decimal = Decimal(0)
-    packaging_fee_usd: Decimal = Decimal(2)
+    packaging_fee_usd: Decimal = Decimal(0)
 
 
 @dataclass
@@ -52,35 +61,48 @@ class CalculatePriceInput:
     total_weight_grams: int
     shipping_rule: ShippingRuleInput | None = None
     handling_fee_usd: Decimal = Decimal(0)
-    commission_pct: Decimal | None = Decimal(15)  # 15% platform markup by default
-    shipping_per_kg_usd: Decimal | None = Decimal(60)  # $60/kg flat air freight & customs
-    packaging_fee_usd: Decimal | None = Decimal(2)  # $2 flat packaging per order
+    commission_pct: Decimal | None = None
+    shipping_per_kg_usd: Decimal | None = None
+    packaging_fee_usd: Decimal | None = None
     discount_code: DiscountCodeInput | None = None
 
 
 def calculate_price(input: CalculatePriceInput) -> PriceBreakdown:
-    """Calculates all-inclusive landed cost:
-    - Product storefront price = supplier price * 1.15 (15% platform markup)
-    - Weight: total_weight_grams / 1000 = weight_kg
-    - Shipping fee = weight_kg * $60/kg + $2 packaging fee
-    - Customs estimate = 0 (all-inclusive flat freight & customs rate)
-    - Platform margin = 15% markup + $2 packaging fee
-    """
+    """Calculates transparent landed cost across product, shipping, packaging,
+    customs, handling, and promo discounts so item lines sum cleanly to order
+    subtotals and fees are never double-counted."""
     supplier_subtotal = _round2(sum((item.unit_price_usd * item.quantity for item in input.items), Decimal(0)))
 
-    # Apply 15% platform markup if not already marked up
-    markup_pct = input.commission_pct if input.commission_pct is not None else Decimal(15)
-    markup_multiplier = Decimal(1) + (markup_pct / Decimal(100))
-    subtotal_usd = _round2(supplier_subtotal * markup_multiplier)
+    raw_retail_sum = Decimal(0)
+    for item in input.items:
+        if item.deal_unit_price_usd is not None:
+            raw_retail_sum += _round2(item.deal_unit_price_usd) * item.quantity
+        else:
+            effective_margin = (
+                item.margin_pct if item.margin_pct is not None else (input.commission_pct if input.commission_pct is not None else Decimal(0))
+            )
+            if effective_margin:
+                raw_retail_sum += compute_retail_price(item.unit_price_usd, effective_margin) * item.quantity
+            else:
+                raw_retail_sum += item.unit_price_usd * item.quantity
+    subtotal_usd = _round2(raw_retail_sum)
 
-    # Shipping at $60/kg + $2 packaging fee
     weight_kg = Decimal(input.total_weight_grams) / Decimal(1000)
-    per_kg_rate = input.shipping_per_kg_usd if input.shipping_per_kg_usd is not None else Decimal(60)
-    packaging_fee = input.packaging_fee_usd if input.packaging_fee_usd is not None else Decimal(2)
-    shipping_fee_usd = _round2(per_kg_rate * weight_kg + packaging_fee)
+    base_fee = input.shipping_rule.base_fee_usd if input.shipping_rule is not None else Decimal(0)
+    per_kg_rate = (
+        input.shipping_per_kg_usd
+        if input.shipping_per_kg_usd is not None
+        else (input.shipping_rule.per_kg_fee_usd if input.shipping_rule is not None else Decimal(0))
+    )
+    shipping_fee_usd = _round2(base_fee + (per_kg_rate * weight_kg))
+    packaging_fee = _round2(input.packaging_fee_usd) if input.packaging_fee_usd is not None else Decimal(0)
 
-    customs_estimate_usd = Decimal(0)
-    handling_fee_usd = Decimal(0)
+    customs_estimate_usd = (
+        _round2(subtotal_usd * (input.shipping_rule.customs_rate_pct / Decimal(100)))
+        if input.shipping_rule is not None
+        else Decimal(0)
+    )
+    handling_fee_usd = _round2(input.handling_fee_usd)
 
     discount_usd = Decimal(0)
     if input.discount_code is not None:
@@ -94,11 +116,11 @@ def calculate_price(input: CalculatePriceInput) -> PriceBreakdown:
     total_amount_usd = _round2(
         max(
             Decimal(0),
-            subtotal_usd + shipping_fee_usd - discount_usd,
+            subtotal_usd + shipping_fee_usd + packaging_fee + handling_fee_usd + customs_estimate_usd - discount_usd,
         )
     )
 
-    platform_margin_usd = _round2((subtotal_usd - supplier_subtotal) + packaging_fee)
+    platform_margin_usd = _round2((subtotal_usd - supplier_subtotal) + packaging_fee + handling_fee_usd - discount_usd)
 
     return PriceBreakdown(
         subtotal_usd=subtotal_usd,

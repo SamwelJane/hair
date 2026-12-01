@@ -130,7 +130,7 @@ async def test_upload_image_rejects_beyond_max(client, admin_user, checkout_fixt
     product = checkout_fixtures["product"]
     headers = {"Authorization": f"Bearer {token}"}
 
-    for _ in range(3):
+    for _ in range(products_service.MAX_PRODUCT_IMAGES):
         resp = await client.post(
             f"/admin/products/{product.id}/images",
             files={"file": ("test.jpg", b"bytes", "image/jpeg")},

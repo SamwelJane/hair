@@ -1,7 +1,7 @@
 import json
 from datetime import datetime, time
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +18,13 @@ PAGE_SIZE = 50
 EXPORT_ROW_CAP = 5000
 
 
+def _parse_iso_datetime(value: str, label: str) -> datetime:
+    try:
+        return datetime.fromisoformat(value)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid '{label}' date format. Use YYYY-MM-DD or ISO-8601.") from exc
+
+
 def _apply_filters(
     stmt: Select, *, action: str | None, entity_type: str | None, date_from: str | None, date_to: str | None
 ) -> Select:
@@ -26,9 +33,9 @@ def _apply_filters(
     if entity_type:
         stmt = stmt.where(AuditLog.entity_type == entity_type)
     if date_from:
-        stmt = stmt.where(AuditLog.created_at >= datetime.fromisoformat(date_from))
+        stmt = stmt.where(AuditLog.created_at >= _parse_iso_datetime(date_from, "from"))
     if date_to:
-        end_of_day = datetime.combine(datetime.fromisoformat(date_to).date(), time.max)
+        end_of_day = datetime.combine(_parse_iso_datetime(date_to, "to").date(), time.max)
         stmt = stmt.where(AuditLog.created_at <= end_of_day)
     return stmt
 

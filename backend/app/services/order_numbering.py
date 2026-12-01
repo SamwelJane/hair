@@ -10,6 +10,7 @@ def random_suffix(length: int) -> str:
     return "".join(secrets.choice(_ALPHABET) for _ in range(length))
 
 
-def generate_order_number() -> str:
+def generate_order_number(country_code: str = "KE") -> str:
+    cc = (country_code or "KE").strip().upper()[:2] or "KE"
     date_part = datetime.now(UTC).strftime("%Y%m%d")
-    return f"ORD-{date_part}-{random_suffix(5)}"
+    return f"ORD-{cc}-{date_part}-{random_suffix(5)}"

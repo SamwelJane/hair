@@ -27,20 +27,46 @@ async def send_email(to: str, subject: str, html: str) -> None:
     )
 
 
-async def send_password_reset_email(to: str, raw_token: str) -> None:
+async def send_password_reset_email(to: str, raw_token: str, *, lang: str = "en") -> None:
     reset_link = f"{settings.frontend_url}/reset-password?token={raw_token}"
-    await send_email(
-        to,
-        subject="Reset your password",
-        html=f'<p>Click <a href="{reset_link}">here</a> to reset your password. This link expires in 30 minutes.</p>',
-    )
+    if lang == "fr":
+        subject = "Réinitialisez votre mot de passe"
+        html = f'<p>Cliquez <a href="{reset_link}">ici</a> pour réinitialiser votre mot de passe. Ce lien expire dans 30 minutes.</p>'
+    elif lang == "vi":
+        subject = "Đặt lại mật khẩu của bạn"
+        html = f'<p>Nhấn <a href="{reset_link}">vào đây</a> để đặt lại mật khẩu. Liên kết hết hạn sau 30 phút.</p>'
+    else:
+        subject = "Reset your password"
+        html = f'<p>Click <a href="{reset_link}">here</a> to reset your password. This link expires in 30 minutes.</p>'
+    await send_email(to, subject=subject, html=html)
 
 
-def supplier_order_email(*, supplier_name: str, order_number: str, product_lines: list[str]) -> tuple[str, str]:
-    """Returns (subject, html). Port of src/lib/notifications/email.ts
-    supplierOrderEmail()."""
-    subject = f"New order to produce: {order_number}"
+def supplier_order_email(
+    *, supplier_name: str, order_number: str, product_lines: list[str], lang: str = "en"
+) -> tuple[str, str]:
+    """Returns (subject, html)."""
     items_html = "".join(f"<li>{line}</li>" for line in product_lines)
+    if lang == "vi":
+        subject = f"Đơn hàng sản xuất mới: {order_number}"
+        html = f"""
+          <p>Xin chào {supplier_name},</p>
+          <p>Bạn vừa nhận được đơn hàng sản xuất mới:</p>
+          <ul>{items_html}</ul>
+          <p>Mã đơn hàng: <strong>{order_number}</strong></p>
+          <p>Vui lòng xác nhận đã tiếp nhận và thời gian hoàn thành dự kiến.</p>
+        """
+        return subject, html
+    if lang == "fr":
+        subject = f"Nouvelle commande à produire : {order_number}"
+        html = f"""
+          <p>Bonjour {supplier_name},</p>
+          <p>Une nouvelle commande vous a été attribuée pour production :</p>
+          <ul>{items_html}</ul>
+          <p>Référence commande : <strong>{order_number}</strong></p>
+          <p>Merci de confirmer la réception et le délai de finition.</p>
+        """
+        return subject, html
+    subject = f"New order to produce: {order_number}"
     html = f"""
       <p>Hello {supplier_name},</p>
       <p>A new order has been sent to you for production:</p>

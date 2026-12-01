@@ -26,7 +26,7 @@ class CheckoutRequest(BaseModel):
     items: list[CartItemIn] = Field(min_length=1)
     shipping_address: ShippingAddressIn
     discount_code: str | None = None
-    payment_method: Literal["MPESA", "BANK_TRANSFER"]
+    payment_method: Literal["MPESA", "MOBILE_MONEY", "BANK_TRANSFER"]
     mpesa_phone: str | None = None
 
 
@@ -35,6 +35,9 @@ class CheckoutResponse(BaseModel):
     tracking_number: str
     payment_instructions: dict[str, Any]
     guest_access_token: str | None = None
+    currency_code: str = "KES"
+    currency_symbol: str = "KSh"
+    total_amount_local: Decimal | None = None
 
 
 class OrderItemOut(BaseModel):
@@ -53,8 +56,12 @@ class OrderListItemOut(BaseModel):
     tracking_number: str
     status: OrderStatus
     currency: str
+    currency_code: str = "KES"
+    currency_symbol: str = "KSh"
     total_amount_usd: Decimal
     total_amount_kes: Decimal | None
+    total_amount_local: Decimal | None = None
+    shipping_country: str = "KE"
     created_at: datetime
 
 
@@ -81,6 +88,8 @@ class OrderOut(BaseModel):
     tracking_number: str
     status: OrderStatus
     currency: str
+    currency_code: str = "KES"
+    currency_symbol: str = "KSh"
     subtotal_usd: Decimal
     shipping_fee_usd: Decimal
     handling_fee_usd: Decimal
@@ -88,6 +97,7 @@ class OrderOut(BaseModel):
     customs_estimate_usd: Decimal
     total_amount_usd: Decimal
     total_amount_kes: Decimal | None
+    total_amount_local: Decimal | None = None
     # Populated on cancellation
     cancellation_fee_usd: Decimal | None
     refund_amount_usd: Decimal | None
@@ -95,3 +105,22 @@ class OrderOut(BaseModel):
     shipping_address: dict[str, Any]
     items: list[OrderItemOut]
     packages: list[OrderPackageOut]
+
+
+class PaymentStatusOut(BaseModel):
+    order_number: str
+    order_status: OrderStatus
+    payment_status: str | None = None
+    provider: str | None = None
+    provider_ref: str | None = None
+    amount_kes: Decimal | None = None
+    currency_code: str = "KES"
+    amount_local: Decimal | None = None
+    proof_of_payment_url: str | None = None
+
+
+class PaymentProofOut(BaseModel):
+    order_number: str
+    payment_status: str
+    provider_ref: str | None = None
+    proof_of_payment_url: str | None = None

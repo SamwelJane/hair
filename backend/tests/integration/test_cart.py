@@ -19,7 +19,8 @@ async def test_add_item_persists_and_shows_in_subsequent_get(client, checkout_fi
     get_resp = await client.get("/cart", headers={"X-Guest-Cart-Token": guest_token})
     assert get_resp.status_code == 200
     assert len(get_resp.json()["items"]) == 1
-    assert get_resp.json()["items"][0]["unit_price_usd"] == "120.00"
+    # Supplier base $100 + $20 delta = $120 wholesale; +15% margin = $138.00 retail
+    assert get_resp.json()["items"][0]["unit_price_usd"] == "138.00"
 
 
 async def test_adding_same_product_variant_twice_merges_quantity(client, checkout_fixtures):

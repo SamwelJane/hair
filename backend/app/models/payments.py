@@ -26,7 +26,9 @@ class Payment(Base, UUIDPrimaryKeyMixin, CreatedAtMixin, UpdatedAtMixin):
         Enum(PaymentProviderType, name="payment_provider_type"), nullable=False
     )
     provider_ref: Mapped[str | None] = mapped_column(String, nullable=True, index=True)
+    currency_code: Mapped[str] = mapped_column(String(3), default="KES", nullable=False)
     amount_kes: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    amount_local: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
     status: Mapped[PaymentStatus] = mapped_column(
         Enum(PaymentStatus, name="payment_status"), default=PaymentStatus.INITIATED, nullable=False
     )

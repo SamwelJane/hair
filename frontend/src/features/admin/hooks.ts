@@ -514,10 +514,14 @@ export function useCreateUser() {
     mutationFn: async (body: {
       email: string;
       name: string;
-      role: "ADMIN" | "STAFF" | "SUPPLIER" | "CUSTOMER" | "WAREHOUSE" | "KENYA_OPS";
+      role: "ADMIN" | "STAFF" | "SUPPLIER" | "CUSTOMER" | "WAREHOUSE" | "KENYA_OPS" | "COUNTRY_REP";
       password: string;
+      assigned_country_code?: string | null;
+      preferred_locale?: "en" | "fr" | "vi";
     }) => {
-      const { data, error } = await apiClient.POST("/admin/users", { body });
+      const { data, error } = await apiClient.POST("/admin/users", {
+        body: { ...body, preferred_locale: body.preferred_locale ?? "en" },
+      });
       if (error) throw error;
       return data;
     },

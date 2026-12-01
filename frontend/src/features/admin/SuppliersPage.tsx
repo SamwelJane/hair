@@ -26,20 +26,22 @@ export function AdminSuppliersPage() {
   return (
     <div className="page">
       <h1>Suppliers</h1>
-      <table className="page-table">
-        <thead><tr><th>Name</th><th>Country</th><th>Products</th><th>Login</th><th /></tr></thead>
-        <tbody>
-          {suppliers?.map((s) => (
-            <tr key={s.id}>
-              <td>{s.name}</td>
-              <td>{s.country}</td>
-              <td>{s.product_count}</td>
-              <td>{s.user_id ? "Linked" : "Not linked"}</td>
-              <td><Link to={`/admin/suppliers/${s.id}`}>View</Link></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="table-scroll">
+        <table className="page-table">
+          <thead><tr><th>Name</th><th>Country</th><th>Products</th><th>Login</th><th /></tr></thead>
+          <tbody>
+            {suppliers?.map((s) => (
+              <tr key={s.id}>
+                <td>{s.name}</td>
+                <td>{s.country}</td>
+                <td>{s.product_count}</td>
+                <td>{s.user_id ? "Linked" : "Not linked"}</td>
+                <td><Link to={`/admin/suppliers/${s.id}`}>View</Link></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       <h2>Add Supplier</h2>
       <form onSubmit={handleCreate} className="auth-form">

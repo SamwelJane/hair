@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { useAuth, AuthRequestError } from "../../lib/auth/AuthContext";
+import { useAuth, AuthRequestError } from "../../lib/auth/useAuth";
 import { useMergeGuestCartOnLogin } from "../cart/hooks";
 import { getGuestCartToken } from "../../lib/cart/guestCartToken";
 

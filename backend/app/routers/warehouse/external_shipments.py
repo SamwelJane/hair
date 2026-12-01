@@ -5,7 +5,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_db
-from app.core.permissions import require_permission
+from app.core.permissions import effective_rep_country, require_permission
 from app.models.external_shipments import ExternalShipment
 from app.models.identity import User
 from app.schemas.warehouse import (
@@ -27,6 +27,7 @@ def _to_out(shipment: ExternalShipment) -> ExternalShipmentOut:
         customer_name=shipment.customer_name,
         customer_phone=shipment.customer_phone,
         customer_email=shipment.customer_email,
+        destination_country_code=shipment.destination_country_code,
         supplier_reference=shipment.supplier_reference,
         notes=shipment.notes,
         status=shipment.status,
@@ -40,11 +41,19 @@ async def create_external_shipment(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(require_permission("external_shipments.create")),
 ) -> ExternalShipmentOut:
+    rep_country = effective_rep_country(user)
+    dest_country = payload.destination_country_code.strip().upper()
+    if rep_country and dest_country != rep_country:
+        raise HTTPException(
+            status_code=403,
+            detail=f"Your account is scoped to country corridor {rep_country}.",
+        )
     shipment, _package = await external_shipments_service.create_external_shipment(
         db,
         customer_name=payload.customer_name,
         customer_phone=payload.customer_phone,
         customer_email=payload.customer_email,
+        destination_country_code=dest_country,
         supplier_reference=payload.supplier_reference,
         notes=payload.notes,
         weight_grams=payload.weight_grams,
@@ -65,6 +74,10 @@ async def list_external_shipments(
 ) -> ExternalShipmentListOut:
     stmt = select(ExternalShipment)
     count_stmt = select(func.count()).select_from(ExternalShipment)
+    rep_country = effective_rep_country(user)
+    if rep_country:
+        stmt = stmt.where(ExternalShipment.destination_country_code == rep_country)
+        count_stmt = count_stmt.where(ExternalShipment.destination_country_code == rep_country)
     if q:
         pattern = f"%{q}%"
         condition = or_(ExternalShipment.tracking_number.ilike(pattern), ExternalShipment.customer_phone.ilike(pattern))
@@ -89,4 +102,7 @@ async def get_external_shipment(
     shipment = await db.get(ExternalShipment, shipment_id)
     if shipment is None:
         raise HTTPException(status_code=404, detail="External shipment not found")
+    rep_country = effective_rep_country(user)
+    if rep_country and shipment.destination_country_code != rep_country:
+        raise HTTPException(status_code=403, detail="Access denied for this country corridor")
     return _to_out(shipment)

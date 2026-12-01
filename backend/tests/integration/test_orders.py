@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from sqlalchemy import select
 
 from app.models.orders import Order
@@ -82,9 +84,11 @@ async def test_customer_can_cancel_own_pending_order(client, db, checkout_fixtur
     resp = await client.post(f"/orders/{order_number}/cancel", headers=headers)
     assert resp.status_code == 200
     assert resp.json()["status"] == "CANCELLED"
+    assert resp.json()["refund_amount_usd"] == "0.00"
 
     order = (await db.execute(select(Order).where(Order.order_number == order_number))).scalar_one()
     assert order.status.value == "CANCELLED"
+    assert order.refund_amount_usd == Decimal("0.00")
 
 
 async def test_cannot_cancel_someone_elses_order(client, checkout_fixtures):

@@ -23,6 +23,7 @@ from app.models.packages import Package
 from app.models.payments import SupplierOrder
 from app.models.warehouse import Warehouse
 from app.services.audit import log_audit
+from app.services.country_catalog import COUNTRY_DEFAULTS_MAP
 from app.services.notifications.whatsapp import (
     customer_package_received_whatsapp_message,
     send_whatsapp,
@@ -57,6 +58,36 @@ class LabelNotYetPrintedError(Exception):
     pass
 
 
+class InvalidPackageStateError(Exception):
+    pass
+
+
+async def create_expected_package_for_supplier_order(
+    db: AsyncSession, supplier_order: SupplierOrder
+) -> Package:
+    """Pre-creates an EXPECTED manifest entry when a supplier marks their order
+    READY so Cherubim VN warehouse staff can see incoming factory drop-offs."""
+    existing = await db.scalar(
+        select(Package).where(
+            Package.order_id == supplier_order.order_id,
+            Package.supplier_order_id == supplier_order.id,
+        )
+    )
+    if existing is not None:
+        return existing
+    warehouse = await get_primary_vn_warehouse(db)
+    pkg = Package(
+        package_code=await generate_package_code(db),
+        order_id=supplier_order.order_id,
+        supplier_order_id=supplier_order.id,
+        warehouse_id=warehouse.id,
+        status=PackageStatus.EXPECTED,
+    )
+    db.add(pkg)
+    await db.flush()
+    return pkg
+
+
 async def resolve_tracking_numbers_batch(db: AsyncSession, packages: list[Package]) -> dict[uuid.UUID, str]:
     """Batched form of resolve_tracking_number, for the two views that
     render a whole list of packages at once (the registry and a
@@ -89,6 +120,37 @@ async def resolve_tracking_numbers_batch(db: AsyncSession, packages: list[Packag
         else:
             assert package.external_shipment_id is not None
             result[package.id] = tracking_by_shipment_id[package.external_shipment_id]
+    return result
+
+
+async def resolve_destination_countries_batch(db: AsyncSession, packages: list[Package]) -> dict[uuid.UUID, str]:
+    order_ids = {p.order_id for p in packages if p.order_id is not None}
+    shipment_ids = {p.external_shipment_id for p in packages if p.external_shipment_id is not None}
+
+    country_by_order_id: dict[uuid.UUID, str] = {}
+    if order_ids:
+        rows = (await db.execute(select(Order.id, Order.shipping_country).where(Order.id.in_(order_ids)))).all()
+        country_by_order_id = {oid: (cc or "KE").upper() for oid, cc in rows}
+
+    country_by_shipment_id: dict[uuid.UUID, str] = {}
+    if shipment_ids:
+        rows = (
+            await db.execute(
+                select(ExternalShipment.id, ExternalShipment.destination_country_code).where(
+                    ExternalShipment.id.in_(shipment_ids)
+                )
+            )
+        ).all()
+        country_by_shipment_id = {sid: (cc or "KE").upper() for sid, cc in rows}
+
+    result: dict[uuid.UUID, str] = {}
+    for package in packages:
+        if package.order_id is not None:
+            result[package.id] = country_by_order_id.get(package.order_id, "KE")
+        elif package.external_shipment_id is not None:
+            result[package.id] = country_by_shipment_id.get(package.external_shipment_id, "KE")
+        else:
+            result[package.id] = "KE"
     return result
 
 
@@ -176,13 +238,26 @@ async def receive_platform_package(
         if supplier_order is None or supplier_order.order_id != order.id:
             raise InvalidSupplierOrderError("Supplier order does not belong to this tracking number's order.")
 
-    # One package per (order, supplier_order) pair - a repeat scan of the
-    # same tracking number/supplier combination is a duplicate receipt, not
-    # a second physical package.
     existing = await db.scalar(
-        select(Package.id).where(Package.order_id == order.id, Package.supplier_order_id == supplier_order_id)
+        select(Package).where(Package.order_id == order.id, Package.supplier_order_id == supplier_order_id)
     )
-    if existing is not None:
+    if existing is None and supplier_order_id is None:
+        expected_unmatched = (
+            (
+                await db.execute(
+                    select(Package).where(Package.order_id == order.id, Package.status == PackageStatus.EXPECTED)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        if len(expected_unmatched) == 1:
+            existing = expected_unmatched[0]
+            if existing.supplier_order_id is not None and supplier_order is None:
+                supplier_order = await db.get(SupplierOrder, existing.supplier_order_id)
+                supplier_order_id = existing.supplier_order_id
+
+    if existing is not None and existing.status != PackageStatus.EXPECTED:
         raise DuplicateReceiptError("This package has already been received.")
 
     # Grams → kg conversion (warehouse enters grams; pricing/shipping uses kg)
@@ -191,20 +266,30 @@ async def receive_platform_package(
         weight_kg = (Decimal(weight_grams) / Decimal(1000)).quantize(Decimal("0.001"))
 
     warehouse = await get_primary_vn_warehouse(db)
-    package = Package(
-        package_code=await generate_package_code(db),
-        order_id=order.id,
-        supplier_order_id=supplier_order_id,
-        warehouse_id=warehouse.id,
-        weight_grams=weight_grams,
-        weight_kg=weight_kg,
-        condition=condition,
-        notes=notes,
-        status=PackageStatus.RECEIVED,
-        received_at=datetime.now(UTC),
-        received_by_id=actor_user_id,
-    )
-    db.add(package)
+    if existing is not None:
+        package = existing
+        package.weight_grams = weight_grams if weight_grams is not None else package.weight_grams
+        package.weight_kg = weight_kg if weight_kg is not None else package.weight_kg
+        package.condition = condition
+        package.notes = notes
+        package.status = PackageStatus.RECEIVED
+        package.received_at = datetime.now(UTC)
+        package.received_by_id = actor_user_id
+    else:
+        package = Package(
+            package_code=await generate_package_code(db),
+            order_id=order.id,
+            supplier_order_id=supplier_order_id,
+            warehouse_id=warehouse.id,
+            weight_grams=weight_grams,
+            weight_kg=weight_kg,
+            condition=condition,
+            notes=notes,
+            status=PackageStatus.RECEIVED,
+            received_at=datetime.now(UTC),
+            received_by_id=actor_user_id,
+        )
+        db.add(package)
     await db.flush()
 
     # ── Weight discrepancy check ─────────────────────────────────────────────
@@ -212,7 +297,6 @@ async def receive_platform_package(
     # for all items in this supplier's portion of the order. A >10% variance
     # auto-raises a WEIGHT_MISMATCH so ops staff can flag it with the factory.
     if weight_grams is not None and supplier_order is not None:
-        from app.models.catalog import Product, ProductVariant
         from app.models.orders import OrderItem
 
         # Load items that belong to this supplier's order
@@ -281,19 +365,33 @@ async def receive_platform_package(
             "weightKg": str(weight_kg) if weight_kg is not None else None,
         },
     )
-    await db.commit()
-    await db.refresh(package)
-
     customer_phone = None
     if isinstance(order.shipping_address, dict):
         customer_phone = order.shipping_address.get("phone")
     if not customer_phone and order.user:
         customer_phone = order.user.phone
+    order_lang = order.user.preferred_locale if order.user else "en"
+    order_country = order.shipping_country or "KE"
+
+    await db.commit()
+    await db.refresh(package)
+
+    from app.services.order_state_machine import sync_order_status_from_packages
+
+    await sync_order_status_from_packages(db, order.id, actor_user_id=actor_user_id)
+    await db.refresh(package)
 
     if customer_phone:
+        cfg = COUNTRY_DEFAULTS_MAP.get(order_country.upper())
+        country_name = str(cfg["country_name"]) if cfg else order_country
         await send_whatsapp(
             customer_phone,
-            customer_package_received_whatsapp_message(order_number=order.order_number, tracking_number=tracking_number),
+            customer_package_received_whatsapp_message(
+                order_number=order.order_number,
+                tracking_number=tracking_number,
+                country_name=country_name,
+                lang=order_lang,
+            ),
         )
 
     return package
@@ -353,17 +451,27 @@ async def record_weight(
     *,
     package_id: uuid.UUID,
     weight_grams: int,
+    length_cm: Decimal | None = None,
+    width_cm: Decimal | None = None,
+    height_cm: Decimal | None = None,
     actor_user_id: uuid.UUID,
 ) -> Package:
-    """Records the weighed mass for a package. Warehouse enters grams; kg is
-    derived automatically. No CBM/dimension capture — platform charges by
-    weight ($60/kg), not volumetric rate."""
+    """Records weighed mass (and optional carton dimensions) for a package."""
     package = await db.get(Package, package_id)
     if package is None:
         raise PackageNotFoundError(f"Package {package_id} not found.")
 
     package.weight_grams = weight_grams
     package.weight_kg = (Decimal(weight_grams) / Decimal(1000)).quantize(Decimal("0.001"))
+    if length_cm is not None:
+        package.length_cm = length_cm
+    if width_cm is not None:
+        package.width_cm = width_cm
+    if height_cm is not None:
+        package.height_cm = height_cm
+    computed_cbm = compute_volume_cbm(package.length_cm, package.width_cm, package.height_cm)
+    if computed_cbm is not None:
+        package.volume_cbm = computed_cbm.quantize(Decimal("0.0001"))
 
     await log_audit(
         db,
@@ -371,9 +479,64 @@ async def record_weight(
         action="PACKAGE_WEIGH",
         entity_type="Package",
         entity_id=str(package.id),
-        metadata={"weightGrams": weight_grams, "weightKg": str(package.weight_kg)},
+        metadata={
+            "weightGrams": weight_grams,
+            "weightKg": str(package.weight_kg),
+            "volumeCbm": str(package.volume_cbm) if package.volume_cbm is not None else None,
+        },
     )
     await db.commit()
+    await db.refresh(package)
+    return package
+
+
+async def deliver_package(
+    db: AsyncSession,
+    *,
+    package_id: uuid.UUID,
+    recipient_name: str | None,
+    delivery_method: str | None,
+    notes: str | None,
+    actor_user_id: uuid.UUID,
+) -> Package:
+    """Completes Kenya-side pickup or local courier handoff, marking Package DELIVERED
+    and syncing parent Order.status = DELIVERED to unlock returns and verified reviews."""
+    package = await db.get(Package, package_id)
+    if package is None:
+        raise PackageNotFoundError(f"Package {package_id} not found.")
+    if package.status != PackageStatus.READY_FOR_DELIVERY:
+        raise InvalidPackageStateError(
+            f"Package must be READY_FOR_DELIVERY before delivery confirmation (currently {package.status.value})."
+        )
+
+    package.status = PackageStatus.DELIVERED
+    detail_parts = [p for p in (delivery_method, recipient_name, notes) if p]
+    event_note = " | ".join(detail_parts) if detail_parts else None
+    await add_event(
+        db,
+        package_id=package.id,
+        order_id=package.order_id,
+        external_shipment_id=package.external_shipment_id,
+        label="Delivered to Customer",
+        location="Nairobi, Kenya",
+        note=event_note,
+        actor_user_id=actor_user_id,
+    )
+    await log_audit(
+        db,
+        user_id=actor_user_id,
+        action="DELIVER_PACKAGE",
+        entity_type="Package",
+        entity_id=str(package.id),
+        metadata={"recipient": recipient_name, "method": delivery_method},
+    )
+    await db.commit()
+
+    if package.order_id is not None:
+        from app.services.order_state_machine import sync_order_status_from_packages
+
+        await sync_order_status_from_packages(db, package.order_id, actor_user_id=actor_user_id)
+
     await db.refresh(package)
     return package
 

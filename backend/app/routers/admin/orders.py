@@ -58,10 +58,17 @@ async def list_orders(
             or_(Order.order_number.ilike(pattern), User.email.ilike(pattern))
         )
     if date_from:
-        stmt = stmt.where(Order.created_at >= datetime.fromisoformat(date_from))
-        count_stmt = count_stmt.where(Order.created_at >= datetime.fromisoformat(date_from))
+        try:
+            parsed_from = datetime.fromisoformat(date_from)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="Invalid 'from' date format. Use YYYY-MM-DD or ISO-8601.") from exc
+        stmt = stmt.where(Order.created_at >= parsed_from)
+        count_stmt = count_stmt.where(Order.created_at >= parsed_from)
     if date_to:
-        end_of_day = datetime.combine(datetime.fromisoformat(date_to).date(), time.max)
+        try:
+            end_of_day = datetime.combine(datetime.fromisoformat(date_to).date(), time.max)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="Invalid 'to' date format. Use YYYY-MM-DD or ISO-8601.") from exc
         stmt = stmt.where(Order.created_at <= end_of_day)
         count_stmt = count_stmt.where(Order.created_at <= end_of_day)
 

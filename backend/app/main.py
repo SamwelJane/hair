@@ -1,13 +1,19 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.core.config import get_settings
 from app.core.logging import configure_logging
+from app.integrations.cloudinary_client import LOCAL_UPLOADS_DIR
 from app.routers import (
     account,
     addresses,
     auth,
     cart,
+    chat,
+    countries,
     homepage,
     orders,
     payments,
@@ -36,19 +42,38 @@ from app.routers.supplier import promotions as supplier_promotions
 from app.routers.warehouse import consolidations as warehouse_consolidations
 from app.routers.warehouse import customs as warehouse_customs
 from app.routers.warehouse import dashboard as warehouse_dashboard
+from app.routers.warehouse import exceptions as warehouse_exceptions
 from app.routers.warehouse import external_shipments as warehouse_external_shipments
 from app.routers.warehouse import packages as warehouse_packages
+from app.routers.warehouse import payments as warehouse_payments
 from app.routers.webhooks import mpesa as webhook_mpesa
 from app.routers.webhooks import whatsapp as webhook_whatsapp
 
 settings = get_settings()
 configure_logging()
 
-app = FastAPI(title="Hiar Business API", version="0.1.0")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    settings.validate_production_secrets()
+    yield
+
+
+app = FastAPI(title="Hiar Business API", version="0.1.0", lifespan=lifespan)
+
+if settings.app_env != "production":
+    LOCAL_UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+    app.mount("/uploads", StaticFiles(directory=str(LOCAL_UPLOADS_DIR)), name="uploads")
+
+cors_origins = list(settings.cors_origins)
+if settings.app_env != "production":
+    for dev_origin in ("http://127.0.0.1:5173", "http://127.0.0.1:5180", "http://localhost:5173", "http://localhost:5180"):
+        if dev_origin not in cors_origins:
+            cors_origins.append(dev_origin)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origins,
+    allow_origins=cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -59,6 +84,8 @@ app.include_router(cart.router)
 app.include_router(orders.router)
 app.include_router(payments.router)
 app.include_router(pricing.router)
+app.include_router(countries.router)
+app.include_router(chat.router)
 app.include_router(products.router)
 app.include_router(homepage.router)
 app.include_router(tracking.router)
@@ -84,11 +111,19 @@ app.include_router(supplier_promotions.router)
 app.include_router(admin_promotions.router)
 app.include_router(warehouse_external_shipments.router)
 app.include_router(warehouse_packages.router)
+app.include_router(warehouse_payments.router)
 app.include_router(warehouse_consolidations.router)
 app.include_router(warehouse_customs.router)
 app.include_router(warehouse_dashboard.router)
+app.include_router(warehouse_exceptions.warehouse_router)
+app.include_router(warehouse_exceptions.admin_router)
 app.include_router(webhook_whatsapp.router)
 app.include_router(webhook_mpesa.router)
+
+
+@app.get("/")
+async def root() -> dict[str, str]:
+    return {"service": "Hiar Business API", "status": "ok", "docs": "/docs", "health": "/health"}
 
 
 @app.get("/health")

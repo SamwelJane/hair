@@ -2,18 +2,23 @@ import uuid
 from decimal import Decimal
 
 from sqlalchemy import ARRAY, Boolean, Enum, ForeignKey, Integer, Numeric, String, Text
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, CreatedAtMixin, UpdatedAtMixin, UUIDPrimaryKeyMixin
 from app.models.enums import (
     AttachmentType,
+    CapSize,
     DrawnType,
     HairCategory,
+    HairGrade,
+    LaceSize,
+    LaceType,
     ProductStatus,
     StockType,
     TextureCategory,
     TipType,
+    WeftType,
     WigConstruction,
 )
 
@@ -33,6 +38,7 @@ class Category(Base, UUIDPrimaryKeyMixin):
     cloudinary_public_id: Mapped[str | None] = mapped_column(String, nullable=True)
     is_featured: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    translations: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
     parent: Mapped["Category | None"] = relationship(remote_side="Category.id", back_populates="children")
     children: Mapped[list["Category"]] = relationship(back_populates="parent")
@@ -100,6 +106,22 @@ class Product(Base, UUIDPrimaryKeyMixin, CreatedAtMixin, UpdatedAtMixin):
     )
     wig_cap_size: Mapped[str | None] = mapped_column(String, nullable=True)
     wig_features: Mapped[list[str]] = mapped_column(ARRAY(String), default=list, nullable=False)
+    hair_grade: Mapped[HairGrade | None] = mapped_column(Enum(HairGrade, name="hair_grade"), nullable=True)
+    texture_pattern: Mapped[str | None] = mapped_column(String, nullable=True)
+    lace_type: Mapped[LaceType | None] = mapped_column(Enum(LaceType, name="lace_type"), nullable=True)
+    lace_size: Mapped[LaceSize | None] = mapped_column(Enum(LaceSize, name="lace_size"), nullable=True)
+    cap_size: Mapped[CapSize | None] = mapped_column(Enum(CapSize, name="cap_size"), nullable=True)
+    weft_type: Mapped[WeftType | None] = mapped_column(Enum(WeftType, name="weft_type"), nullable=True)
+    parting_style: Mapped[str | None] = mapped_column(String, nullable=True)
+    pieces_per_pack: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    moq: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    wholesale_tiers: Mapped[list[dict] | None] = mapped_column(JSONB, nullable=True)
+    pre_plucked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    bleached_knots: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    baby_hair: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    glueless_elastic_band: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    video_url: Mapped[str | None] = mapped_column(String, nullable=True)
+    translations: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
     category: Mapped[Category] = relationship()
     supplier: Mapped[Supplier] = relationship()

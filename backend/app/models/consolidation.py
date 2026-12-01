@@ -41,6 +41,7 @@ class Consolidation(Base, UUIDPrimaryKeyMixin, CreatedAtMixin):
     destination_warehouse_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("warehouses.id"), nullable=True
     )
+    destination_country_code: Mapped[str] = mapped_column(String(2), default="KE", nullable=False)
     freight_method: Mapped[str | None] = mapped_column(String, nullable=True)
     freight_provider: Mapped[str | None] = mapped_column(String, nullable=True)
     carrier: Mapped[str | None] = mapped_column(String, nullable=True)

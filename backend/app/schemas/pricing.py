@@ -27,6 +27,7 @@ class PriceCalculateRequest(BaseModel):
 class PriceBreakdownOut(BaseModel):
     subtotal_usd: Decimal
     shipping_fee_usd: Decimal
+    packaging_fee_usd: Decimal = Decimal(0)
     handling_fee_usd: Decimal
     customs_estimate_usd: Decimal
     discount_usd: Decimal
@@ -34,3 +35,7 @@ class PriceBreakdownOut(BaseModel):
     total_weight_grams: int
     total_amount_kes: Decimal | None = None
     effective_exchange_rate: Decimal | None = None
+    currency_code: str = "KES"
+    currency_symbol: str = "KSh"
+    decimal_places: int = 0
+    total_amount_local: Decimal | None = None

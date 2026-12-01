@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_db, require_admin
-from app.integrations.cloudinary_client import upload_image
+from app.integrations.cloudinary_client import InvalidImageError, upload_image
 from app.models.homepage import HomepageBanner, HomepageProductPlacement
 from app.models.identity import User
 from app.schemas.admin_products import (
@@ -23,6 +23,7 @@ def _banner_out(banner: HomepageBanner) -> BannerOut:
     return BannerOut(
         id=banner.id, image_url=banner.image_url, headline=banner.headline, subheadline=banner.subheadline,
         cta_label=banner.cta_label, cta_url=banner.cta_url, sort_order=banner.sort_order, is_active=banner.is_active,
+        translations=banner.translations,
     )
 
 
@@ -46,7 +47,8 @@ async def create_banner(
 ) -> BannerOut:
     banner = await homepage_service.create_banner(
         db, headline=payload.headline, subheadline=payload.subheadline, cta_label=payload.cta_label,
-        cta_url=payload.cta_url, sort_order=payload.sort_order, is_active=payload.is_active, actor_user_id=admin.id,
+        cta_url=payload.cta_url, sort_order=payload.sort_order, is_active=payload.is_active,
+        translations=payload.translations, actor_user_id=admin.id,
     )
     return _banner_out(banner)
 
@@ -60,7 +62,7 @@ async def update_banner(
         banner = await homepage_service.update_banner(
             db, banner_id, headline=payload.headline, subheadline=payload.subheadline, cta_label=payload.cta_label,
             cta_url=payload.cta_url, sort_order=payload.sort_order, is_active=payload.is_active,
-            actor_user_id=admin.id,
+            translations=payload.translations, actor_user_id=admin.id,
         )
     except homepage_service.BannerNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -72,17 +74,24 @@ async def upload_banner_image(
     banner_id: uuid.UUID, file: UploadFile = File(...), db: AsyncSession = Depends(get_db),
     admin: User = Depends(require_admin),
 ) -> BannerOut:
+    existing = await db.get(HomepageBanner, banner_id)
+    if existing is None:
+        raise HTTPException(status_code=404, detail=f"Banner {banner_id} not found.")
+
     file_bytes = await file.read()
     if not file_bytes:
         raise HTTPException(status_code=400, detail="Empty file")
 
-    url, public_id = upload_image(file_bytes, folder="hiar-business/homepage")
     try:
-        banner = await homepage_service.set_banner_image(
-            db, banner_id, image_url=url, cloudinary_public_id=public_id, actor_user_id=admin.id
-        )
-    except homepage_service.BannerNotFoundError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+        url, public_id = upload_image(file_bytes, folder="hiar-business/homepage")
+    except InvalidImageError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    banner = await homepage_service.set_banner_image(
+        db, banner_id, image_url=url, cloudinary_public_id=public_id, actor_user_id=admin.id
+    )
     return _banner_out(banner)
 
 

@@ -44,19 +44,21 @@ export function AdminDiscountCodesPage() {
   return (
     <div className="page">
       <h1>Discount Codes</h1>
-      <table className="page-table">
-        <thead><tr><th>Code</th><th>Type</th><th>Value</th><th>Used</th><th>Status</th><th /></tr></thead>
-        <tbody>
-          {codes?.map((c) => (
-            <tr key={c.id}>
-              <td>{c.code}</td><td>{c.type}</td><td>{c.value}</td>
-              <td>{c.times_used}{c.usage_limit ? ` / ${c.usage_limit}` : ""}</td>
-              <td><span className="badge">{c.status}</span></td>
-              <td><button type="button" onClick={() => toggle.mutate(c.id)}>{c.is_enabled ? "Disable" : "Enable"}</button></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="table-scroll">
+        <table className="page-table">
+          <thead><tr><th>Code</th><th>Type</th><th>Value</th><th>Used</th><th>Status</th><th /></tr></thead>
+          <tbody>
+            {codes?.map((c) => (
+              <tr key={c.id}>
+                <td>{c.code}</td><td>{c.type}</td><td>{c.value}</td>
+                <td>{c.times_used}{c.usage_limit ? ` / ${c.usage_limit}` : ""}</td>
+                <td><span className="badge">{c.status}</span></td>
+                <td><button type="button" onClick={() => toggle.mutate(c.id)}>{c.is_enabled ? "Disable" : "Enable"}</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       <h2>Create Discount Code</h2>
       <form onSubmit={(e) => { e.preventDefault(); create.mutate(); }} className="auth-form">

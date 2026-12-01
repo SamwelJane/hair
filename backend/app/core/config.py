@@ -43,7 +43,12 @@ class Settings(BaseSettings):
     bank_transfer_swift_code: str | None = None
 
     admin_notification_email: str | None = None
-    cors_origins: list[str] = ["http://localhost:5173", "http://localhost:5180"]
+    cors_origins: list[str] = [
+        "http://localhost:5173",
+        "http://localhost:5180",
+        "http://127.0.0.1:5173",
+        "http://127.0.0.1:5180",
+    ]
     frontend_url: str = "http://localhost:5173"
 
     @field_validator("cors_origins", mode="before")
@@ -52,10 +57,13 @@ class Settings(BaseSettings):
         if isinstance(v, str):
             if v.startswith("[") and v.endswith("]"):
                 import json
+
                 try:
-                    return json.loads(v)
-                except Exception:
-                    pass
+                    parsed = json.loads(v)
+                except (json.JSONDecodeError, TypeError):
+                    return [i.strip() for i in v.split(",") if i.strip()]
+                if isinstance(parsed, list):
+                    return [str(i) for i in parsed]
             return [i.strip() for i in v.split(",") if i.strip()]
         elif isinstance(v, (list, tuple)):
             return [str(i) for i in v]
@@ -72,6 +80,42 @@ class Settings(BaseSettings):
     meta_whatsapp_phone_number_id: str | None = None
     meta_whatsapp_verify_token: str = "hiar-meta-verify-token"
     meta_whatsapp_business_account_id: str | None = None
+    meta_whatsapp_app_secret: str | None = None
+
+    # M-Pesa webhook protection & trusted proxy IPs
+    mpesa_webhook_secret: str | None = None
+    mpesa_allowed_ips: list[str] = []
+    trusted_proxies: list[str] = ["127.0.0.1", "::1"]
+
+    @field_validator("mpesa_allowed_ips", "trusted_proxies", mode="before")
+    @classmethod
+    def assemble_ip_list(cls, v: Any) -> list[str]:
+        if isinstance(v, str):
+            if v.startswith("[") and v.endswith("]"):
+                import json
+
+                try:
+                    parsed = json.loads(v)
+                except (json.JSONDecodeError, TypeError):
+                    return [i.strip() for i in v.split(",") if i.strip()]
+                if isinstance(parsed, list):
+                    return [str(i) for i in parsed]
+            return [i.strip() for i in v.split(",") if i.strip()]
+        elif isinstance(v, (list, tuple)):
+            return [str(i) for i in v]
+        return []
+
+    def validate_production_secrets(self) -> None:
+        if self.app_env != "production":
+            return
+        insecure_jwt = {
+            "change-me",
+            "change-me-in-env-this-default-is-not-secure-do-not-ship-it",
+        }
+        if self.jwt_secret in insecure_jwt or len(self.jwt_secret) < 32:
+            raise RuntimeError("Refusing to start in production with weak or default JWT_SECRET.")
+        if self.meta_whatsapp_verify_token == "hiar-meta-verify-token":
+            raise RuntimeError("Refusing to start in production with default META_WHATSAPP_VERIFY_TOKEN.")
 
     # Equity Bank Kenya payment configuration
     equity_paybill: str = "247247"
@@ -80,6 +124,9 @@ class Settings(BaseSettings):
 
     # Exchange Rate API (optional key for premium provider)
     exchange_rate_api_key: str | None = None
+
+    # Optional Gemini API key for real-time trilingual (EN/FR/VI) chat translation
+    gemini_api_key: str | None = None
 
 
 @lru_cache

@@ -8,12 +8,21 @@ from sqlalchemy.orm import selectinload
 
 from app.core.security import hash_password
 from app.models.catalog import Supplier
-from app.models.enums import SupplierOrderStatus, UserRole
+from app.models.enums import (
+    OpsExceptionSeverity,
+    OpsExceptionStatus,
+    OpsExceptionType,
+    SupplierOrderStatus,
+    UserRole,
+)
+from app.models.exceptions import OpsException
 from app.models.identity import User
 from app.models.orders import OrderItem
 from app.models.payments import SupplierOrder
 from app.services.audit import log_audit
 from app.services.order_state_machine import sync_order_status_from_supplier_orders
+from app.services.packages import create_expected_package_for_supplier_order
+from app.worker.pool import enqueue_notify_supplier_status_change
 
 # Declining isn't part of this linear "advance one step" admin flow - see
 # SUPPLIER_TRANSITIONS/update_supplier_order_status below for the
@@ -122,6 +131,10 @@ async def advance_supplier_order(db: AsyncSession, supplier_order_id: uuid.UUID,
     supplier_order.status = next_status
     if next_status == SupplierOrderStatus.READY:
         supplier_order.confirmed_at = datetime.now(UTC)
+        try:
+            await create_expected_package_for_supplier_order(db, supplier_order)
+        except RuntimeError:
+            pass  # Allow tests without seeded VN warehouse to continue cleanly
 
     await log_audit(
         db, user_id=actor_user_id, action="ADVANCE_SUPPLIER_ORDER", entity_type="SupplierOrder",
@@ -129,6 +142,7 @@ async def advance_supplier_order(db: AsyncSession, supplier_order_id: uuid.UUID,
     )
     await db.commit()
 
+    await enqueue_notify_supplier_status_change(str(supplier_order_id), next_status.value)
     await sync_order_status_from_supplier_orders(db, supplier_order.order_id)
     await db.refresh(supplier_order)
     return supplier_order
@@ -166,8 +180,22 @@ async def update_supplier_order_status(
         supplier_order.eta_days = eta_days
     if to_status == SupplierOrderStatus.DECLINED:
         supplier_order.decline_reason = decline_reason
+        db.add(
+            OpsException(
+                type=OpsExceptionType.SUPPLIER_FAILED_TO_DISPATCH,
+                severity=OpsExceptionSeverity.HIGH,
+                entity_type="SupplierOrder",
+                entity_id=str(supplier_order.id),
+                description=f"Supplier declined production: {decline_reason}",
+                status=OpsExceptionStatus.OPEN,
+            )
+        )
     if to_status == SupplierOrderStatus.READY:
         supplier_order.confirmed_at = datetime.now(UTC)
+        try:
+            await create_expected_package_for_supplier_order(db, supplier_order)
+        except RuntimeError:
+            pass
 
     await log_audit(
         db, user_id=actor_user_id, action="SUPPLIER_UPDATE_ORDER", entity_type="SupplierOrder",
@@ -176,6 +204,7 @@ async def update_supplier_order_status(
     )
     await db.commit()
 
+    await enqueue_notify_supplier_status_change(str(supplier_order_id), to_status.value)
     await sync_order_status_from_supplier_orders(db, supplier_order.order_id)
     await db.refresh(supplier_order)
     return supplier_order

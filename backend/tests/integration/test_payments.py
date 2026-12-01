@@ -2,7 +2,7 @@ from sqlalchemy import select
 
 from app.models.enums import OrderStatus, PaymentStatus
 from app.models.orders import Order, OrderStatusHistory
-from app.models.payments import Payment
+from app.models.payments import Payment, SupplierOrder
 from tests.integration.conftest import checkout_payload
 
 
@@ -32,7 +32,9 @@ async def test_strict_admin_can_confirm_bank_transfer_payment(client, db, checko
     await db.refresh(payment)
     await db.refresh(order)
     assert payment.status == PaymentStatus.SUCCESS
-    assert order.status == OrderStatus.PAID
+    assert order.status == OrderStatus.SENT_TO_SUPPLIER
+    supplier_orders = (await db.execute(select(SupplierOrder).where(SupplierOrder.order_id == order.id))).scalars().all()
+    assert len(supplier_orders) == 1
 
 
 async def test_non_admin_cannot_confirm_bank_transfer_payment(client, db, checkout_fixtures):
@@ -123,7 +125,7 @@ async def test_mpesa_callback_marks_payment_success_and_order_paid(client, db, c
     await db.refresh(order)
     assert payment.status == PaymentStatus.SUCCESS
     assert payment.provider_ref == "NLJ7RT61SV"
-    assert order.status == OrderStatus.PAID
+    assert order.status == OrderStatus.SENT_TO_SUPPLIER
 
 
 async def test_mpesa_callback_unknown_checkout_request_id_acknowledged_without_error(client):

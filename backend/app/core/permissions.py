@@ -31,17 +31,27 @@ _READ_PERMISSIONS = frozenset({"packages.read", "external_shipments.read"})
 # problem, whereas customs.update genuinely only makes sense as Kenya-side
 # work. Found and fixed during the Phase 11 RBAC audit - see
 # docs/VNKE_ROADMAP.md.
-_KENYA_OPS_WRITE_PERMISSIONS = frozenset({"customs.update", "consolidation.receive"})
+_COUNTRY_OPS_WRITE_PERMISSIONS = frozenset({"customs.update", "consolidation.receive", "delivery.complete", "payments.country_verify"})
 
 ROLE_PERMISSIONS: dict[UserRole, frozenset[str]] = {
-    UserRole.ADMIN: _VN_WAREHOUSE_WRITE_PERMISSIONS | _READ_PERMISSIONS | _KENYA_OPS_WRITE_PERMISSIONS,
-    UserRole.STAFF: _VN_WAREHOUSE_WRITE_PERMISSIONS | _READ_PERMISSIONS | _KENYA_OPS_WRITE_PERMISSIONS,
+    UserRole.ADMIN: _VN_WAREHOUSE_WRITE_PERMISSIONS | _READ_PERMISSIONS | _COUNTRY_OPS_WRITE_PERMISSIONS,
+    UserRole.STAFF: _VN_WAREHOUSE_WRITE_PERMISSIONS | _READ_PERMISSIONS | _COUNTRY_OPS_WRITE_PERMISSIONS,
     UserRole.WAREHOUSE: _VN_WAREHOUSE_WRITE_PERMISSIONS | _READ_PERMISSIONS | frozenset({"consolidation.receive"}),
-    # Kenya-side last-mile delivery (delivery.*) is out of scope for now -
-    # see docs/VNKE_ROADMAP.md Phase 8 - but customs clearance and confirming
-    # a batch's Kenya arrival are in scope and are exactly this role's job.
-    UserRole.KENYA_OPS: _READ_PERMISSIONS | _KENYA_OPS_WRITE_PERMISSIONS,
+    UserRole.KENYA_OPS: _READ_PERMISSIONS | _COUNTRY_OPS_WRITE_PERMISSIONS,
+    UserRole.COUNTRY_REP: _READ_PERMISSIONS | _COUNTRY_OPS_WRITE_PERMISSIONS,
 }
+
+
+def effective_rep_country(user: User) -> str | None:
+    """Returns the ISO-3166 alpha-2 country code this user is restricted to,
+    or None if the user has global multi-corridor visibility."""
+    if user.role in (UserRole.ADMIN, UserRole.STAFF, UserRole.WAREHOUSE):
+        return None
+    if user.role == UserRole.COUNTRY_REP:
+        return (user.assigned_country_code or "KE").upper()
+    if user.role == UserRole.KENYA_OPS:
+        return (user.assigned_country_code or "KE").upper()
+    return None
 
 
 def require_permission(permission: str) -> Callable:

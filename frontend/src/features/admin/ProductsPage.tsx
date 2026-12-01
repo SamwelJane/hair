@@ -38,22 +38,24 @@ export function AdminProductsPage() {
       </div>
 
       {isLoading ? <p>Loading...</p> : (
-        <table className="page-table">
-          <thead><tr><th>Name</th><th>Category</th><th>Supplier</th><th>Price</th><th>Variants</th><th>Status</th><th /></tr></thead>
-          <tbody>
-            {data?.items.map((p) => (
-              <tr key={p.id}>
-                <td>{p.name}</td>
-                <td>{p.category_name}</td>
-                <td>{p.supplier_name}</td>
-                <td>${p.base_price_usd}</td>
-                <td>{p.variant_count}</td>
-                <td>{p.status}</td>
-                <td><Link to={`/admin/products/${p.id}`}>Edit</Link></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="table-scroll">
+          <table className="page-table">
+            <thead><tr><th>Name</th><th>Category</th><th>Supplier</th><th>Price</th><th>Variants</th><th>Status</th><th /></tr></thead>
+            <tbody>
+              {data?.items.map((p) => (
+                <tr key={p.id}>
+                  <td>{p.name}</td>
+                  <td>{p.category_name}</td>
+                  <td>{p.supplier_name}</td>
+                  <td>${p.base_price_usd}</td>
+                  <td>{p.variant_count}</td>
+                  <td>{p.status}</td>
+                  <td><Link to={`/admin/products/${p.id}`}>Edit</Link></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {data?.items.length === 0 && <p>No products match your filters.</p>}
 

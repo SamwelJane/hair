@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from sqlalchemy import select
 
+from app.models.enums import StockType
 from app.models.identity import User
 from app.models.orders import Order
 from app.models.pricing import DiscountCode
@@ -22,14 +23,14 @@ async def test_guest_checkout_bank_transfer_happy_path(client, db, checkout_fixt
 
     order = (await db.execute(select(Order).where(Order.order_number == body["order_number"]))).scalar_one()
     assert order.tracking_number == body["tracking_number"]
-    # unit price = 100 + 20 variant delta = 120
-    assert order.subtotal_usd == Decimal("120.00")
-    # PricingSetting.shipping_per_kg_usd (default 60) overrides the country
-    # rule's own per_kg_fee_usd (5) - that's not a test bug, it's the ported
-    # engine's actual precedence (settings always win when set; see
-    # cart_breakdown.calculate_cart_breakdown, which always passes the
-    # global setting through): base(10) + 60*0.3kg + packaging(2) = 30.
-    assert order.shipping_fee_usd == Decimal("30.00")
+    # supplier cost = 100 + 20 variant delta = 120; retail with 15% margin = 138.00
+    assert order.subtotal_supplier_usd == Decimal("120.00")
+    assert order.subtotal_usd == Decimal("138.00")
+    # Country rule base(10) + per_kg(5) * 0.3kg = 11.50; packaging = 2.00 tracked separately
+    assert order.shipping_fee_usd == Decimal("11.50")
+    assert order.packaging_fee_usd == Decimal("2.00")
+    assert order.total_amount_usd == Decimal("151.50")
+    assert order.platform_margin_usd == Decimal("20.00")
 
     guest_user = (await db.execute(select(User).where(User.email == "guest@example.com"))).scalar_one()
     assert guest_user.id == order.user_id
@@ -63,6 +64,8 @@ async def test_checkout_reuses_existing_account_for_known_email(client, db, chec
 async def test_checkout_decrements_variant_stock(client, db, checkout_fixtures):
     variant = checkout_fixtures["variant"]
     product = checkout_fixtures["product"]
+    product.stock_type = StockType.READY_TO_SHIP
+    await db.commit()
     assert variant.stock_qty == 5
 
     resp = await client.post("/orders", json=checkout_payload(product.id, variant.id, quantity=2))
@@ -72,13 +75,27 @@ async def test_checkout_decrements_variant_stock(client, db, checkout_fixtures):
     assert variant.stock_qty == 3
 
 
-async def test_checkout_rejects_when_insufficient_stock(client, checkout_fixtures):
+async def test_checkout_rejects_when_insufficient_stock(client, db, checkout_fixtures):
     product, variant = checkout_fixtures["product"], checkout_fixtures["variant"]
+    product.stock_type = StockType.READY_TO_SHIP
+    await db.commit()
     # stock_qty is 5 (see checkout_fixtures); 10 is within the 1-50 per-line
     # quantity validation range but still exceeds available stock.
     resp = await client.post("/orders", json=checkout_payload(product.id, variant.id, quantity=10))
     assert resp.status_code == 400
     assert "stock" in resp.json()["detail"].lower()
+
+
+async def test_made_to_order_checkout_allows_zero_stock_without_decrement(client, db, checkout_fixtures):
+    product, variant = checkout_fixtures["product"], checkout_fixtures["variant"]
+    product.stock_type = StockType.MADE_TO_ORDER
+    variant.stock_qty = 0
+    await db.commit()
+
+    resp = await client.post("/orders", json=checkout_payload(product.id, variant.id, quantity=2))
+    assert resp.status_code == 201
+    await db.refresh(variant)
+    assert variant.stock_qty == 0
 
 
 async def test_checkout_without_shipping_rule_for_country_rejected(client, checkout_fixtures):
@@ -170,3 +187,47 @@ async def test_logged_in_checkout_uses_session_user_not_guest_flow(client, db, c
     order = (await db.execute(select(Order).where(Order.order_number == resp.json()["order_number"]))).scalar_one()
     logged_in_user = (await db.execute(select(User).where(User.email == "loggedin@example.com"))).scalar_one()
     assert order.user_id == logged_in_user.id
+
+
+async def test_guest_payment_status_and_bank_proof_reference(client, checkout_fixtures):
+    product, variant = checkout_fixtures["product"], checkout_fixtures["variant"]
+    checkout_resp = await client.post("/orders", json=checkout_payload(product.id, variant.id))
+    assert checkout_resp.status_code == 201
+    order_number = checkout_resp.json()["order_number"]
+    guest_token = checkout_resp.json()["guest_access_token"]
+
+    status_resp = await client.get(f"/orders/{order_number}/payment-status", params={"guest_token": guest_token})
+    assert status_resp.status_code == 200
+    assert status_resp.json()["order_status"] == "PENDING_PAYMENT"
+    assert status_resp.json()["provider"] == "BANK_TRANSFER"
+
+    proof_resp = await client.post(
+        f"/orders/{order_number}/payment-proof",
+        params={"guest_token": guest_token},
+        data={"reference": "EQTY-TXN-9911"},
+    )
+    assert proof_resp.status_code == 200
+    assert proof_resp.json()["provider_ref"] == "EQTY-TXN-9911"
+    assert proof_resp.json()["payment_status"] == "PENDING"
+
+
+async def test_product_catalog_cart_and_checkout_pricing_agree(client, checkout_fixtures):
+    product, variant = checkout_fixtures["product"], checkout_fixtures["variant"]
+    detail_resp = await client.get(f"/products/{product.slug}")
+    assert detail_resp.status_code == 200
+    detail = detail_resp.json()
+    expected_unit = Decimal(detail["base_price_usd"]) + Decimal(detail["variants"][0]["price_delta_usd"])
+
+    preview_resp = await client.post(
+        "/pricing/calculate",
+        json={"product_id": str(product.id), "variant_id": str(variant.id), "quantity": 1, "country_code": "KE"},
+    )
+    assert preview_resp.status_code == 200
+    assert Decimal(preview_resp.json()["subtotal_usd"]) == expected_unit
+
+    summary_resp = await client.post(
+        "/checkout/summary",
+        json={"items": [{"product_id": str(product.id), "variant_id": str(variant.id), "quantity": 1}], "country_code": "KE"},
+    )
+    assert summary_resp.status_code == 200
+    assert summary_resp.json()["total_amount_usd"] == preview_resp.json()["total_amount_usd"]

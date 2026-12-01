@@ -30,6 +30,7 @@ class Order(Base, UUIDPrimaryKeyMixin, CreatedAtMixin, UpdatedAtMixin):
         Enum(OrderStatus, name="order_status"), default=OrderStatus.PENDING_PAYMENT, nullable=False
     )
     currency: Mapped[str] = mapped_column(String, default="USD", nullable=False)
+    currency_code: Mapped[str] = mapped_column(String(3), default="KES", nullable=False)
     subtotal_usd: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     shipping_fee_usd: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     handling_fee_usd: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=0, nullable=False)
@@ -45,6 +46,7 @@ class Order(Base, UUIDPrimaryKeyMixin, CreatedAtMixin, UpdatedAtMixin):
     total_amount_usd: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     exchange_rate_applied: Mapped[Decimal | None] = mapped_column(Numeric(12, 4), nullable=True)
     total_amount_kes: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    total_amount_local: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
     shipping_country: Mapped[str] = mapped_column(String(2), nullable=False)
     shipping_address: Mapped[dict] = mapped_column(JSONB, nullable=False)
 
@@ -90,6 +92,7 @@ class OrderItem(Base, UUIDPrimaryKeyMixin):
     )
     quantity: Mapped[int] = mapped_column(Integer, nullable=False)
     unit_price_usd_at_purchase: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    supplier_unit_cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
     line_total_usd: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
 
     order: Mapped[Order] = relationship(back_populates="items")

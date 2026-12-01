@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
+import { CountryFlagSvg } from "../../components/CountryFlagSvg";
 import { useConsolidations } from "./hooks";
 
 const STATUSES = ["OPEN", "READY_FOR_EXPORT", "DEPARTED", "IN_TRANSIT", "ARRIVED", "CLOSED"];
@@ -20,20 +21,28 @@ export function ConsolidationsListPage() {
       </div>
 
       {isLoading ? <p>Loading...</p> : (
-        <table className="page-table">
-          <thead><tr><th>Code</th><th>Status</th><th>Packages</th><th>Weight</th><th>Volume</th></tr></thead>
-          <tbody>
-            {data?.consolidations.map((c) => (
-              <tr key={c.id}>
-                <td><Link to={`/warehouse/consolidations/${c.id}`}>{c.consolidation_code}</Link></td>
-                <td><span className="badge">{c.status.replaceAll("_", " ")}</span></td>
-                <td>{c.package_count}</td>
-                <td>{c.total_weight_grams} g</td>
-                <td>{c.total_volume_cbm} m³</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="table-scroll">
+          <table className="page-table">
+            <thead><tr><th>Corridor</th><th>Code</th><th>Status</th><th>Packages</th><th>Weight</th><th>Volume</th></tr></thead>
+            <tbody>
+              {data?.consolidations.map((c) => (
+                <tr key={c.id}>
+                  <td>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
+                      <CountryFlagSvg code={c.destination_country_code} width={18} height={12} />
+                      <span>{c.destination_country_code}</span>
+                    </span>
+                  </td>
+                  <td><Link to={`/warehouse/consolidations/${c.id}`}>{c.consolidation_code}</Link></td>
+                  <td><span className="badge">{c.status.replaceAll("_", " ")}</span></td>
+                  <td>{c.package_count}</td>
+                  <td>{c.total_weight_grams} g</td>
+                  <td>{c.total_volume_cbm} m³</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {data?.consolidations.length === 0 && <p>No consolidations found.</p>}
 

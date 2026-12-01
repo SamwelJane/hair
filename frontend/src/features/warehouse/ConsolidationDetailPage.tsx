@@ -50,6 +50,7 @@ export function ConsolidationDetailPage() {
       {consolidation.shipment_code && <p className="muted">Shipment: <strong>{consolidation.shipment_code}</strong></p>}
       <p className="muted">
         {consolidation.total_weight_grams} g · {consolidation.total_volume_cbm} m³
+        {consolidation.declared_value_usd != null ? ` · Declared Value: $${consolidation.declared_value_usd}` : ""}
         {consolidation.freight_method ? ` · ${consolidation.freight_method}` : ""}
         {consolidation.freight_provider ? ` (${consolidation.freight_provider})` : ""}
       </p>
@@ -137,26 +138,28 @@ export function ConsolidationDetailPage() {
       {reportException.isSuccess && <p className="muted">Exception reported.</p>}
 
       <h2>Packages ({consolidation.package_count})</h2>
-      <table className="page-table">
-        <thead><tr><th>Package</th><th>Tracking #</th><th>Status</th><th>Weight</th>{isOpen && <th></th>}</tr></thead>
-        <tbody>
-          {consolidation.packages.map((p) => (
-            <tr key={p.id}>
-              <td>{p.package_code}</td>
-              <td>{p.tracking_number}</td>
-              <td><span className="badge">{p.status.replaceAll("_", " ")}</span></td>
-              <td>{p.weight_grams != null ? `${p.weight_grams} g` : "-"}</td>
-              {isOpen && (
-                <td>
-                  <button type="button" className="danger" disabled={removePackage.isPending} onClick={() => removePackage.mutate(p.id)}>
-                    Remove
-                  </button>
-                </td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="table-scroll">
+        <table className="page-table">
+          <thead><tr><th>Package</th><th>Tracking #</th><th>Status</th><th>Weight</th>{isOpen && <th></th>}</tr></thead>
+          <tbody>
+            {consolidation.packages.map((p) => (
+              <tr key={p.id}>
+                <td>{p.package_code}</td>
+                <td>{p.tracking_number}</td>
+                <td><span className="badge">{p.status.replaceAll("_", " ")}</span></td>
+                <td>{p.weight_grams != null ? `${p.weight_grams} g` : "-"}</td>
+                {isOpen && (
+                  <td>
+                    <button type="button" className="danger" disabled={removePackage.isPending} onClick={() => removePackage.mutate(p.id)}>
+                      Remove
+                    </button>
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {consolidation.packages.length === 0 && <p>No packages in this consolidation yet.</p>}
       {removePackage.isError && <p className="error">{getErrorDetail(removePackage.error) ?? "Could not remove package."}</p>}
     </div>

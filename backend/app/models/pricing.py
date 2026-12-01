@@ -13,7 +13,7 @@ from sqlalchemy import (
     String,
     UniqueConstraint,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, CreatedAtMixin, UpdatedAtMixin, UUIDPrimaryKeyMixin
@@ -45,11 +45,22 @@ class CountryShippingRule(Base, UUIDPrimaryKeyMixin):
 
     country_code: Mapped[str] = mapped_column(String(2), unique=True, nullable=False, index=True)
     country_name: Mapped[str] = mapped_column(String, nullable=False)
+    flag_code: Mapped[str] = mapped_column(String(2), default="", nullable=False)
+    currency_code: Mapped[str] = mapped_column(String(3), default="KES", nullable=False)
+    currency_symbol: Mapped[str] = mapped_column(String(12), default="KES", nullable=False)
+    decimal_places: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    default_locale: Mapped[str] = mapped_column(String(5), default="en", nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     base_fee_usd: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     per_kg_fee_usd: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     customs_rate_pct: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=0, nullable=False)
+    fx_spread_pct: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=0, nullable=False)
     estimated_days_min: Mapped[int] = mapped_column(Integer, nullable=False)
     estimated_days_max: Mapped[int] = mapped_column(Integer, nullable=False)
+    local_hub_name: Mapped[str] = mapped_column(String, default="Nairobi Collection Hub", nullable=False)
+    local_hub_address: Mapped[str | None] = mapped_column(String, nullable=True)
+    local_support_whatsapp: Mapped[str | None] = mapped_column(String, nullable=True)
+    payment_methods: Mapped[list[dict]] = mapped_column(JSONB, default=list, nullable=False)
 
 
 class PricingSetting(Base, UpdatedAtMixin):

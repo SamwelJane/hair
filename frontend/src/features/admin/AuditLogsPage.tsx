@@ -29,20 +29,22 @@ export function AdminAuditLogsPage() {
       </div>
 
       {isLoading ? <p>Loading...</p> : (
-        <table className="page-table">
-          <thead><tr><th>When</th><th>Actor</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead>
-          <tbody>
-            {data?.items.map((log) => (
-              <tr key={log.id} className={log.action.startsWith("FRAUD_FLAG") ? "flagged-row" : ""}>
-                <td>{new Date(log.created_at).toLocaleString()}</td>
-                <td>{log.user_email ?? "system"}</td>
-                <td>{log.action}</td>
-                <td>{log.entity_type}:{log.entity_id.slice(0, 8)}</td>
-                <td className="muted">{log.metadata ? JSON.stringify(log.metadata) : ""}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="table-scroll">
+          <table className="page-table">
+            <thead><tr><th>When</th><th>Actor</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead>
+            <tbody>
+              {data?.items.map((log) => (
+                <tr key={log.id} className={log.action.startsWith("FRAUD_FLAG") ? "flagged-row" : ""}>
+                  <td>{new Date(log.created_at).toLocaleString()}</td>
+                  <td>{log.user_email ?? "system"}</td>
+                  <td>{log.action}</td>
+                  <td>{log.entity_type}:{log.entity_id.slice(0, 8)}</td>
+                  <td className="muted">{log.metadata ? JSON.stringify(log.metadata) : ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {data?.items.length === 0 && <p>No audit log entries match your filters.</p>}
 

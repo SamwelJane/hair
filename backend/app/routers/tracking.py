@@ -3,9 +3,9 @@ from sqlalchemy import ColumnElement, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_db
-from app.models.enums import PackageStatus
+from app.models.enums import OrderStatus, PackageStatus
 from app.models.external_shipments import ExternalShipment
-from app.models.orders import Order
+from app.models.orders import Order, OrderStatusHistory
 from app.models.packages import Package
 from app.models.tracking_events import TrackingEvent
 from app.schemas.tracking import (
@@ -14,14 +14,24 @@ from app.schemas.tracking import (
     TrackingEventOut,
     TrackingPackageOut,
 )
+from app.services.country_catalog import COUNTRY_DEFAULTS_MAP
 from app.services.shipping_estimator import get_delivery_estimate
 
 router = APIRouter(tags=["tracking"])
 
-# Least-advanced-package-wins ordering for the combined status shown on a
-# multi-package order (spec section 56: "the overall order page should
-# summarize the combined state"). EXCEPTION is handled separately since it
-# always needs attention regardless of where other packages are.
+_COMMERCIAL_MILESTONE_LABELS: dict[OrderStatus, tuple[str, str]] = {
+    OrderStatus.PENDING_PAYMENT: ("Order Placed", "Hiar Business Store"),
+    OrderStatus.PAID: ("Payment Confirmed", "Nairobi"),
+    OrderStatus.SENT_TO_SUPPLIER: ("Dispatched to Vietnam Factory", "Hanoi, Vietnam"),
+    OrderStatus.SUPPLIER_PROCESSING: ("Hair In Production", "Vietnam"),
+    OrderStatus.READY_FOR_PICKUP: ("Ready for Warehouse Drop-off", "Vietnam"),
+    OrderStatus.RECEIVED_AT_OFFICE: ("Received at Cherubim Warehouse", "Vietnam"),
+    OrderStatus.SHIPPED_INTERNATIONALLY: ("Departed Vietnam", "Hanoi / Air Freight"),
+    OrderStatus.IN_TRANSIT: ("In Transit to Kenya", "Nairobi, Kenya"),
+    OrderStatus.DELIVERED: ("Delivered to Customer", "Kenya"),
+    OrderStatus.CANCELLED: ("Order Cancelled", "Hiar Business"),
+}
+
 _PACKAGE_PROGRESSION = [
     PackageStatus.EXPECTED,
     PackageStatus.RECEIVED,
@@ -38,8 +48,6 @@ def _combined_status(order: Order | None, packages: list[Package]) -> str:
     if any(p.status == PackageStatus.EXCEPTION for p in packages):
         return PackageStatus.EXCEPTION.value
     if not packages:
-        # Only possible for a platform order with no package received yet -
-        # an external shipment always has one from the moment it's created.
         return order.status.value if order else PackageStatus.RECEIVED.value
     least_advanced = min(packages, key=lambda p: _PACKAGE_PROGRESSION.index(p.status))
     return least_advanced.status.value
@@ -59,7 +67,7 @@ async def track_shipment(tracking_number: str, db: AsyncSession = Depends(get_db
     if order is not None:
         packages = (await db.execute(select(Package).where(Package.order_id == order.id))).scalars().all()
     else:
-        assert external_shipment is not None  # guaranteed by the 404 check above
+        assert external_shipment is not None
         packages = (
             (await db.execute(select(Package).where(Package.external_shipment_id == external_shipment.id)))
             .scalars()
@@ -81,19 +89,67 @@ async def track_shipment(tracking_number: str, db: AsyncSession = Depends(get_db
         else []
     )
 
-    delivery_estimate = None
+    event_outs: list[TrackingEventOut] = [
+        TrackingEventOut(id=e.id, label=e.label, location=e.location, note=e.note, occurred_at=e.occurred_at)
+        for e in events
+    ]
+    existing_labels = {e.label for e in events}
+
     if order is not None:
-        estimate = await get_delivery_estimate(db, order.shipping_country)
-        if estimate is not None:
-            delivery_estimate = DeliveryEstimateOut(min_days=estimate.min_days, max_days=estimate.max_days)
+        history_rows = (
+            (
+                await db.execute(
+                    select(OrderStatusHistory)
+                    .where(OrderStatusHistory.order_id == order.id)
+                    .order_by(OrderStatusHistory.created_at)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        dest_cfg = COUNTRY_DEFAULTS_MAP.get(order.shipping_country.upper())
+        dest_country_name = str(dest_cfg["country_name"]) if dest_cfg else order.shipping_country
+        dest_city = str(dest_cfg["local_hub_name"]).split(" ")[0] if dest_cfg else dest_country_name
+        for h in history_rows:
+            default_location: str | None
+            if h.to_status == OrderStatus.IN_TRANSIT:
+                label, default_location = f"In Transit to {dest_country_name}", dest_country_name
+            elif h.to_status == OrderStatus.DELIVERED:
+                label, default_location = "Delivered to Customer", dest_country_name
+            elif h.to_status == OrderStatus.PAID:
+                label, default_location = "Payment Confirmed", dest_city
+            else:
+                label, default_location = _COMMERCIAL_MILESTONE_LABELS.get(
+                    h.to_status, (h.to_status.value.replace("_", " ").title(), None)
+                )
+            if label in existing_labels:
+                continue
+            existing_labels.add(label)
+            event_outs.append(
+                TrackingEventOut(
+                    id=h.id,
+                    label=label,
+                    location=default_location,
+                    note=h.note,
+                    occurred_at=h.created_at,
+                )
+            )
+        event_outs.sort(key=lambda item: item.occurred_at)
+
+    delivery_estimate = None
+    dest_country = (
+        order.shipping_country
+        if order is not None
+        else (external_shipment.destination_country_code if external_shipment is not None else "KE")
+    )
+    estimate = await get_delivery_estimate(db, dest_country)
+    if estimate is not None:
+        delivery_estimate = DeliveryEstimateOut(min_days=estimate.min_days, max_days=estimate.max_days)
 
     return PublicTrackingOut(
         tracking_number=tracking_number,
         status=_combined_status(order, list(packages)),
         packages=[TrackingPackageOut(package_code=p.package_code, status=p.status.value, qc_status=p.qc_status.value) for p in packages],
-        events=[
-            TrackingEventOut(id=e.id, label=e.label, location=e.location, note=e.note, occurred_at=e.occurred_at)
-            for e in events
-        ],
+        events=event_outs,
         delivery_estimate=delivery_estimate,
     )

@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiClient } from "../../lib/apiClient";
+import { useSupplierProducts } from "./hooks";
 
 /** Supplier Promotions Page — /supplier/promotions
  *
@@ -34,41 +36,18 @@ const STATUS_COLORS: Record<string, string> = {
   EXPIRED: "promo-status--expired",
 };
 
-interface SupplierPromotion {
-  id: string;
-  product_id: string;
-  product_name: string;
-  slot_type: string;
-  rate_usd: string;
-  duration_days: number;
-  status: string;
-  start_date?: string | null;
-  end_date?: string | null;
-  banner_image_url?: string | null;
-  custom_headline?: string | null;
-  admin_notes?: string | null;
-  impressions_count: number;
-  clicks_count: number;
-  orders_count: number;
-  created_at: string;
-}
-
-function fetchMyPromotions(): Promise<SupplierPromotion[]> {
-  return fetch("/api/supplier/promotions", {
-    headers: { Authorization: `Bearer ${localStorage.getItem("access_token")}` },
-  }).then((r) => r.json());
-}
-
-function fetchMyProducts() {
-  return fetch("/api/supplier/products", {
-    headers: { Authorization: `Bearer ${localStorage.getItem("access_token")}` },
-  }).then((r) => r.json());
-}
+type SlotType = "HERO_BANNER" | "FLASH_DEAL" | "CATEGORY_TOP" | "TRENDING_BADGE";
 
 export function SupplierPromotionsPage() {
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<{
+    product_id: string;
+    slot_type: SlotType;
+    duration_days: number;
+    custom_headline: string;
+    banner_image_url: string;
+  }>({
     product_id: "",
     slot_type: "FLASH_DEAL",
     duration_days: 7,
@@ -76,31 +55,30 @@ export function SupplierPromotionsPage() {
     banner_image_url: "",
   });
 
-  const { data: promotions = [], isLoading } = useQuery<SupplierPromotion[]>({
+  const { data: promotions = [], isLoading } = useQuery({
     queryKey: ["supplier-promotions"],
-    queryFn: fetchMyPromotions,
+    queryFn: async () => {
+      const { data, error } = await apiClient.GET("/supplier/promotions", {});
+      if (error) throw error;
+      return data;
+    },
   });
 
-  const { data: products = [] } = useQuery({
-    queryKey: ["supplier-products"],
-    queryFn: fetchMyProducts,
-  });
+  const { data: products = [] } = useSupplierProducts();
 
   const submitMutation = useMutation({
     mutationFn: async (payload: typeof form) => {
-      const res = await fetch("/api/supplier/promotions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("access_token")}`,
-        },
-        body: JSON.stringify({
-          ...payload,
+      const { data, error } = await apiClient.POST("/supplier/promotions", {
+        body: {
+          product_id: payload.product_id,
+          slot_type: payload.slot_type,
           duration_days: Number(payload.duration_days),
-        }),
+          custom_headline: payload.custom_headline || undefined,
+          banner_image_url: payload.banner_image_url || undefined,
+        },
       });
-      if (!res.ok) throw new Error(await res.text());
-      return res.json();
+      if (error) throw error;
+      return data;
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["supplier-promotions"] });
@@ -116,7 +94,6 @@ export function SupplierPromotionsPage() {
       <div className="page-header">
         <h1>My Promotions</h1>
         <button type="button" className="btn btn--primary" onClick={() => setShowForm((s) => !s)}>
-          {showForm ? "Cancel" : "✚ Request Promotion"}
           {showForm ? "Cancel" : "+ Request Promotion"}
         </button>
       </div>
@@ -140,16 +117,15 @@ export function SupplierPromotionsPage() {
               onChange={(e) => setForm((f) => ({ ...f, product_id: e.target.value }))}
             >
               <option value="">Select a product…</option>
-              {Array.isArray(products?.products ?? products) &&
-                (products?.products ?? products).map((p: { id: string; name: string }) => (
-                  <option key={p.id} value={p.id}>{p.name}</option>
-                ))}
+              {products.map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
             </select>
           </label>
 
           <label className="form-label">
             Placement Slot
-            <select value={form.slot_type} onChange={(e) => setForm((f) => ({ ...f, slot_type: e.target.value }))}>
+            <select value={form.slot_type} onChange={(e) => setForm((f) => ({ ...f, slot_type: e.target.value as SlotType }))}>
               {Object.entries(SLOT_LABELS).map(([key, label]) => (
                 <option key={key} value={key}>
                   {label} — ${RATE_CARD[key]}/7 days

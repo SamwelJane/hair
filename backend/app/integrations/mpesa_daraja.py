@@ -22,7 +22,7 @@ def normalize_kenyan_phone(phone: str) -> str:
         return digits
     if digits.startswith("0") and len(digits) == 10:
         return "254" + digits[1:]
-    if len(digits) == 9 and (digits.startswith("7") or digits.startswith("1")):
+    if len(digits) == 9 and digits.startswith(("7", "1")):
         return "254" + digits
     if digits.startswith("254") and len(digits) > 12:
         return digits[:12]

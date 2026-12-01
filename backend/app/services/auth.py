@@ -87,7 +87,18 @@ async def rotate_refresh_token(db: AsyncSession, presented_token: str) -> tuple[
     token_hash = hash_refresh_token(presented_token)
     stored = await db.scalar(select(RefreshToken).where(RefreshToken.token_hash == token_hash))
     now = datetime.now(UTC)
-    if stored is None or stored.revoked_at is not None or stored.expires_at < now:
+    if stored is None:
+        raise InvalidRefreshTokenError()
+    if stored.revoked_at is not None:
+        # Refresh-token reuse detected: revoke the user's entire active token family.
+        await db.execute(
+            update(RefreshToken)
+            .where(RefreshToken.user_id == stored.user_id, RefreshToken.revoked_at.is_(None))
+            .values(revoked_at=now)
+        )
+        await db.commit()
+        raise InvalidRefreshTokenError()
+    if stored.expires_at < now:
         raise InvalidRefreshTokenError()
 
     user = await db.get(User, stored.user_id)
@@ -167,6 +178,21 @@ async def reset_password(db: AsyncSession, *, token: str, new_password: str) -> 
             PasswordResetToken.used_at.is_(None),
         )
     )
+    await db.execute(
+        update(RefreshToken)
+        .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=now)
+    )
+    await db.commit()
+
+
+async def change_password(
+    db: AsyncSession, *, user: User, current_password: str, new_password: str
+) -> None:
+    if not verify_password(current_password, user.password_hash):
+        raise InvalidCredentialsError()
+    now = datetime.now(UTC)
+    user.password_hash = hash_password(new_password)
     await db.execute(
         update(RefreshToken)
         .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))

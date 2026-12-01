@@ -1,6 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "../../lib/apiClient";
 
+export function useSupplierDashboard() {
+  return useQuery({
+    queryKey: ["supplier-dashboard"],
+    queryFn: async () => {
+      const { data, error } = await apiClient.GET("/supplier/dashboard", {});
+      if (error) throw error;
+      return data;
+    },
+    refetchInterval: 30_000,
+  });
+}
+
 export function useSupplierOrders() {
   return useQuery({
     queryKey: ["supplier-orders"],
@@ -33,7 +45,10 @@ export function useUpdateSupplierOrderStatus() {
       if (error) throw error;
       return data;
     },
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["supplier-orders"] }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["supplier-orders"] });
+      void queryClient.invalidateQueries({ queryKey: ["supplier-dashboard"] });
+    },
   });
 }
 

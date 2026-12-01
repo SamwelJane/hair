@@ -8,27 +8,40 @@ export function SupplierProductsPage() {
 
   return (
     <div className="page">
-      <div className="link-row" style={{ justifyContent: "space-between" }}>
-        <h1>My Products</h1>
-        <Link to="/supplier/products/new" className="button-link">Add Product</Link>
+      <div className="link-row" style={{ justifyContent: "space-between", marginBottom: "1rem" }}>
+        <h1 style={{ margin: 0 }}>My Catalog</h1>
+        <Link to="/supplier/products/new" className="button-link">+ Add Product</Link>
       </div>
-      <table className="page-table">
-        <thead>
-          <tr><th>Name</th><th>Category</th><th>Variants</th><th>Price (USD)</th><th>Status</th><th /></tr>
-        </thead>
-        <tbody>
-          {products?.map((p) => (
-            <tr key={p.id}>
-              <td>{p.name}</td>
-              <td>{p.hair_category.replaceAll("_", " ")}</td>
-              <td>{p.variants?.length ?? 0}</td>
-              <td>${p.base_price_usd}</td>
-              <td>{p.status}</td>
-              <td><Link to={`/supplier/products/${p.id}`}>Edit</Link></td>
+      <div className="table-scroll">
+        <table className="page-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Type</th>
+              <th>Fulfillment</th>
+              <th>MOQ</th>
+              <th>Variants</th>
+              <th>Price (USD)</th>
+              <th>Status</th>
+              <th />
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {products?.map((p) => (
+              <tr key={p.id}>
+                <td>{p.name}</td>
+                <td>{p.hair_category.replaceAll("_", " ")}</td>
+                <td>{p.stock_type.replaceAll("_", " ")}</td>
+                <td>{p.moq ?? 1}</td>
+                <td>{p.variants?.length ?? 0}</td>
+                <td>${p.base_price_usd}</td>
+                <td><span className="badge">{p.status}</span></td>
+                <td><Link to={`/supplier/products/${p.id}`}>Edit</Link></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {products?.length === 0 && <p>No products yet.</p>}
     </div>
   );

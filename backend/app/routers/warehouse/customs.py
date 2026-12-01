@@ -5,7 +5,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_db
-from app.core.permissions import require_permission
+from app.core.permissions import effective_rep_country, require_permission
 from app.models.consolidation import Consolidation
 from app.models.customs import CustomsDeclaration
 from app.models.identity import User
@@ -42,6 +42,16 @@ async def _to_out(db: AsyncSession, declaration: CustomsDeclaration) -> CustomsD
     )
 
 
+async def _check_rep_scope(db: AsyncSession, declaration: CustomsDeclaration, user: User) -> None:
+    rep_country = effective_rep_country(user)
+    if not rep_country:
+        return
+    if declaration.consolidation_id is not None:
+        consolidation = await db.get(Consolidation, declaration.consolidation_id)
+        if consolidation and consolidation.destination_country_code != rep_country:
+            raise HTTPException(status_code=403, detail="Access denied for this country corridor")
+
+
 @router.get("", response_model=CustomsDeclarationListOut)
 async def list_declarations(
     status: str | None = None,
@@ -51,6 +61,13 @@ async def list_declarations(
 ) -> CustomsDeclarationListOut:
     stmt = select(CustomsDeclaration)
     count_stmt = select(func.count()).select_from(CustomsDeclaration)
+    rep_country = effective_rep_country(user)
+    if rep_country:
+        country_filter = CustomsDeclaration.consolidation_id.in_(
+            select(Consolidation.id).where(Consolidation.destination_country_code == rep_country)
+        )
+        stmt = stmt.where(country_filter)
+        count_stmt = count_stmt.where(country_filter)
     if status:
         stmt = stmt.where(CustomsDeclaration.status == status)
         count_stmt = count_stmt.where(CustomsDeclaration.status == status)
@@ -72,6 +89,7 @@ async def get_declaration(
     declaration = await db.get(CustomsDeclaration, declaration_id)
     if declaration is None:
         raise HTTPException(status_code=404, detail="Customs declaration not found")
+    await _check_rep_scope(db, declaration, user)
     return await _to_out(db, declaration)
 
 
@@ -82,6 +100,10 @@ async def declare_customs(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(require_permission("customs.update")),
 ) -> CustomsDeclarationOut:
+    existing = await db.get(CustomsDeclaration, declaration_id)
+    if existing is None:
+        raise HTTPException(status_code=404, detail="Customs declaration not found")
+    await _check_rep_scope(db, existing, user)
     try:
         declaration = await customs_service.declare(
             db,
@@ -106,6 +128,10 @@ async def query_customs(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(require_permission("customs.update")),
 ) -> CustomsDeclarationOut:
+    existing = await db.get(CustomsDeclaration, declaration_id)
+    if existing is None:
+        raise HTTPException(status_code=404, detail="Customs declaration not found")
+    await _check_rep_scope(db, existing, user)
     try:
         declaration = await customs_service.raise_query(
             db, declaration_id=declaration_id, note=payload.note, actor_user_id=user.id
@@ -123,6 +149,10 @@ async def clear_customs(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(require_permission("customs.update")),
 ) -> CustomsDeclarationOut:
+    existing = await db.get(CustomsDeclaration, declaration_id)
+    if existing is None:
+        raise HTTPException(status_code=404, detail="Customs declaration not found")
+    await _check_rep_scope(db, existing, user)
     try:
         declaration = await customs_service.clear(db, declaration_id=declaration_id, actor_user_id=user.id)
     except customs_service.CustomsDeclarationNotFoundError as exc:

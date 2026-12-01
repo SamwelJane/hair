@@ -1,17 +1,21 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_current_user
 from app.core.rate_limit import get_client_ip, rate_limit
 from app.db.session import get_db
 from app.models.identity import User
+from app.models.pricing import CountryShippingRule
 from app.schemas.auth import (
+    ChangePasswordRequest,
     ForgotPasswordRequest,
     LoginRequest,
     RefreshRequest,
     RegisterRequest,
     ResetPasswordRequest,
     TokenPair,
+    UpdatePreferencesRequest,
     UserOut,
 )
 from app.services import auth as auth_service
@@ -67,9 +71,22 @@ async def refresh(payload: RefreshRequest, db: AsyncSession = Depends(get_db)) -
 async def logout(
     payload: RefreshRequest,
     db: AsyncSession = Depends(get_db),
-    _user: User = Depends(get_current_user),
 ) -> None:
     await auth_service.revoke_refresh_token(db, payload.refresh_token)
+
+
+@router.post("/change-password", status_code=status.HTTP_204_NO_CONTENT)
+async def change_password(
+    payload: ChangePasswordRequest,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> None:
+    try:
+        await auth_service.change_password(
+            db, user=user, current_password=payload.current_password, new_password=payload.new_password
+        )
+    except auth_service.InvalidCredentialsError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Current password is incorrect") from exc
 
 
 @router.post("/forgot-password", status_code=status.HTTP_202_ACCEPTED)
@@ -93,4 +110,27 @@ async def reset_password(payload: ResetPasswordRequest, db: AsyncSession = Depen
 
 @router.get("/me", response_model=UserOut)
 async def me(user: User = Depends(get_current_user)) -> UserOut:
+    return UserOut.model_validate(user)
+
+
+@router.patch("/preferences", response_model=UserOut)
+async def update_preferences(
+    payload: UpdatePreferencesRequest,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> UserOut:
+    if payload.preferred_locale is not None:
+        user.preferred_locale = payload.preferred_locale
+    if payload.preferred_country_code is not None:
+        code = payload.preferred_country_code.strip().upper()
+        rule = await db.scalar(
+            select(CountryShippingRule).where(
+                CountryShippingRule.country_code == code, CountryShippingRule.is_active.is_(True)
+            )
+        )
+        if rule is None:
+            raise HTTPException(status_code=400, detail=f"Country {code} is not active")
+        user.preferred_country_code = code
+    await db.commit()
+    await db.refresh(user)
     return UserOut.model_validate(user)

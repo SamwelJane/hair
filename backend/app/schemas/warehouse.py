@@ -16,6 +16,7 @@ class ExternalShipmentCreateRequest(BaseModel):
     customer_name: str = Field(min_length=1)
     customer_phone: str = Field(min_length=7)
     customer_email: str | None = None
+    destination_country_code: str = Field(default="KE", min_length=2, max_length=2)
     supplier_reference: str | None = None
     notes: str | None = None
     weight_grams: int | None = Field(default=None, gt=0)
@@ -30,6 +31,7 @@ class ExternalShipmentOut(BaseModel):
     customer_name: str
     customer_phone: str
     customer_email: str | None
+    destination_country_code: str = "KE"
     supplier_reference: str | None
     notes: str | None
     status: ExternalShipmentStatus
@@ -58,10 +60,18 @@ class PackageQCRequest(BaseModel):
 
 
 class PackageWeighRequest(BaseModel):
-    """Warehouse staff enter weight in grams only.
-    CBM/dimensions are not captured — the platform charges by weight ($60/kg),
-    not volumetric rate. weight_kg is computed server-side."""
+    """Warehouse staff record package weight in grams, with optional box dimensions for volume CBM."""
+
     weight_grams: int = Field(gt=0)
+    length_cm: Decimal | None = Field(default=None, gt=0)
+    width_cm: Decimal | None = Field(default=None, gt=0)
+    height_cm: Decimal | None = Field(default=None, gt=0)
+
+
+class PackageDeliverRequest(BaseModel):
+    recipient_name: str | None = None
+    delivery_method: str | None = None
+    notes: str | None = None
 
 
 class PackageOut(BaseModel):
@@ -76,8 +86,13 @@ class PackageOut(BaseModel):
     condition: PackageCondition | None
     weight_grams: int | None
     weight_kg: Decimal | None
+    length_cm: Decimal | None = None
+    width_cm: Decimal | None = None
+    height_cm: Decimal | None = None
+    volume_cbm: Decimal | None = None
     photo_urls: list[str] | None
     location_code: str | None
+    destination_country_code: str = "KE"
     notes: str | None
     received_at: datetime | None
     label_printed_at: datetime | None

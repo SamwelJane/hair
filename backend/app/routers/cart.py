@@ -56,6 +56,8 @@ async def add_cart_item(
         )
     except cart_service.ProductNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except cart_service.CartValidationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     return await _to_out(db, cart)
 
 
@@ -68,6 +70,8 @@ async def update_cart_item(
 ) -> CartOut:
     try:
         cart = await cart_service.update_item_quantity(db, cart, item_id, payload.quantity)
+    except cart_service.CartValidationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     return await _to_out(db, cart)

@@ -1,11 +1,11 @@
-"""USD to KES Exchange Rate Service.
+"""Multi-currency USD -> African corridor exchange-rate engine.
 
 Dual-Engine Conversion Architecture:
-1. Real-Time API: Fetches live market USD -> KES rate from open exchange rates,
-   cached for 1 hour, with a flat +Ksh 4.00 spread per dollar added on top.
-2. Admin Configured Rate: Reads the manual USD -> KES rate set in the exchange_rates table.
-3. Selection: Evaluates both behind the scenes and picks max(live_rate + 4.00, admin_rate).
-4. Cent Precision: Exact rounding to cents (e.g. $200 @ 135.00 -> KES 27,000.00).
+1. Real-Time API: Fetches live market USD -> {KES, XAF, XOF, GHS, GNF, ZAR, CDF}
+   rates in one cached request (1-hour TTL) and applies currency spread.
+2. Admin Configured Rate: Reads manual USD -> <CURRENCY> rate from exchange_rates.
+3. Selection: Evaluates both and picks max(live_with_spread, admin_rate).
+4. Exact Rounding: Honors each currency's decimal precision (0 or 2 decimal places).
 """
 
 from __future__ import annotations
@@ -22,85 +22,111 @@ from app.models.pricing import ExchangeRate
 
 log = structlog.get_logger(__name__)
 
-# In-memory cache for live FX rate (1 hour TTL)
 _LIVE_CACHE_TTL_SECONDS = 3600
-_cached_live_rate: Decimal | None = None
+_cached_rates: dict[str, Decimal] = {}
 _cached_live_at: float = 0.0
 
-# Public reliable free FX rate API (no key required, fast CDN)
 _LIVE_FX_URL = "https://open.er-api.com/v6/latest/USD"
 
-# Default fallback if both live API and admin DB rate are unreachable
-_DEFAULT_FALLBACK_RATE = Decimal("130.00")
-_DEFAULT_SPREAD_PER_DOLLAR = Decimal("4.00")
+_DEFAULT_FALLBACK_RATES: dict[str, Decimal] = {
+    "USD": Decimal("1.0000"),
+    "KES": Decimal("130.0000"),
+    "XAF": Decimal("610.0000"),
+    "XOF": Decimal("610.0000"),
+    "GHS": Decimal("15.8000"),
+    "GNF": Decimal("8600.0000"),
+    "ZAR": Decimal("18.2000"),
+    "CDF": Decimal("2850.0000"),
+}
+_DEFAULT_SPREAD_PER_DOLLAR_KES = Decimal("4.00")
 
 
 class ExchangeRateNotSetError(Exception):
     pass
 
 
-async def fetch_live_usd_to_kes_rate() -> Decimal:
-    """Fetch live USD -> KES market rate with 1-hour in-memory cache and fallback."""
-    global _cached_live_rate, _cached_live_at
+async def _fetch_all_live_rates() -> dict[str, Decimal]:
+    global _cached_rates, _cached_live_at
 
     now = time.time()
-    if _cached_live_rate is not None and (now - _cached_live_at) < _LIVE_CACHE_TTL_SECONDS:
-        return _cached_live_rate
+    if _cached_rates and (now - _cached_live_at) < _LIVE_CACHE_TTL_SECONDS:
+        return _cached_rates
 
     try:
         async with httpx.AsyncClient(timeout=5.0) as client:
             resp = await client.get(_LIVE_FX_URL)
             if resp.status_code == 200:
-                data = resp.json()
-                kes_rate = data.get("rates", {}).get("KES")
-                if kes_rate:
-                    parsed = Decimal(str(kes_rate)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-                    _cached_live_rate = parsed
+                raw_rates = resp.json().get("rates", {})
+                parsed: dict[str, Decimal] = {}
+                for code in _DEFAULT_FALLBACK_RATES:
+                    val = raw_rates.get(code)
+                    if val:
+                        parsed[code] = Decimal(str(val)).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+                if parsed:
+                    _cached_rates = parsed
                     _cached_live_at = now
-                    log.info("exchange_rate.live_fetched", rate=str(parsed))
-                    return parsed
-    except Exception as exc:
+                    log.info("exchange_rate.live_fetched", currencies=len(parsed))
+                    return _cached_rates
+    except (httpx.HTTPError, ValueError, ArithmeticError, TypeError, KeyError) as exc:
         log.warning("exchange_rate.live_fetch_failed", error=str(exc))
 
-    # Return cached value if available, else fallback
-    return _cached_live_rate or _DEFAULT_FALLBACK_RATE
+    return _cached_rates or _DEFAULT_FALLBACK_RATES
 
 
-async def get_admin_usd_to_kes_rate(db: AsyncSession) -> Decimal:
-    """Reads the admin-configured USD -> KES rate from the database."""
+async def fetch_live_usd_to_currency_rate(target_currency: str = "KES") -> Decimal:
+    code = target_currency.strip().upper()
+    if code == "USD":
+        return Decimal("1.0000")
+    rates = await _fetch_all_live_rates()
+    return rates.get(code, _DEFAULT_FALLBACK_RATES.get(code, Decimal("1.0000")))
+
+
+async def fetch_live_usd_to_kes_rate() -> Decimal:
+    return (await fetch_live_usd_to_currency_rate("KES")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+async def get_admin_usd_to_currency_rate(db: AsyncSession, target_currency: str = "KES") -> Decimal:
+    code = target_currency.strip().upper()
+    if code == "USD":
+        return Decimal("1.0000")
     rate = await db.scalar(
         select(ExchangeRate).where(
-            ExchangeRate.base_currency == "USD", ExchangeRate.target_currency == "KES"
+            ExchangeRate.base_currency == "USD",
+            ExchangeRate.target_currency == code,
         )
     )
     if rate is None:
-        return _DEFAULT_FALLBACK_RATE
+        return _DEFAULT_FALLBACK_RATES.get(code, Decimal("1.0000"))
     return Decimal(str(rate.rate))
 
 
-async def get_usd_to_kes_rate(db: AsyncSession) -> Decimal:
-    """Returns the effective USD -> KES rate by selecting the maximum between
-    (Live Market Rate + Ksh 4.00) and the Admin-set rate.
-    """
-    effective_rate, _, _, _ = await get_effective_usd_to_kes_rate(db)
-    return effective_rate
+async def get_admin_usd_to_kes_rate(db: AsyncSession) -> Decimal:
+    return await get_admin_usd_to_currency_rate(db, "KES")
 
 
-async def get_effective_usd_to_kes_rate(
+async def get_effective_usd_to_currency_rate(
     db: AsyncSession,
+    target_currency: str = "KES",
+    *,
+    spread_pct: Decimal | None = None,
 ) -> tuple[Decimal, Decimal, Decimal, str]:
-    """Evaluates both conversion approaches and selects the maximum.
+    code = target_currency.strip().upper()
+    if code == "USD":
+        one = Decimal("1.0000")
+        return one, one, one, "USD_BASE"
 
-    Returns:
-        (effective_rate, live_rate_with_spread, admin_rate, selected_strategy)
-    """
-    live_market_rate = await fetch_live_usd_to_kes_rate()
-    live_with_spread = (live_market_rate + _DEFAULT_SPREAD_PER_DOLLAR).quantize(
-        Decimal("0.01"), rounding=ROUND_HALF_UP
-    )
+    live_market_rate = await fetch_live_usd_to_currency_rate(code)
+    if code == "KES" and (spread_pct is None or spread_pct == 0):
+        live_with_spread = (live_market_rate + _DEFAULT_SPREAD_PER_DOLLAR_KES).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
+    else:
+        pct = spread_pct if spread_pct is not None else Decimal("3.00")
+        live_with_spread = (live_market_rate * (Decimal(1) + pct / Decimal(100))).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
 
-    admin_rate = await get_admin_usd_to_kes_rate(db)
-
+    admin_rate = await get_admin_usd_to_currency_rate(db, code)
     if live_with_spread >= admin_rate:
         effective_rate = live_with_spread
         selected_strategy = "LIVE_API_PLUS_SPREAD"
@@ -110,6 +136,7 @@ async def get_effective_usd_to_kes_rate(
 
     log.info(
         "exchange_rate.evaluated",
+        currency=code,
         effective=str(effective_rate),
         live_with_spread=str(live_with_spread),
         admin_rate=str(admin_rate),
@@ -118,17 +145,35 @@ async def get_effective_usd_to_kes_rate(
     return effective_rate, live_with_spread, admin_rate, selected_strategy
 
 
+async def get_effective_usd_to_kes_rate(
+    db: AsyncSession,
+) -> tuple[Decimal, Decimal, Decimal, str]:
+    return await get_effective_usd_to_currency_rate(db, "KES", spread_pct=Decimal(0))
+
+
+async def get_usd_to_kes_rate(db: AsyncSession) -> Decimal:
+    effective_rate, _, _, _ = await get_effective_usd_to_kes_rate(db)
+    return effective_rate
+
+
+def convert_usd_to_currency(
+    amount_usd: Decimal,
+    rate: Decimal,
+    *,
+    decimal_places: int = 2,
+    adjustment: Decimal = Decimal(0),
+) -> Decimal:
+    effective = rate + adjustment
+    if decimal_places <= 0:
+        whole = (amount_usd * effective).quantize(Decimal(1), rounding=ROUND_HALF_UP)
+        return whole.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    cents = int((amount_usd * effective * Decimal(100)).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+    return (Decimal(cents) / Decimal(100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
 def convert_usd_to_kes(
     amount_usd: Decimal,
     rate: Decimal,
-    adjustment: Decimal = Decimal("0"),
+    adjustment: Decimal = Decimal(0),
 ) -> Decimal:
-    """Converts USD to KES using the effective rate and returns exact cents.
-    
-    Formula:
-        total_cents = round(amount_usd * (rate + adjustment) * 100)
-        return total_cents / 100.00
-    """
-    effective = rate + adjustment
-    cents = int((amount_usd * effective * Decimal("100")).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
-    return (Decimal(cents) / Decimal("100")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    return convert_usd_to_currency(amount_usd, rate, decimal_places=2, adjustment=adjustment)

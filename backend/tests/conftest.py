@@ -2,7 +2,7 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.rate_limit import _redis_client
+from app.core.rate_limit import _redis_client, clear_memory_rate_limits
 from app.db.base import Base
 from app.db.session import async_session_factory, engine
 from app.main import app
@@ -21,9 +21,10 @@ async def _clean_database():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
+    clear_memory_rate_limits()
     try:
         await _redis_client().flushdb()
-    except Exception:  # noqa: BLE001, S110 - Redis may not be running locally; rate limiting fails open anyway
+    except Exception:  # noqa: BLE001, S110 - Redis may not be running locally; rate limiting falls back cleanly
         pass
     yield
 

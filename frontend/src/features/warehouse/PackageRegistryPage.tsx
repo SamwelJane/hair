@@ -25,7 +25,7 @@ export function PackageRegistryPage() {
       <h1>Package Registry</h1>
       <div className="filter-bar">
         <input
-          placeholder="Search by package code"
+          placeholder="Search by package code or tracking #"
           value={q}
           onChange={(e) => { setQ(e.target.value); setPage(1); }}
         />
@@ -36,22 +36,25 @@ export function PackageRegistryPage() {
       </div>
 
       {isLoading ? <p>Loading...</p> : (
-        <table className="page-table">
-          <thead>
-            <tr><th>Package</th><th>Tracking #</th><th>Status</th><th>QC</th><th>Weight</th></tr>
-          </thead>
-          <tbody>
-            {data?.packages.map((p) => (
-              <tr key={p.id}>
-                <td><Link to={`/warehouse/packages/${p.id}`}>{p.package_code}</Link></td>
-                <td>{p.tracking_number}</td>
-                <td><span className="badge">{p.status.replaceAll("_", " ")}</span></td>
-                <td>{p.qc_status}</td>
-                <td>{p.weight_grams != null ? `${p.weight_grams} g` : "-"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="table-scroll">
+          <table className="page-table">
+            <thead>
+              <tr><th>Package</th><th>Tracking #</th><th>Status</th><th>QC</th><th>Weight</th><th>Volume</th></tr>
+            </thead>
+            <tbody>
+              {data?.packages.map((p) => (
+                <tr key={p.id}>
+                  <td><Link to={`/warehouse/packages/${p.id}`}>{p.package_code}</Link></td>
+                  <td><code>{p.tracking_number}</code></td>
+                  <td><span className="badge">{p.status.replaceAll("_", " ")}</span></td>
+                  <td>{p.qc_status}</td>
+                  <td>{p.weight_grams != null ? `${p.weight_grams} g` : "-"}</td>
+                  <td>{p.volume_cbm != null ? `${p.volume_cbm} m³` : "-"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {data?.packages.length === 0 && <p>No packages found.</p>}
 

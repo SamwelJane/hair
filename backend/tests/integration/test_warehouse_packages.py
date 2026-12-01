@@ -250,3 +250,40 @@ async def test_warehouse_dashboard_counts(client, warehouse_user, vn_warehouse, 
     resp2 = await client.get("/warehouse/dashboard", headers=headers)
     assert resp2.json()["ready_for_consolidation"] == 1
     assert resp2.json()["pending_qc"] == 0
+
+
+async def test_ops_exception_queue_assign_and_reopen_package(
+    client, db, warehouse_user, vn_warehouse, checkout_fixtures
+):
+    tracking_number = await _checkout_and_get_tracking_number(client, checkout_fixtures)
+    headers = {"Authorization": f"Bearer {await _login(client, warehouse_user.email, 'warehousepass1')}"}
+
+    package_id = (
+        await client.post("/warehouse/packages/receive", json={"tracking_number": tracking_number}, headers=headers)
+    ).json()["id"]
+
+    await client.post(
+        f"/warehouse/packages/{package_id}/qc",
+        json={"qc_status": "FAILED", "condition": "DAMAGED", "notes": "Tear on box corner"},
+        headers=headers,
+    )
+
+    exc_list = (await client.get("/warehouse/exceptions", params={"status": "OPEN"}, headers=headers)).json()
+    assert exc_list["total"] == 1
+    exc_id = exc_list["items"][0]["id"]
+
+    assigned = (await client.post(f"/warehouse/exceptions/{exc_id}/assign", json={}, headers=headers)).json()
+    assert assigned["status"] == "IN_PROGRESS"
+
+    resolved = (
+        await client.post(
+            f"/warehouse/exceptions/{exc_id}/resolve",
+            json={"resolution": "Repacked carton cleanly", "recovery_action": "REOPEN_PACKAGE"},
+            headers=headers,
+        )
+    ).json()
+    assert resolved["status"] == "RESOLVED"
+
+    pkg_after = (await client.get(f"/warehouse/packages/{package_id}", headers=headers)).json()
+    assert pkg_after["status"] == "RECEIVED"
+    assert pkg_after["qc_status"] == "PENDING"

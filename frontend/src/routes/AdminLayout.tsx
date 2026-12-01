@@ -1,10 +1,14 @@
 import { NavLink, Outlet } from "react-router";
-import { useAuth } from "../lib/auth/AuthContext";
+import { CorridorToolbar } from "../components/CorridorToolbar";
+import { useAuth } from "../lib/auth/useAuth";
+import { useLocale } from "../lib/i18n/useLocale";
 
 const LINKS = [
   { href: "/admin", label: "Dashboard", end: true },
   { href: "/admin/orders", label: "Orders" },
   { href: "/admin/payments", label: "Payments" },
+  { href: "/admin/messages", label: "Messages" },
+  { href: "/admin/exceptions", label: "Exceptions" },
   { href: "/admin/promotions", label: "Promotions" },
   { href: "/admin/products", label: "Products" },
   { href: "/admin/categories", label: "Categories" },
@@ -22,18 +26,19 @@ const LINKS = [
   { href: "/admin/settings/discount-codes", label: "Discount Codes" },
 ];
 
-/** Admin portal — left sidebar navigation layout. */
 export function AdminLayout() {
   const { user, logout } = useAuth();
+  const { dict } = useLocale();
 
   return (
     <div className="portal-shell">
-      {/* ── Left sidebar ─────────────────────────────────────────────────── */}
       <aside className="portal-sidebar">
         <div className="portal-sidebar__brand">
           <span>Hiar Business</span>
-          <small>Admin</small>
+          <small>{dict.portal.adminTitle}</small>
         </div>
+
+        <CorridorToolbar compact />
 
         <nav className="portal-sidebar__nav" aria-label="Admin navigation">
           {LINKS.map((link) => (
@@ -54,12 +59,11 @@ export function AdminLayout() {
           <span className="portal-sidebar__user">{user?.email}</span>
           <span className="portal-sidebar__role">{user?.role}</span>
           <button type="button" className="portal-sidebar__signout" onClick={() => void logout()}>
-            Sign out
+            {dict.portal.signOut}
           </button>
         </div>
       </aside>
 
-      {/* ── Main content area ────────────────────────────────────────────── */}
       <main className="portal-main">
         <Outlet />
       </main>

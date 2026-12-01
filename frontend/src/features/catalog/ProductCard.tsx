@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { useLocale } from "../../lib/i18n/useLocale";
 import { useAddCartItem } from "../cart/hooks";
 
 export type ProductCardData = {
@@ -12,6 +13,10 @@ export type ProductCardData = {
   average_rating: number | null;
   review_count: number;
   deal_ends_at?: string | null;
+  stock_type?: "READY_TO_SHIP" | "MADE_TO_ORDER" | "DISCONTINUED";
+  processing_time_days?: number;
+  has_variants?: boolean;
+  hair_grade?: string | null;
 };
 
 function formatCountdown(msRemaining: number): string {
@@ -35,9 +40,15 @@ function DealCountdown({ endsAt }: { endsAt: string }) {
   return <p className="countdown">{formatCountdown(new Date(endsAt).getTime() - now)}</p>;
 }
 
+function formatGrade(value: string): string {
+  return value.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 export function ProductCard({ product }: { product: ProductCardData }) {
   const addItem = useAddCartItem();
+  const { dict, formatLocal } = useLocale();
   const hasDeal = product.sale_price_usd != null;
+  const effectiveUsd = hasDeal ? product.sale_price_usd! : product.base_price_usd;
   const discountPct = hasDeal
     ? Math.round((1 - Number(product.sale_price_usd) / Number(product.base_price_usd)) * 100)
     : null;
@@ -50,14 +61,27 @@ export function ProductCard({ product }: { product: ProductCardData }) {
           {discountPct != null && discountPct > 0 && <span className="deal-badge">-{discountPct}%</span>}
         </div>
         <h3>{product.name}</h3>
+        <div className="spec-badges" style={{ padding: "0 0.75rem", margin: "0.25rem 0" }}>
+          {product.stock_type === "READY_TO_SHIP" ? (
+            <span className="spec-badge spec-badge--rts">{dict.catalog.readyStockBadge}</span>
+          ) : (
+            <span className="spec-badge spec-badge--mto">
+              {dict.catalog.madeToOrderBadge}{product.processing_time_days ? ` · ${product.processing_time_days}d` : ""}
+            </span>
+          )}
+          {product.hair_grade && <span className="spec-badge">{formatGrade(product.hair_grade)}</span>}
+        </div>
         {hasDeal ? (
           <p className="price">
             <span className="price-strike">${product.base_price_usd}</span>
             <span className="price-sale">${product.sale_price_usd}</span>
           </p>
         ) : (
-          <p className="price">from ${product.base_price_usd}</p>
+          <p className="price">{product.has_variants ? `from $${product.base_price_usd}` : `$${product.base_price_usd}`}</p>
         )}
+        <p className="muted" style={{ margin: "0 0.75rem 0.35rem", fontSize: "0.78rem", fontWeight: 600 }}>
+          ≈ {formatLocal(effectiveUsd)}
+        </p>
         {product.deal_ends_at && <DealCountdown endsAt={product.deal_ends_at} />}
         {product.average_rating != null && (
           <p className="rating">
@@ -66,13 +90,19 @@ export function ProductCard({ product }: { product: ProductCardData }) {
           </p>
         )}
       </Link>
-      <button
-        type="button"
-        disabled={addItem.isPending}
-        onClick={() => addItem.mutate({ product_id: product.id, quantity: 1 })}
-      >
-        Add to cart
-      </button>
+      {product.has_variants ? (
+        <Link className="button-link" style={{ margin: "0 0.75rem", textAlign: "center" }} to={`/products/${product.slug}`}>
+          {dict.catalog.viewDetails}
+        </Link>
+      ) : (
+        <button
+          type="button"
+          disabled={addItem.isPending}
+          onClick={() => addItem.mutate({ product_id: product.id, quantity: 1 })}
+        >
+          {addItem.isPending ? dict.product.adding : dict.catalog.addToCart}
+        </button>
+      )}
     </div>
   );
 }

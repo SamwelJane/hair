@@ -3,7 +3,6 @@ import { apiClient } from "../../lib/apiClient";
 
 export interface ProductFilters {
   category?: string;
-  supplier_id?: string;
   q?: string;
   min_price?: string;
   max_price?: string;
@@ -34,6 +33,18 @@ export function useProductFacets() {
       return data;
     },
     staleTime: 5 * 60_000,
+  });
+}
+
+export function useTaxonomy() {
+  return useQuery({
+    queryKey: ["product-taxonomy"],
+    queryFn: async () => {
+      const { data, error } = await apiClient.GET("/products/taxonomy", {});
+      if (error) throw error;
+      return data;
+    },
+    staleTime: 10 * 60_000,
   });
 }
 

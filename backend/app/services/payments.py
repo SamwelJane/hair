@@ -28,6 +28,9 @@ class RateLimitedError(PaymentActionError):
     pass
 
 
+_MANUAL_PROVIDERS = {PaymentProviderType.BANK_TRANSFER, PaymentProviderType.MOBILE_MONEY}
+
+
 async def confirm_bank_transfer_payment(db: AsyncSession, payment_id: uuid.UUID, admin_user_id: uuid.UUID) -> None:
     if not await rate_limit(f"confirm-bank-transfer:{admin_user_id}", limit=30, window_seconds=60):
         raise RateLimitedError("Too many payment confirmations in a short time. Please slow down.")
@@ -35,8 +38,8 @@ async def confirm_bank_transfer_payment(db: AsyncSession, payment_id: uuid.UUID,
     payment = await db.get(Payment, payment_id)
     if payment is None:
         raise PaymentNotFoundError("Payment not found")
-    if payment.provider != PaymentProviderType.BANK_TRANSFER:
-        raise NotBankTransferError("Not a bank transfer payment")
+    if payment.provider not in _MANUAL_PROVIDERS:
+        raise NotBankTransferError("Not a bank transfer or mobile money payment")
 
     payment.status = PaymentStatus.SUCCESS
     payment.confirmed_by_id = admin_user_id
@@ -47,14 +50,20 @@ async def confirm_bank_transfer_payment(db: AsyncSession, payment_id: uuid.UUID,
         action="CONFIRM_BANK_TRANSFER_PAYMENT",
         entity_type="Payment",
         entity_id=str(payment.id),
-        metadata={"orderId": str(payment.order_id), "amountKes": str(payment.amount_kes)},
+        metadata={
+            "orderId": str(payment.order_id),
+            "amountKes": str(payment.amount_kes),
+            "currencyCode": payment.currency_code,
+            "amountLocal": str(payment.amount_local) if payment.amount_local is not None else None,
+        },
     )
     # Flush the payment update so state machine sees SUCCESS status if it re-reads
     await db.flush()
 
-    # Route through canonical state machine — this writes OrderStatusHistory, fires
-    # WhatsApp notification, and commits, so we must NOT call db.commit() again here.
+    # Route through canonical state machine — advances PENDING_PAYMENT -> PAID -> SENT_TO_SUPPLIER
+    # so SupplierOrder records and factory notifications trigger immediately.
     from app.services import order_state_machine
+
     try:
         await order_state_machine.transition_order_status(
             db, payment.order_id, OrderStatus.PAID,
@@ -62,8 +71,16 @@ async def confirm_bank_transfer_payment(db: AsyncSession, payment_id: uuid.UUID,
             note="Bank transfer manually confirmed by admin",
         )
     except order_state_machine.InvalidTransitionError:
-        # Order may already be PAID (idempotent re-confirmation) — just commit the payment row.
         await db.commit()
+
+    try:
+        await order_state_machine.transition_order_status(
+            db, payment.order_id, OrderStatus.SENT_TO_SUPPLIER,
+            actor_user_id=admin_user_id,
+            note="Auto-dispatched to supplier on payment confirmation",
+        )
+    except order_state_machine.InvalidTransitionError:
+        pass
 
 
 
@@ -74,8 +91,8 @@ async def reject_bank_transfer_payment(db: AsyncSession, payment_id: uuid.UUID, 
     payment = await db.get(Payment, payment_id)
     if payment is None:
         raise PaymentNotFoundError("Payment not found")
-    if payment.provider != PaymentProviderType.BANK_TRANSFER:
-        raise NotBankTransferError("Not a bank transfer payment")
+    if payment.provider not in _MANUAL_PROVIDERS:
+        raise NotBankTransferError("Not a bank transfer or mobile money payment")
 
     payment.status = PaymentStatus.FAILED
     payment.confirmed_by_id = admin_user_id
@@ -131,8 +148,12 @@ async def apply_mpesa_callback(db: AsyncSession, payment: Payment, *, is_success
                 db, payment.order_id, OrderStatus.PAID,
                 note=f"M-Pesa payment confirmed ({result_desc})",
             )
+            await order_state_machine.transition_order_status(
+                db, payment.order_id, OrderStatus.SENT_TO_SUPPLIER,
+                note="Auto-dispatched to supplier on M-Pesa confirmation",
+            )
         except order_state_machine.InvalidTransitionError:
-            pass  # Already PAID — idempotent
+            pass  # Already PAID/dispatched — idempotent
 
     await log_audit(
         db,

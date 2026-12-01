@@ -30,9 +30,11 @@ class DiscountCodeOut(BaseModel):
 
 class UpdateExchangeRateRequest(BaseModel):
     rate: Decimal = Field(gt=0)
+    target_currency: str = Field(default="KES", min_length=3, max_length=3)
 
 
 class ExchangeRateOut(BaseModel):
+    target_currency: str = "KES"
     rate: Decimal
     updated_by_name: str
     updated_at: datetime
@@ -60,6 +62,15 @@ class UpsertShippingRuleRequest(BaseModel):
     customs_rate_pct: Decimal = Decimal(0)
     estimated_days_min: int
     estimated_days_max: int
+    currency_code: str = Field(default="KES", min_length=3, max_length=3)
+    currency_symbol: str = Field(default="KSh", min_length=1, max_length=12)
+    decimal_places: int = Field(default=0, ge=0, le=2)
+    default_locale: Literal["en", "fr", "vi"] = "en"
+    fx_spread_pct: Decimal = Field(default=Decimal(0), ge=0, le=50)
+    is_active: bool = True
+    local_hub_name: str | None = None
+    local_hub_address: str | None = None
+    local_support_whatsapp: str | None = None
 
 
 class ShippingRuleOut(BaseModel):
@@ -70,3 +81,12 @@ class ShippingRuleOut(BaseModel):
     customs_rate_pct: Decimal
     estimated_days_min: int
     estimated_days_max: int
+    currency_code: str = "KES"
+    currency_symbol: str = "KSh"
+    decimal_places: int = 0
+    default_locale: str = "en"
+    fx_spread_pct: Decimal = Decimal(0)
+    is_active: bool = True
+    local_hub_name: str | None = None
+    local_hub_address: str | None = None
+    local_support_whatsapp: str | None = None

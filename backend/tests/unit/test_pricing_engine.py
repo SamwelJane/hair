@@ -54,11 +54,14 @@ def test_commission_computed_per_line_using_margin_pct_falls_back_to_commission_
             commission_pct=Decimal(10),
         )
     )
-    # line 1: 100 * 20% = 20; line 2 (no margin_pct): falls back to commission_pct 10% -> 10
-    assert result.handling_fee_usd == Decimal("30.00")
+    # line 1: 100 * 1.20 = 120; line 2 (no margin_pct): falls back to commission_pct 10% -> 110; total = 230
+    assert result.supplier_subtotal_usd == Decimal("200.00")
+    assert result.subtotal_usd == Decimal("230.00")
+    assert result.platform_margin_usd == Decimal("30.00")
+    assert result.handling_fee_usd == Decimal("0.00")
 
 
-def test_flat_handling_fee_added_to_commission():
+def test_flat_handling_fee_added_to_total_and_margin():
     result = calculate_price(
         CalculatePriceInput(
             items=[PriceLineItem(unit_price_usd=Decimal(100), quantity=1, margin_pct=Decimal(5))],
@@ -67,8 +70,11 @@ def test_flat_handling_fee_added_to_commission():
             handling_fee_usd=Decimal("3.50"),
         )
     )
-    # commission = 100*5% = 5; handling = 3.50 + 5 = 8.50
-    assert result.handling_fee_usd == Decimal("8.50")
+    # retail = 105.00, handling = 3.50 -> margin = 5.00 + 3.50 = 8.50
+    assert result.subtotal_usd == Decimal("105.00")
+    assert result.handling_fee_usd == Decimal("3.50")
+    assert result.platform_margin_usd == Decimal("8.50")
+    assert result.total_amount_usd == Decimal("108.50")
 
 
 def test_percent_discount_applied_when_subtotal_meets_minimum():
@@ -144,8 +150,25 @@ def test_shipping_per_kg_and_packaging_fee_overrides_take_precedence_over_shippi
             packaging_fee_usd=Decimal("1.50"),
         )
     )
-    # shipping = base(10) + override_per_kg(2)*1kg + packaging(1.5) = 13.50
-    assert result.shipping_fee_usd == Decimal("13.50")
+    # pure shipping = base(10) + override_per_kg(2)*1kg = 12.00; packaging tracked separately as 1.50
+    assert result.shipping_fee_usd == Decimal("12.00")
+    assert result.packaging_fee_usd == Decimal("1.50")
+
+
+def test_deal_unit_price_overrides_markup_and_sets_platform_margin():
+    result = calculate_price(
+        CalculatePriceInput(
+            items=[PriceLineItem(unit_price_usd=Decimal(100), quantity=2, margin_pct=Decimal(15), deal_unit_price_usd=Decimal(95))],
+            total_weight_grams=1000,
+            shipping_rule=RULE,
+            packaging_fee_usd=Decimal("2.00"),
+        )
+    )
+    # supplier cost = 200; retail subtotal = 190; shipping = 15; customs = 190 * 8% = 15.20; packaging = 2
+    assert result.supplier_subtotal_usd == Decimal("200.00")
+    assert result.subtotal_usd == Decimal("190.00")
+    assert result.customs_estimate_usd == Decimal("15.20")
+    assert result.total_amount_usd == Decimal("222.20")
 
 
 def test_shipping_falls_back_to_rule_per_kg_fee_when_no_override_given():

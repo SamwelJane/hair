@@ -8,6 +8,7 @@ from app.models.catalog import (
     ProductVariant,
     Supplier,
 )
+from app.models.chat import ChatMessage, ChatThread
 from app.models.consolidation import Consolidation
 from app.models.customs import CustomsDeclaration
 from app.models.exceptions import OpsException
@@ -28,6 +29,8 @@ __all__ = [
     "Cart",
     "CartItem",
     "Category",
+    "ChatMessage",
+    "ChatThread",
     "Consolidation",
     "CountryShippingRule",
     "CustomsDeclaration",

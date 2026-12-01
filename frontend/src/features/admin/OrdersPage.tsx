@@ -22,20 +22,22 @@ export function AdminOrdersPage() {
       </div>
 
       {isLoading ? <p>Loading...</p> : (
-        <table className="page-table">
-          <thead><tr><th>Order #</th><th>Customer</th><th>Supplier(s)</th><th>Status</th><th>Total</th></tr></thead>
-          <tbody>
-            {data?.orders.map((o) => (
-              <tr key={o.id}>
-                <td><Link to={`/admin/orders/${o.id}`}>{o.order_number}</Link></td>
-                <td>{o.customer_email}</td>
-                <td>{o.supplier_names.join(", ")}</td>
-                <td><span className="badge">{o.status.replaceAll("_", " ")}</span></td>
-                <td>${o.total_amount_usd}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="table-scroll">
+          <table className="page-table">
+            <thead><tr><th>Order #</th><th>Customer</th><th>Supplier(s)</th><th>Status</th><th>Total</th></tr></thead>
+            <tbody>
+              {data?.orders.map((o) => (
+                <tr key={o.id}>
+                  <td><Link to={`/admin/orders/${o.id}`}>{o.order_number}</Link></td>
+                  <td>{o.customer_email}</td>
+                  <td>{o.supplier_names.join(", ")}</td>
+                  <td><span className="badge">{o.status.replaceAll("_", " ")}</span></td>
+                  <td>${o.total_amount_usd}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       {data && data.total > data.page_size && (

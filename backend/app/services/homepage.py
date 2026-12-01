@@ -6,9 +6,11 @@ from sqlalchemy import ColumnElement, and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.integrations.cloudinary_client import delete_image
 from app.models.catalog import Category, Product
-from app.models.enums import HomepagePlacementSection, ProductStatus
+from app.models.enums import HomepagePlacementSection, ProductStatus, PromotionSlot, PromotionStatus
 from app.models.homepage import HomepageBanner, HomepageProductPlacement
+from app.models.promotions import SupplierPromotionRequest
 from app.services.audit import log_audit
 from app.services.product_catalog import rating_summary
 
@@ -47,7 +49,10 @@ async def _load_active_placements(db: AsyncSession, section: HomepagePlacementSe
         )
         .join(Product, HomepageProductPlacement.product_id == Product.id)
         .where(Product.status == ProductStatus.PUBLISHED)
-        .options(selectinload(HomepageProductPlacement.product).selectinload(Product.images))
+        .options(
+            selectinload(HomepageProductPlacement.product).selectinload(Product.images),
+            selectinload(HomepageProductPlacement.product).selectinload(Product.supplier),
+        )
         .order_by(HomepageProductPlacement.sort_order)
     )
     return list((await db.execute(stmt)).scalars().all())
@@ -97,6 +102,71 @@ async def get_public_homepage_content(db: AsyncSession) -> dict:
     featured_rows = await _placements_to_homepage_products(db, await _load_active_placements(db, HomepagePlacementSection.FEATURED))
     deal_rows = await _placements_to_homepage_products(db, await _load_active_placements(db, HomepagePlacementSection.DEAL))
 
+    # Merge approved & active supplier promotions into storefront rails
+    now = datetime.now(UTC)
+    active_promos = (
+        (
+            await db.execute(
+                select(SupplierPromotionRequest)
+                .where(
+                    SupplierPromotionRequest.status.in_([PromotionStatus.APPROVED, PromotionStatus.ACTIVE]),
+                    or_(SupplierPromotionRequest.start_date.is_(None), SupplierPromotionRequest.start_date <= now),
+                    or_(SupplierPromotionRequest.end_date.is_(None), SupplierPromotionRequest.end_date >= now),
+                )
+                .join(Product, SupplierPromotionRequest.product_id == Product.id)
+                .where(Product.status == ProductStatus.PUBLISHED)
+                .options(
+                    selectinload(SupplierPromotionRequest.product).selectinload(Product.images),
+                    selectinload(SupplierPromotionRequest.product).selectinload(Product.supplier),
+                )
+                .order_by(SupplierPromotionRequest.created_at.desc())
+            )
+        )
+        .scalars()
+        .all()
+    )
+    if active_promos:
+        promo_ratings = await rating_summary(db, list({p.product_id for p in active_promos}))
+        featured_ids = {p.id for _, p, _ in featured_rows}
+        deal_ids = {p.id for _, p, _ in deal_rows}
+        for promo in active_promos:
+            prod = promo.product
+            rating = promo_ratings.get(prod.id, (None, 0))
+            if promo.slot_type == PromotionSlot.HERO_BANNER:
+                img_url = promo.banner_image_url or (prod.images[0].url if prod.images else None)
+                if img_url:
+                    banners.append(
+                        HomepageBanner(
+                            id=promo.id,
+                            image_url=img_url,
+                            headline=promo.custom_headline or prod.name,
+                            subheadline=f"Featured Factory Spotlight · {prod.name}",
+                            cta_label="Explore Now",
+                            cta_url=f"/products/{prod.slug}",
+                            sort_order=99,
+                            is_active=True,
+                        )
+                    )
+            elif promo.slot_type == PromotionSlot.FLASH_DEAL and prod.id not in deal_ids:
+                deal_ids.add(prod.id)
+                synthetic = HomepageProductPlacement(
+                    product_id=prod.id,
+                    section=HomepagePlacementSection.DEAL,
+                    ends_at=promo.end_date,
+                    sort_order=99,
+                    is_active=True,
+                )
+                deal_rows.append((synthetic, prod, rating))
+            elif promo.slot_type in (PromotionSlot.CATEGORY_TOP, PromotionSlot.TRENDING_BADGE) and prod.id not in featured_ids:
+                featured_ids.add(prod.id)
+                synthetic = HomepageProductPlacement(
+                    product_id=prod.id,
+                    section=HomepagePlacementSection.FEATURED,
+                    sort_order=99,
+                    is_active=True,
+                )
+                featured_rows.append((synthetic, prod, rating))
+
     return {
         "banners": banners,
         "featured_categories": featured_categories,
@@ -106,12 +176,25 @@ async def get_public_homepage_content(db: AsyncSession) -> dict:
 
 
 async def create_banner(
-    db: AsyncSession, *, headline: str, subheadline: str | None, cta_label: str | None, cta_url: str | None,
-    sort_order: int, is_active: bool, actor_user_id: uuid.UUID,
+    db: AsyncSession,
+    *,
+    headline: str,
+    subheadline: str | None,
+    cta_label: str | None,
+    cta_url: str | None,
+    sort_order: int,
+    is_active: bool,
+    translations: dict[str, dict[str, str]] | None = None,
+    actor_user_id: uuid.UUID,
 ) -> HomepageBanner:
     banner = HomepageBanner(
-        headline=headline, subheadline=subheadline, cta_label=cta_label, cta_url=cta_url,
-        sort_order=sort_order, is_active=is_active,
+        headline=headline,
+        subheadline=subheadline,
+        cta_label=cta_label,
+        cta_url=cta_url,
+        sort_order=sort_order,
+        is_active=is_active,
+        translations=translations,
     )
     db.add(banner)
     await db.flush()
@@ -125,8 +208,17 @@ async def create_banner(
 
 
 async def update_banner(
-    db: AsyncSession, banner_id: uuid.UUID, *, headline: str, subheadline: str | None, cta_label: str | None,
-    cta_url: str | None, sort_order: int, is_active: bool, actor_user_id: uuid.UUID,
+    db: AsyncSession,
+    banner_id: uuid.UUID,
+    *,
+    headline: str,
+    subheadline: str | None,
+    cta_label: str | None,
+    cta_url: str | None,
+    sort_order: int,
+    is_active: bool,
+    translations: dict[str, dict[str, str]] | None = None,
+    actor_user_id: uuid.UUID,
 ) -> HomepageBanner:
     banner = await db.get(HomepageBanner, banner_id)
     if banner is None:
@@ -138,6 +230,8 @@ async def update_banner(
     banner.cta_url = cta_url
     banner.sort_order = sort_order
     banner.is_active = is_active
+    if translations is not None:
+        banner.translations = translations
 
     await log_audit(db, user_id=actor_user_id, action="UPDATE_HOMEPAGE_BANNER", entity_type="HomepageBanner", entity_id=str(banner.id), metadata={})
     await db.commit()
@@ -166,9 +260,12 @@ async def delete_banner(db: AsyncSession, banner_id: uuid.UUID, *, actor_user_id
     if banner is None:
         raise BannerNotFoundError(f"Banner {banner_id} not found.")
 
+    public_id = banner.cloudinary_public_id
     await log_audit(db, user_id=actor_user_id, action="DELETE_HOMEPAGE_BANNER", entity_type="HomepageBanner", entity_id=str(banner.id), metadata={})
     await db.delete(banner)
     await db.commit()
+    if public_id:
+        delete_image(public_id)
 
 
 async def create_placement(

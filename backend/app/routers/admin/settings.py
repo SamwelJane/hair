@@ -79,24 +79,64 @@ async def toggle_discount_code(
 
 
 @router.get("/exchange-rate", response_model=ExchangeRateOut | None)
-async def get_exchange_rate(db: AsyncSession = Depends(get_db)) -> ExchangeRateOut | None:
+async def get_exchange_rate(
+    target_currency: str = "KES", db: AsyncSession = Depends(get_db)
+) -> ExchangeRateOut | None:
+    normalized = target_currency.strip().upper()
     rate = await db.scalar(
         select(ExchangeRate)
-        .where(ExchangeRate.base_currency == "USD", ExchangeRate.target_currency == "KES")
+        .where(ExchangeRate.base_currency == "USD", ExchangeRate.target_currency == normalized)
         .options(selectinload(ExchangeRate.updated_by))
     )
     if rate is None:
         return None
-    return ExchangeRateOut(rate=rate.rate, updated_by_name=rate.updated_by.name, updated_at=rate.updated_at)
+    return ExchangeRateOut(
+        target_currency=rate.target_currency,
+        rate=rate.rate,
+        updated_by_name=rate.updated_by.name,
+        updated_at=rate.updated_at,
+    )
+
+
+@router.get("/exchange-rates", response_model=list[ExchangeRateOut])
+async def list_exchange_rates(db: AsyncSession = Depends(get_db)) -> list[ExchangeRateOut]:
+    rates = (
+        (
+            await db.execute(
+                select(ExchangeRate)
+                .where(ExchangeRate.base_currency == "USD")
+                .options(selectinload(ExchangeRate.updated_by))
+                .order_by(ExchangeRate.target_currency)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    return [
+        ExchangeRateOut(
+            target_currency=r.target_currency,
+            rate=r.rate,
+            updated_by_name=r.updated_by.name,
+            updated_at=r.updated_at,
+        )
+        for r in rates
+    ]
 
 
 @router.put("/exchange-rate", response_model=ExchangeRateOut)
 async def update_exchange_rate(
     payload: UpdateExchangeRateRequest, db: AsyncSession = Depends(get_db), admin: User = Depends(require_strict_admin)
 ) -> ExchangeRateOut:
-    rate = await settings_service.update_exchange_rate(db, rate=payload.rate, actor_user_id=admin.id)
+    rate = await settings_service.update_exchange_rate(
+        db, rate=payload.rate, target_currency=payload.target_currency, actor_user_id=admin.id
+    )
     await db.refresh(rate, attribute_names=["updated_by"])
-    return ExchangeRateOut(rate=rate.rate, updated_by_name=rate.updated_by.name, updated_at=rate.updated_at)
+    return ExchangeRateOut(
+        target_currency=rate.target_currency,
+        rate=rate.rate,
+        updated_by_name=rate.updated_by.name,
+        updated_at=rate.updated_at,
+    )
 
 
 # ---------- Pricing settings (STRICT admin) ----------
@@ -128,19 +168,33 @@ async def update_pricing(
 # ---------- Shipping rules (regular admin, NOT strict - matches the old app) ----------
 
 
+def _shipping_rule_to_out(r: CountryShippingRule) -> ShippingRuleOut:
+    return ShippingRuleOut(
+        country_code=r.country_code,
+        country_name=r.country_name,
+        base_fee_usd=r.base_fee_usd,
+        per_kg_fee_usd=r.per_kg_fee_usd,
+        customs_rate_pct=r.customs_rate_pct,
+        estimated_days_min=r.estimated_days_min,
+        estimated_days_max=r.estimated_days_max,
+        currency_code=r.currency_code,
+        currency_symbol=r.currency_symbol,
+        decimal_places=r.decimal_places,
+        default_locale=r.default_locale,
+        fx_spread_pct=r.fx_spread_pct,
+        is_active=r.is_active,
+        local_hub_name=r.local_hub_name,
+        local_hub_address=r.local_hub_address,
+        local_support_whatsapp=r.local_support_whatsapp,
+    )
+
+
 @router.get("/shipping-rules", response_model=list[ShippingRuleOut])
 async def list_shipping_rules(db: AsyncSession = Depends(get_db)) -> list[ShippingRuleOut]:
     rules = (
         (await db.execute(select(CountryShippingRule).order_by(CountryShippingRule.country_name))).scalars().all()
     )
-    return [
-        ShippingRuleOut(
-            country_code=r.country_code, country_name=r.country_name, base_fee_usd=r.base_fee_usd,
-            per_kg_fee_usd=r.per_kg_fee_usd, customs_rate_pct=r.customs_rate_pct,
-            estimated_days_min=r.estimated_days_min, estimated_days_max=r.estimated_days_max,
-        )
-        for r in rules
-    ]
+    return [_shipping_rule_to_out(r) for r in rules]
 
 
 @router.put("/shipping-rules", response_model=ShippingRuleOut)
@@ -148,16 +202,26 @@ async def upsert_shipping_rule(
     payload: UpsertShippingRuleRequest, db: AsyncSession = Depends(get_db), admin: User = Depends(require_admin)
 ) -> ShippingRuleOut:
     rule = await settings_service.upsert_shipping_rule(
-        db, country_code=payload.country_code, country_name=payload.country_name, base_fee_usd=payload.base_fee_usd,
-        per_kg_fee_usd=payload.per_kg_fee_usd, customs_rate_pct=payload.customs_rate_pct,
-        estimated_days_min=payload.estimated_days_min, estimated_days_max=payload.estimated_days_max,
+        db,
+        country_code=payload.country_code,
+        country_name=payload.country_name,
+        base_fee_usd=payload.base_fee_usd,
+        per_kg_fee_usd=payload.per_kg_fee_usd,
+        customs_rate_pct=payload.customs_rate_pct,
+        estimated_days_min=payload.estimated_days_min,
+        estimated_days_max=payload.estimated_days_max,
+        currency_code=payload.currency_code,
+        currency_symbol=payload.currency_symbol,
+        decimal_places=payload.decimal_places,
+        default_locale=payload.default_locale,
+        fx_spread_pct=payload.fx_spread_pct,
+        is_active=payload.is_active,
+        local_hub_name=payload.local_hub_name,
+        local_hub_address=payload.local_hub_address,
+        local_support_whatsapp=payload.local_support_whatsapp,
         actor_user_id=admin.id,
     )
-    return ShippingRuleOut(
-        country_code=rule.country_code, country_name=rule.country_name, base_fee_usd=rule.base_fee_usd,
-        per_kg_fee_usd=rule.per_kg_fee_usd, customs_rate_pct=rule.customs_rate_pct,
-        estimated_days_min=rule.estimated_days_min, estimated_days_max=rule.estimated_days_max,
-    )
+    return _shipping_rule_to_out(rule)
 
 
 @router.delete("/shipping-rules/{country_code}", status_code=204)

@@ -1,30 +1,36 @@
 import { NavLink, Outlet } from "react-router";
-import { useAuth } from "../lib/auth/AuthContext";
+import { CorridorToolbar } from "../components/CorridorToolbar";
+import { useAuth } from "../lib/auth/useAuth";
+import { useLocale } from "../lib/i18n/useLocale";
 
-const LINKS = [
-  { href: "/supplier/orders", label: "My Orders" },
-  { href: "/supplier/products", label: "My Products" },
-  { href: "/supplier/promotions", label: "Promotions" },
-];
-
-/** Supplier portal — left sidebar navigation layout. */
 export function SupplierLayout() {
   const { user, logout } = useAuth();
+  const { dict } = useLocale();
+
+  const links = [
+    { href: "/supplier", label: "Dashboard", end: true },
+    { href: "/supplier/orders", label: "Orders" },
+    { href: "/supplier/products", label: "Products" },
+    { href: "/supplier/promotions", label: "Promotions" },
+    { href: "/supplier/messages", label: dict.nav.messages },
+  ];
 
   return (
     <div className="portal-shell">
-      {/* ── Left sidebar ─────────────────────────────────────────────────── */}
       <aside className="portal-sidebar">
         <div className="portal-sidebar__brand">
           <span>Hiar Business</span>
-          <small>Supplier Portal</small>
+          <small>{dict.portal.supplierTitle}</small>
         </div>
 
+        <CorridorToolbar compact />
+
         <nav className="portal-sidebar__nav" aria-label="Supplier navigation">
-          {LINKS.map((link) => (
+          {links.map((link) => (
             <NavLink
               key={link.href}
               to={link.href}
+              end={link.end}
               className={({ isActive }) =>
                 ["portal-sidebar__link", isActive ? "portal-sidebar__link--active" : ""].join(" ").trim()
               }
@@ -37,12 +43,11 @@ export function SupplierLayout() {
         <div className="portal-sidebar__footer">
           <span className="portal-sidebar__user">{user?.email}</span>
           <button type="button" className="portal-sidebar__signout" onClick={() => void logout()}>
-            Sign out
+            {dict.portal.signOut}
           </button>
         </div>
       </aside>
 
-      {/* ── Main content area ────────────────────────────────────────────── */}
       <main className="portal-main">
         <Outlet />
       </main>

@@ -19,6 +19,7 @@ from app.models.external_shipments import ExternalShipment
 from app.models.orders import Order
 from app.models.packages import Package
 from app.services.audit import log_audit
+from app.services.country_catalog import COUNTRY_DEFAULTS_MAP
 from app.services.notifications.whatsapp import (
     customer_customs_cleared_whatsapp_message,
     send_whatsapp,
@@ -116,20 +117,34 @@ async def _notify_customs_cleared(db: AsyncSession, packages: list[Package]) -> 
                 if not phone and order.user:
                     phone = order.user.phone
                 if phone:
+                    lang = order.user.preferred_locale if order.user else "en"
+                    cfg = COUNTRY_DEFAULTS_MAP.get((order.shipping_country or "KE").upper())
+                    country_name = str(cfg["country_name"]) if cfg else order.shipping_country
+                    hub_name = str(cfg["local_hub_name"]) if cfg else "our local office"
                     await send_whatsapp(
                         phone,
                         customer_customs_cleared_whatsapp_message(
-                            order_number=order.order_number, tracking_number=order.tracking_number
+                            order_number=order.order_number,
+                            tracking_number=order.tracking_number,
+                            country_name=country_name,
+                            hub_name=hub_name,
+                            lang=lang,
                         ),
                     )
         elif package.external_shipment_id is not None and package.external_shipment_id not in notified_shipment_ids:
             notified_shipment_ids.add(package.external_shipment_id)
             shipment = await db.get(ExternalShipment, package.external_shipment_id)
             if shipment is not None and shipment.customer_phone:
+                ext_cc = (shipment.destination_country_code or "KE").upper()
+                ext_cfg = COUNTRY_DEFAULTS_MAP.get(ext_cc)
                 await send_whatsapp(
                     shipment.customer_phone,
                     customer_customs_cleared_whatsapp_message(
-                        order_number=shipment.tracking_number, tracking_number=shipment.tracking_number
+                        order_number=shipment.tracking_number,
+                        tracking_number=shipment.tracking_number,
+                        country_name=str(ext_cfg["country_name"]) if ext_cfg else ext_cc,
+                        hub_name=str(ext_cfg["local_hub_name"]) if ext_cfg else "our local office",
+                        lang=str(ext_cfg["default_locale"]) if ext_cfg else "en",
                     ),
                 )
 

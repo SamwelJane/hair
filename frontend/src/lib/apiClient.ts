@@ -1,7 +1,15 @@
 import { createApiClient } from "@hiar-business/api-client";
 import { tokenStore } from "./auth/tokenStore";
+import { localeStore } from "./i18n/localeStore";
 
-export const apiClient = createApiClient(tokenStore.apiBaseUrl, () => tokenStore.getState().accessToken);
+export const apiClient = createApiClient(
+  tokenStore.apiBaseUrl,
+  () => tokenStore.getState().accessToken,
+  () => ({
+    "Accept-Language": localeStore.getLocale(),
+    "X-Country-Code": localeStore.getCountryCode(),
+  }),
+);
 
 // openapi-fetch's own middleware onResponse can't retry a fetch (Requests
 // aren't safely re-fetchable after the body is read in every runtime), so

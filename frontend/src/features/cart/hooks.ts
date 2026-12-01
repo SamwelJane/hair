@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "../../lib/apiClient";
-import { useAuth } from "../../lib/auth/AuthContext";
+import { useAuth } from "../../lib/auth/useAuth";
 import { getGuestCartToken, setGuestCartToken } from "../../lib/cart/guestCartToken";
 
 const CART_QUERY_KEY = ["cart"];

@@ -4,7 +4,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Integer, Numeric, String, Text
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, CreatedAtMixin, UUIDPrimaryKeyMixin
@@ -32,6 +32,7 @@ class HomepageBanner(Base, UUIDPrimaryKeyMixin, CreatedAtMixin):
     subheadline: Mapped[str | None] = mapped_column(Text, nullable=True)
     cta_label: Mapped[str | None] = mapped_column(String, nullable=True)
     cta_url: Mapped[str | None] = mapped_column(String, nullable=True)
+    translations: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 

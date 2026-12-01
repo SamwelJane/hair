@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
+import { CountryFlagSvg } from "../../components/CountryFlagSvg";
+import { useLocale } from "../../lib/i18n/useLocale";
 import { ProductCard } from "../catalog/ProductCard";
 import { useHomepageContent } from "./hooks";
 
@@ -44,9 +46,38 @@ function HeroCarousel({ banners }: { banners: NonNullable<ReturnType<typeof useH
 
 export function HomePage() {
   const { data, isLoading } = useHomepageContent();
+  const { dict, activeCountry, fmt } = useLocale();
+  const navigate = useNavigate();
+  const [trackCode, setTrackCode] = useState("");
+
+  function handleTrackSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const trimmed = trackCode.trim();
+    if (!trimmed) return;
+    navigate(`/track/${encodeURIComponent(trimmed)}`);
+  }
 
   if (isLoading) return <div className="page">Loading...</div>;
   if (!data) return null;
+
+  const journeySteps = [
+    { num: 1, title: dict.home.step1Title, desc: dict.home.step1Body },
+    {
+      num: 2,
+      title: dict.home.step2Title,
+      desc: fmt(dict.home.step2Body, { cc: activeCountry.country_code }),
+    },
+    {
+      num: 3,
+      title: fmt(dict.home.step3Title, { country: activeCountry.country_name }),
+      desc: fmt(dict.home.step3Body, {
+        currency: activeCountry.currency_code,
+        hub: activeCountry.local_hub_name,
+      }),
+    },
+  ];
+
+  const primaryMethodLabel = activeCountry.payment_methods[0]?.label ?? "Mobile Money & Bank Transfer";
 
   return (
     <div>
@@ -54,16 +85,16 @@ export function HomePage() {
 
       <div className="trust-strip">
         <span style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem" }}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
-          Sourced direct from Vietnam
+          <CountryFlagSvg code="VN" width={18} height={12} />
+          {dict.corridor.originLabel}
         </span>
         <span style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem" }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-          Secure M-Pesa &amp; bank payments
+          {primaryMethodLabel} ({activeCountry.currency_code})
         </span>
         <span style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem" }}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-          Tracked door-to-door to Kenya
+          <CountryFlagSvg code={activeCountry.flag_code} width={18} height={12} />
+          {activeCountry.country_name} · {activeCountry.estimated_days_min}–{activeCountry.estimated_days_max}d
         </span>
       </div>
 
@@ -71,7 +102,8 @@ export function HomePage() {
         {data.featured_categories.length > 0 && (
           <section>
             <div className="rail-header">
-              <h2>Shop by Category</h2>
+              <h2>{dict.home.shopByCategory}</h2>
+              <Link to="/guides">{dict.nav.guides} →</Link>
             </div>
             <div className="category-tile-grid">
               {data.featured_categories.map((category) => (
@@ -89,8 +121,8 @@ export function HomePage() {
         {data.featured_products.length > 0 && (
           <section className="callout">
             <div className="rail-header">
-              <h2>Featured Products</h2>
-              <Link to="/products">View all</Link>
+              <h2>{dict.home.featuredUnits}</h2>
+              <Link to="/products">{dict.home.viewAll}</Link>
             </div>
             <div className="product-grid">
               {data.featured_products.map((product) => <ProductCard key={product.id} product={product} />)}
@@ -101,8 +133,8 @@ export function HomePage() {
         {data.deals.length > 0 && (
           <section className="callout">
             <div className="rail-header">
-              <h2>Deals</h2>
-              <Link to="/products">View all</Link>
+              <h2>{dict.home.flashDeals}</h2>
+              <Link to="/products">{dict.home.viewAll}</Link>
             </div>
             <div className="product-grid">
               {data.deals.map((product) => <ProductCard key={product.id} product={product} />)}
@@ -112,11 +144,42 @@ export function HomePage() {
 
         {data.featured_categories.length === 0 && data.featured_products.length === 0 && data.deals.length === 0 && (
           <section className="callout" style={{ textAlign: "center" }}>
-            <h2>Welcome to Hiar Business</h2>
-            <p className="muted">Discover our full range of Vietnam-sourced hair products.</p>
-            <Link className="button-link" to="/products">Shop Now</Link>
+            <h2>Hiar Business</h2>
+            <p className="muted">{dict.home.heroDefaultSubheadline}</p>
+            <Link className="button-link" to="/products">{dict.home.shopAll}</Link>
           </section>
         )}
+
+        <section className="callout">
+          <div className="rail-header">
+            <h2>{dict.home.whyUsTitle}</h2>
+            <Link to="/guides">{dict.nav.guides}</Link>
+          </div>
+          <div className="journey-strip">
+            {journeySteps.map((s) => (
+              <div key={s.num} className="journey-step">
+                <span className="journey-step__num">{s.num}</span>
+                <strong>{s.title}</strong>
+                <p className="muted" style={{ margin: "0.25rem 0 0", fontSize: "0.84rem" }}>{s.desc}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="callout">
+          <h2>{fmt(dict.tracking.title, { country: activeCountry.country_name })}</h2>
+          <p className="muted">
+            {fmt(dict.tracking.placeholder, { cc: activeCountry.country_code })}
+          </p>
+          <form className="link-row" onSubmit={handleTrackSubmit}>
+            <input
+              placeholder={fmt(dict.tracking.placeholder, { cc: activeCountry.country_code })}
+              value={trackCode}
+              onChange={(e) => setTrackCode(e.target.value)}
+            />
+            <button type="submit" disabled={!trackCode.trim()}>{dict.tracking.searchBtn}</button>
+          </form>
+        </section>
       </div>
     </div>
   );

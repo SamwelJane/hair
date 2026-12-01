@@ -14,9 +14,11 @@ from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
+from sqlalchemy import select as sa_select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
-from app.core.deps import get_db, get_current_user, require_admin
+from app.core.deps import get_current_user, get_db, require_admin
 from app.models.enums import PromotionSlot, PromotionStatus
 from app.models.identity import User
 from app.models.promotions import SupplierPromotionRequest
@@ -104,7 +106,7 @@ async def approve_promotion(
     admin: User = Depends(get_current_user),
 ) -> AdminPromotionOut:
     try:
-        promo = await promotions_service.approve_promotion(
+        await promotions_service.approve_promotion(
             db,
             promotion_id=promotion_id,
             admin_user_id=admin.id,
@@ -117,10 +119,7 @@ async def approve_promotion(
     except promotions_service.PromotionTransitionError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    # Reload with relationships for serialization
-    from sqlalchemy.orm import selectinload
-    from sqlalchemy import select as sa_select
-    promo = (
+    reloaded = (
         await db.execute(
             sa_select(SupplierPromotionRequest)
             .where(SupplierPromotionRequest.id == promotion_id)
@@ -131,9 +130,9 @@ async def approve_promotion(
             )
         )
     ).scalar_one_or_none()
-    if promo is None:
+    if reloaded is None:
         raise HTTPException(status_code=404, detail="Promotion not found")
-    return _to_admin_out(promo)
+    return _to_admin_out(reloaded)
 
 
 @router.post("/{promotion_id}/reject", response_model=AdminPromotionOut)
@@ -144,7 +143,7 @@ async def reject_promotion(
     admin: User = Depends(get_current_user),
 ) -> AdminPromotionOut:
     try:
-        promo = await promotions_service.reject_promotion(
+        await promotions_service.reject_promotion(
             db,
             promotion_id=promotion_id,
             admin_user_id=admin.id,
@@ -155,10 +154,7 @@ async def reject_promotion(
     except promotions_service.PromotionTransitionError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    # Reload with relationships
-    from sqlalchemy.orm import selectinload
-    from sqlalchemy import select as sa_select
-    promo = (
+    reloaded = (
         await db.execute(
             sa_select(SupplierPromotionRequest)
             .where(SupplierPromotionRequest.id == promotion_id)
@@ -169,7 +165,7 @@ async def reject_promotion(
             )
         )
     ).scalar_one_or_none()
-    if promo is None:
+    if reloaded is None:
         raise HTTPException(status_code=404, detail="Promotion not found")
-    return _to_admin_out(promo)
+    return _to_admin_out(reloaded)
 

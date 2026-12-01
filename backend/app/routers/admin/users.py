@@ -13,7 +13,16 @@ router = APIRouter(prefix="/admin/users", tags=["admin-users"], dependencies=[De
 
 
 def _to_out(user: User) -> AdminUserOut:
-    return AdminUserOut(id=user.id, email=user.email, name=user.name, role=user.role, is_active=user.is_active)
+    return AdminUserOut(
+        id=user.id,
+        email=user.email,
+        name=user.name,
+        role=user.role,
+        is_active=user.is_active,
+        assigned_country_code=user.assigned_country_code,
+        preferred_locale=user.preferred_locale,
+        preferred_country_code=user.preferred_country_code,
+    )
 
 
 @router.get("", response_model=list[AdminUserOut])
@@ -28,7 +37,13 @@ async def create_user(
 ) -> AdminUserOut:
     try:
         user = await users_service.create_user(
-            db, email=payload.email, name=payload.name, role=payload.role, password=payload.password,
+            db,
+            email=payload.email,
+            name=payload.name,
+            role=payload.role,
+            password=payload.password,
+            assigned_country_code=payload.assigned_country_code,
+            preferred_locale=payload.preferred_locale,
             actor_user_id=admin.id,
         )
     except users_service.EmailAlreadyRegisteredError as exc:

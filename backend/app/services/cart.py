@@ -8,6 +8,13 @@ from sqlalchemy.orm import selectinload
 
 from app.models.cart import Cart, CartItem
 from app.models.catalog import Product, ProductVariant
+from app.models.enums import ProductStatus, StockType
+from app.services.cart_breakdown import (
+    CartValidationError,
+    compute_variant_retail_pricing,
+    get_active_deal_prices,
+)
+from app.services.pricing_settings import get_pricing_settings
 
 
 class ProductNotFoundError(Exception):
@@ -52,15 +59,39 @@ async def get_or_create_cart(db: AsyncSession, *, user_id: uuid.UUID | None, gue
 async def add_item(
     db: AsyncSession, cart: Cart, *, product_id: uuid.UUID, variant_id: uuid.UUID | None, quantity: int
 ) -> Cart:
-    product = await db.get(Product, product_id)
+    product = await db.get(Product, product_id, options=[selectinload(Product.variants)])
     if product is None:
         raise ProductNotFoundError(f"Product {product_id} not found")
+    if product.status != ProductStatus.PUBLISHED:
+        raise CartValidationError(f"{product.name} is not currently available.")
+    if product.stock_type == StockType.DISCONTINUED:
+        raise CartValidationError(f"{product.name} has been discontinued.")
+
+    variant: ProductVariant | None = None
+    if variant_id is not None:
+        variant = await db.get(ProductVariant, variant_id)
+        if variant is None or variant.product_id != product.id:
+            raise CartValidationError("Selected product option is invalid.")
+    elif product.variants:
+        raise CartValidationError(f"Please select an option for {product.name}.")
 
     existing = next(
         (i for i in cart.items if i.product_id == product_id and i.variant_id == variant_id), None
     )
+    target_qty = (existing.quantity if existing is not None else 0) + quantity
+    if target_qty < product.moq:
+        raise CartValidationError(f"Minimum order quantity for {product.name} is {product.moq}.")
+    if (
+        product.stock_type == StockType.READY_TO_SHIP
+        and variant is not None
+        and target_qty > variant.stock_qty
+    ):
+        raise CartValidationError(
+            f"Not enough ready stock for {product.name}. Only {variant.stock_qty} available."
+        )
+
     if existing is not None:
-        existing.quantity += quantity
+        existing.quantity = target_qty
     else:
         db.add(CartItem(cart_id=cart.id, product_id=product_id, variant_id=variant_id, quantity=quantity))
 
@@ -73,6 +104,17 @@ async def update_item_quantity(db: AsyncSession, cart: Cart, item_id: uuid.UUID,
     item = next((i for i in cart.items if i.id == item_id), None)
     if item is None:
         raise ValueError("Cart item not found")
+    product = await db.get(Product, item.product_id)
+    if product is None or product.status != ProductStatus.PUBLISHED or product.stock_type == StockType.DISCONTINUED:
+        raise CartValidationError("This product is no longer available.")
+    if quantity < product.moq:
+        raise CartValidationError(f"Minimum order quantity for {product.name} is {product.moq}.")
+    if product.stock_type == StockType.READY_TO_SHIP and item.variant_id is not None:
+        variant = await db.get(ProductVariant, item.variant_id)
+        if variant is None or quantity > variant.stock_qty:
+            avail = variant.stock_qty if variant else 0
+            raise CartValidationError(f"Not enough ready stock. Only {avail} available.")
+
     item.quantity = quantity
     await db.commit()
     await db.refresh(cart, attribute_names=["items"])
@@ -132,15 +174,27 @@ async def merge_guest_cart_into_user_cart(db: AsyncSession, *, user_id: uuid.UUI
 
 
 async def to_cart_out_items(db: AsyncSession, cart: Cart) -> list[dict]:
-    """Enriches raw cart items with product display data (name/slug/price/
-    image), mirroring the shape the old app's client-side CartItem carried."""
+    """Enriches raw cart items with canonical retail/deal pricing and display
+    data so catalog, cart, checkout summary, and order items always agree."""
+    settings = await get_pricing_settings(db)
+    deal_prices = await get_active_deal_prices(db, list({item.product_id for item in cart.items}))
     out = []
     for item in cart.items:
-        product = await db.get(Product, item.product_id, options=[selectinload(Product.images)])
+        product = await db.get(
+            Product,
+            item.product_id,
+            options=[selectinload(Product.images), selectinload(Product.supplier)],
+        )
         if product is None:
             continue
         variant = await db.get(ProductVariant, item.variant_id) if item.variant_id else None
-        unit_price = Decimal(product.base_price_usd) + (Decimal(variant.price_delta_usd) if variant else Decimal(0))
+        _, unit_price, _, _ = compute_variant_retail_pricing(
+            product,
+            variant,
+            Decimal(settings.commission_pct),
+            deal_prices.get(product.id),
+            quantity=item.quantity,
+        )
         variant_label = None
         if variant is not None:
             parts = [p for p in (variant.length, variant.color, variant.texture) if p]

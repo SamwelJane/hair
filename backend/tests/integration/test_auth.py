@@ -53,7 +53,7 @@ async def test_me_returns_current_user(client):
     assert resp.json()["email"] == "jane@example.com"
 
 
-async def test_refresh_rotates_token_and_old_one_becomes_unusable(client, db):
+async def test_refresh_rotates_token_and_reuse_revokes_family(client, db):
     register_resp = await _register(client)
     old_refresh = register_resp.json()["refresh_token"]
 
@@ -62,13 +62,17 @@ async def test_refresh_rotates_token_and_old_one_becomes_unusable(client, db):
     new_refresh = refresh_resp.json()["refresh_token"]
     assert new_refresh != old_refresh
 
-    # The old refresh token must now be rejected (rotation-on-use).
+    # The rotated token works normally before any reuse occurs.
+    second_refresh_resp = await client.post("/auth/refresh", json={"refresh_token": new_refresh})
+    assert second_refresh_resp.status_code == 200
+    third_refresh = second_refresh_resp.json()["refresh_token"]
+
+    # Replaying an already-rotated token is rejected and revokes the active token family.
     reuse_resp = await client.post("/auth/refresh", json={"refresh_token": old_refresh})
     assert reuse_resp.status_code == 401
 
-    # The new one still works.
-    second_refresh_resp = await client.post("/auth/refresh", json={"refresh_token": new_refresh})
-    assert second_refresh_resp.status_code == 200
+    compromised_resp = await client.post("/auth/refresh", json={"refresh_token": third_refresh})
+    assert compromised_resp.status_code == 401
 
 
 async def test_refresh_with_garbage_token_rejected(client):

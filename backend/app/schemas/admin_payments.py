@@ -11,10 +11,14 @@ class AdminPaymentListItemOut(BaseModel):
     id: uuid.UUID
     order_number: str
     customer_email: str
+    shipping_country: str = "KE"
     provider: PaymentProviderType
     status: PaymentStatus
     amount_kes: Decimal
+    currency_code: str = "KES"
+    amount_local: Decimal | None = None
     provider_ref: str | None
+    proof_of_payment_url: str | None = None
     confirmed_by_name: str | None
     created_at: datetime
 

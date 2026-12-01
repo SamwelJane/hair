@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
 import type { UserRole } from "@hiar-business/shared-types";
-import { useAuth } from "../lib/auth/AuthContext";
+import { useAuth } from "../lib/auth/useAuth";
 
 // Client-side stand-in for the old app's src/middleware.ts server-side
 // redirect. This is inherently weaker (a flash of redirect vs. a page that

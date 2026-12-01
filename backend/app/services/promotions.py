@@ -59,6 +59,7 @@ async def create_promotion_request(
     db: AsyncSession,
     *,
     supplier_id: uuid.UUID,
+    actor_user_id: uuid.UUID,
     product_id: uuid.UUID,
     slot_type: PromotionSlot,
     duration_days: int = DEFAULT_DURATION_DAYS,
@@ -84,16 +85,17 @@ async def create_promotion_request(
         custom_headline=custom_headline,
     )
     db.add(promo)
+    await db.flush()
     await log_audit(
         db,
-        user_id=supplier_id,
+        user_id=actor_user_id,
         action="PROMOTION_REQUEST_CREATED",
         entity_type="SupplierPromotionRequest",
-        entity_id=str(promo.id) if promo.id else "pending",
-        metadata={"slot": slot_type.value, "product_id": str(product_id)},
+        entity_id=str(promo.id),
+        metadata={"slot": slot_type.value, "product_id": str(product_id), "supplier_id": str(supplier_id)},
     )
     await db.commit()
-    await db.refresh(promo)
+    await db.refresh(promo, attribute_names=["product"])
     return promo
 
 

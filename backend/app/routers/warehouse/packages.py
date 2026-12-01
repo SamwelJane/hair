@@ -1,15 +1,18 @@
 import uuid
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_db
-from app.core.permissions import require_permission
-from app.integrations.cloudinary_client import upload_image
+from app.core.permissions import effective_rep_country, require_permission
+from app.integrations.cloudinary_client import InvalidImageError, upload_image
+from app.models.external_shipments import ExternalShipment
 from app.models.identity import User
+from app.models.orders import Order
 from app.models.packages import Package
 from app.schemas.warehouse import (
+    PackageDeliverRequest,
     PackageLabelOut,
     PackageListOut,
     PackageOut,
@@ -24,7 +27,16 @@ router = APIRouter(prefix="/warehouse/packages", tags=["warehouse-packages"])
 PAGE_SIZE = 20
 
 
-async def _package_to_out(db: AsyncSession, package: Package, tracking_number: str | None = None) -> PackageOut:
+async def _package_to_out(
+    db: AsyncSession,
+    package: Package,
+    tracking_number: str | None = None,
+    destination_country_code: str | None = None,
+) -> PackageOut:
+    dest_cc = destination_country_code
+    if dest_cc is None:
+        dest_map = await packages_service.resolve_destination_countries_batch(db, [package])
+        dest_cc = dest_map.get(package.id, "KE")
     return PackageOut(
         id=package.id,
         package_code=package.package_code,
@@ -37,8 +49,13 @@ async def _package_to_out(db: AsyncSession, package: Package, tracking_number: s
         condition=package.condition,
         weight_grams=package.weight_grams,
         weight_kg=package.weight_kg,
+        length_cm=package.length_cm,
+        width_cm=package.width_cm,
+        height_cm=package.height_cm,
+        volume_cbm=package.volume_cbm,
         photo_urls=package.photo_urls,
         location_code=package.location_code,
+        destination_country_code=dest_cc,
         notes=package.notes,
         received_at=package.received_at,
         label_printed_at=package.label_printed_at,
@@ -83,6 +100,16 @@ async def list_packages(
 ) -> PackageListOut:
     stmt = select(Package)
     count_stmt = select(func.count()).select_from(Package)
+    rep_country = effective_rep_country(user)
+    if rep_country:
+        country_filter = or_(
+            Package.order_id.in_(select(Order.id).where(Order.shipping_country == rep_country)),
+            Package.external_shipment_id.in_(
+                select(ExternalShipment.id).where(ExternalShipment.destination_country_code == rep_country)
+            ),
+        )
+        stmt = stmt.where(country_filter)
+        count_stmt = count_stmt.where(country_filter)
     if status:
         stmt = stmt.where(Package.status == status)
         count_stmt = count_stmt.where(Package.status == status)
@@ -96,8 +123,12 @@ async def list_packages(
     total = (await db.execute(count_stmt)).scalar_one()
 
     tracking_numbers = await packages_service.resolve_tracking_numbers_batch(db, packages)
+    dest_countries = await packages_service.resolve_destination_countries_batch(db, packages)
     return PackageListOut(
-        packages=[await _package_to_out(db, p, tracking_numbers[p.id]) for p in packages],
+        packages=[
+            await _package_to_out(db, p, tracking_numbers[p.id], dest_countries[p.id])
+            for p in packages
+        ],
         total=total,
         page=page,
         page_size=PAGE_SIZE,
@@ -113,7 +144,12 @@ async def get_package(
     package = await db.get(Package, package_id)
     if package is None:
         raise HTTPException(status_code=404, detail="Package not found")
-    return await _package_to_out(db, package)
+    rep_country = effective_rep_country(user)
+    dest_map = await packages_service.resolve_destination_countries_batch(db, [package])
+    dest_cc = dest_map.get(package.id, "KE")
+    if rep_country and dest_cc != rep_country:
+        raise HTTPException(status_code=403, detail="Access denied for this country corridor")
+    return await _package_to_out(db, package, destination_country_code=dest_cc)
 
 
 @router.post("/{package_id}/qc", response_model=PackageOut)
@@ -149,10 +185,36 @@ async def weigh_package(
             db,
             package_id=package_id,
             weight_grams=payload.weight_grams,
+            length_cm=payload.length_cm,
+            width_cm=payload.width_cm,
+            height_cm=payload.height_cm,
             actor_user_id=user.id,
         )
     except packages_service.PackageNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return await _package_to_out(db, package)
+
+
+@router.post("/{package_id}/deliver", response_model=PackageOut)
+async def deliver_package(
+    package_id: uuid.UUID,
+    payload: PackageDeliverRequest,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_permission("delivery.complete")),
+) -> PackageOut:
+    try:
+        package = await packages_service.deliver_package(
+            db,
+            package_id=package_id,
+            recipient_name=payload.recipient_name,
+            delivery_method=payload.delivery_method,
+            notes=payload.notes,
+            actor_user_id=user.id,
+        )
+    except packages_service.PackageNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except packages_service.InvalidPackageStateError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     return await _package_to_out(db, package)
 
 
@@ -163,14 +225,21 @@ async def upload_package_photo(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(require_permission("packages.qc")),
 ) -> PackageOut:
+    if await db.get(Package, package_id) is None:
+        raise HTTPException(status_code=404, detail=f"Package {package_id} not found.")
+
     file_bytes = await file.read()
     if not file_bytes:
         raise HTTPException(status_code=400, detail="Empty file")
-    secure_url, _public_id = upload_image(file_bytes, folder="hiar-business/packages")
     try:
+        secure_url, _public_id = upload_image(file_bytes, folder="hiar-business/packages")
         package = await packages_service.add_package_photo(
             db, package_id=package_id, photo_url=secure_url, actor_user_id=user.id
         )
+    except InvalidImageError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except packages_service.PackageNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     return await _package_to_out(db, package)

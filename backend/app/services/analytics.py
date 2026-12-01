@@ -86,7 +86,7 @@ async def get_revenue_summary(db: AsyncSession) -> RevenueSummary:
     )
 
     total_revenue = Decimal(0)
-    total_cost = Decimal(0)
+    gross_margin = Decimal(0)
     by_country: dict[str, Decimal] = {}
     by_product: dict[str, Decimal] = {}
 
@@ -97,10 +97,17 @@ async def get_revenue_summary(db: AsyncSession) -> RevenueSummary:
         for item in order.items:
             line_total = item.line_total_usd
             by_product[item.product.name] = by_product.get(item.product.name, Decimal(0)) + line_total
-            margin_pct = item.product.supplier.default_margin_pct
-            total_cost += line_total * (1 - margin_pct / 100)
 
-    gross_margin = total_revenue - total_cost
+        if order.platform_margin_usd is not None:
+            gross_margin += order.platform_margin_usd
+        elif order.subtotal_supplier_usd is not None:
+            gross_margin += (
+                (order.subtotal_usd - order.subtotal_supplier_usd) + order.packaging_fee_usd + order.handling_fee_usd
+            )
+        else:
+            for item in order.items:
+                margin_pct = item.product.supplier.default_margin_pct
+                gross_margin += item.line_total_usd * (margin_pct / 100)
 
     return RevenueSummary(
         total_revenue_usd=_round2(total_revenue),

@@ -1,11 +1,15 @@
 import { useState } from "react";
 import { Link } from "react-router";
+import { CountryFlagSvg } from "../../components/CountryFlagSvg";
+import { useLocale } from "../../lib/i18n/useLocale";
 import { getErrorDetail, useCreateExternalShipment } from "./hooks";
 
 export function ExternalShipmentFormPage() {
+  const { countries, activeCountry } = useLocale();
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
+  const [destinationCountryCode, setDestinationCountryCode] = useState(activeCountry.country_code);
   const [supplierReference, setSupplierReference] = useState("");
   const [notes, setNotes] = useState("");
   const [weightGrams, setWeightGrams] = useState("");
@@ -26,12 +30,28 @@ export function ExternalShipmentFormPage() {
             customerName,
             customerPhone,
             customerEmail: customerEmail || undefined,
+            destinationCountryCode,
             supplierReference: supplierReference || undefined,
             notes: notes || undefined,
             weightGrams: weightGrams ? Number(weightGrams) : undefined,
           });
         }}
       >
+        <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.75rem" }}>
+          <CountryFlagSvg code={destinationCountryCode} width={22} height={15} />
+          <select
+            aria-label="Destination Country"
+            value={destinationCountryCode}
+            onChange={(e) => setDestinationCountryCode(e.target.value)}
+            style={{ flex: 1 }}
+          >
+            {countries.map((c) => (
+              <option key={c.country_code} value={c.country_code}>
+                Vietnam → {c.country_name} (VN{c.country_code}-EXT-...)
+              </option>
+            ))}
+          </select>
+        </label>
         <input required placeholder="Customer name" value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
         <input
           required

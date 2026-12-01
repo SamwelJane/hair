@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from decimal import Decimal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.models.enums import ConsolidationStatus, OpsExceptionSeverity, OpsExceptionType
 
@@ -14,6 +14,7 @@ class ConsolidationCreateRequest(BaseModel):
     # VN-side warehouse is added.
     origin_warehouse_id: uuid.UUID | None = None
     destination_warehouse_id: uuid.UUID | None = None
+    destination_country_code: str = Field(default="KE", min_length=2, max_length=2)
     freight_method: str | None = None
     freight_provider: str | None = None
 
@@ -65,6 +66,7 @@ class ConsolidationOut(BaseModel):
     shipment_code: str | None
     origin_warehouse_id: uuid.UUID
     destination_warehouse_id: uuid.UUID | None
+    destination_country_code: str = "KE"
     freight_method: str | None
     freight_provider: str | None
     carrier: str | None
@@ -85,6 +87,7 @@ class ConsolidationOut(BaseModel):
 class ConsolidationListItemOut(BaseModel):
     id: uuid.UUID
     consolidation_code: str
+    destination_country_code: str = "KE"
     status: ConsolidationStatus
     total_weight_grams: int
     total_volume_cbm: Decimal

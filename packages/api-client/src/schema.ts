@@ -72,6 +72,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/change-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change Password */
+        post: operations["change_password_auth_change_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/forgot-password": {
         parameters: {
             query?: never;
@@ -121,6 +138,23 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/auth/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Preferences */
+        patch: operations["update_preferences_auth_preferences_patch"];
         trace?: never;
     };
     "/cart": {
@@ -228,6 +262,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orders/{order_number}/payment-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Order Payment Status */
+        get: operations["get_order_payment_status_orders__order_number__payment_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{order_number}/payment-proof": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload Payment Proof */
+        post: operations["upload_payment_proof_orders__order_number__payment_proof_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orders/{order_number}/cancel": {
         parameters: {
             query?: never;
@@ -291,14 +359,8 @@ export interface paths {
         /**
          * Mpesa Callback
          * @description Safaricom Daraja STK push result webhook.
-         *
-         *     NOTE: Safaricom does not sign this callback by default - the trust
-         *     anchor is that we only ever act when CheckoutRequestID matches a payment
-         *     we ourselves initiated (see lookup below); an attacker can't invent a
-         *     valid ref. TODO before production M-Pesa go-live: add IP allowlisting
-         *     and/or a shared-secret query param per Safaricom's current Daraja docs -
-         *     deferred because the exact mechanism needs verifying against their
-         *     current API, not something to guess at here.
+         *     Validates optional shared secret / IP allowlist, parses payload safely,
+         *     and checks received Amount matches expected payment amount_kes.
          */
         post: operations["mpesa_callback_payments_mpesa_callback_post"];
         delete?: never;
@@ -335,10 +397,83 @@ export interface paths {
         put?: never;
         /**
          * Calculate Single Product Price
-         * @description Single product/variant price preview (not a full cart) - used by the
-         *     product detail page's live calculator widget.
+         * @description Single product/variant landed-cost preview - shares canonical cart breakdown logic.
          */
         post: operations["calculate_single_product_price_pricing_calculate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/countries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Active Countries
+         * @description Lists active African destination corridors, currency config, hubs,
+         *     local payment rails, and live effective USD -> local exchange rates.
+         */
+        get: operations["list_active_countries_countries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chat/threads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Threads */
+        get: operations["list_threads_chat_threads_get"];
+        put?: never;
+        /** Create Thread */
+        post: operations["create_thread_chat_threads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chat/threads/{thread_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Thread Messages */
+        get: operations["get_thread_messages_chat_threads__thread_id__messages_get"];
+        put?: never;
+        /** Send Message */
+        post: operations["send_message_chat_threads__thread_id__messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chat/threads/{thread_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close Thread */
+        post: operations["close_thread_chat_threads__thread_id__close_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -371,6 +506,23 @@ export interface paths {
         };
         /** Get Product Facets */
         get: operations["get_product_facets_products_facets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/products/taxonomy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Product Taxonomy */
+        get: operations["get_product_taxonomy_products_taxonomy_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -644,9 +796,7 @@ export interface paths {
         };
         /**
          * List Admin Payments
-         * @description Three independently-filtered views over the same Payment table,
-         *     matching the old app's admin payments page - not a general paginated
-         *     payments list (that isn't a need this page has).
+         * @description Three independently-filtered views over the Payment table.
          */
         get: operations["list_admin_payments_admin_payments_get"];
         put?: never;
@@ -1081,6 +1231,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/settings/exchange-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Exchange Rates */
+        get: operations["list_exchange_rates_admin_settings_exchange_rates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/settings/pricing": {
         parameters: {
             query?: never;
@@ -1337,6 +1504,23 @@ export interface paths {
          *     the four summary functions.
          */
         get: operations["export_analytics_admin_analytics_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/supplier/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Supplier Dashboard */
+        get: operations["get_supplier_dashboard_supplier_dashboard_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1690,6 +1874,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/warehouse/packages/{package_id}/deliver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deliver Package */
+        post: operations["deliver_package_warehouse_packages__package_id__deliver_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/warehouse/packages/{package_id}/photos": {
         parameters: {
             query?: never;
@@ -1735,6 +1936,57 @@ export interface paths {
         put?: never;
         /** Reprint Label */
         post: operations["reprint_label_warehouse_packages__package_id__label_reprint_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/warehouse/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Country Manual Payments */
+        get: operations["list_country_manual_payments_warehouse_payments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/warehouse/payments/{payment_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Country Payment */
+        post: operations["confirm_country_payment_warehouse_payments__payment_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/warehouse/payments/{payment_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Country Payment */
+        post: operations["reject_country_payment_warehouse_payments__payment_id__reject_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1895,6 +2147,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/warehouse/consolidations/{consolidation_id}/arrive-destination": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Arrive Destination */
+        post: operations["arrive_destination_warehouse_consolidations__consolidation_id__arrive_destination_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/warehouse/consolidations/{consolidation_id}/exceptions": {
         parameters: {
             query?: never;
@@ -2014,6 +2283,142 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/warehouse/exceptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Ops Exceptions */
+        get: operations["list_ops_exceptions_warehouse_exceptions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/warehouse/exceptions/{exception_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Ops Exception */
+        get: operations["get_ops_exception_warehouse_exceptions__exception_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/warehouse/exceptions/{exception_id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assign Ops Exception */
+        post: operations["assign_ops_exception_warehouse_exceptions__exception_id__assign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/warehouse/exceptions/{exception_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve Ops Exception */
+        post: operations["resolve_ops_exception_warehouse_exceptions__exception_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/exceptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Ops Exceptions */
+        get: operations["list_ops_exceptions_admin_exceptions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/exceptions/{exception_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Ops Exception */
+        get: operations["get_ops_exception_admin_exceptions__exception_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/exceptions/{exception_id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assign Ops Exception */
+        post: operations["assign_ops_exception_admin_exceptions__exception_id__assign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/exceptions/{exception_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve Ops Exception */
+        post: operations["resolve_ops_exception_admin_exceptions__exception_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/webhooks/whatsapp": {
         parameters: {
             query?: never;
@@ -2026,11 +2431,33 @@ export interface paths {
         put?: never;
         /**
          * Receive Webhook
-         * @description Process inbound messages from Meta. Always returns 200 immediately to
-         *     prevent Meta from retrying on a slow bot reply (replies are fire-and-forget
-         *     after we acknowledge).
+         * @description Process inbound messages from Meta. Verifies X-Hub-Signature-256 when
+         *     META_WHATSAPP_APP_SECRET is configured (mandatory in production).
          */
         post: operations["receive_webhook_webhooks_whatsapp_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhooks/mpesa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mpesa Webhook Endpoint
+         * @description Endpoint for Safaricom Daraja STK callback configured at /webhooks/mpesa.
+         *
+         *     Matches MPESA_CALLBACK_URL=https://api.hiarbusiness.com/webhooks/mpesa.
+         *     Delegates directly to mpesa_callback implementation.
+         */
+        post: operations["mpesa_webhook_endpoint_webhooks_mpesa_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2235,12 +2662,26 @@ export interface components {
             order_number: string;
             /** Customer Email */
             customer_email: string;
+            /**
+             * Shipping Country
+             * @default KE
+             */
+            shipping_country: string;
             provider: components["schemas"]["PaymentProviderType"];
             status: components["schemas"]["PaymentStatus"];
             /** Amount Kes */
             amount_kes: string;
+            /**
+             * Currency Code
+             * @default KES
+             */
+            currency_code: string;
+            /** Amount Local */
+            amount_local?: string | null;
             /** Provider Ref */
             provider_ref: string | null;
+            /** Proof Of Payment Url */
+            proof_of_payment_url?: string | null;
             /** Confirmed By Name */
             confirmed_by_name: string | null;
             /**
@@ -2380,6 +2821,18 @@ export interface components {
             role: components["schemas"]["UserRole"];
             /** Is Active */
             is_active: boolean;
+            /** Assigned Country Code */
+            assigned_country_code?: string | null;
+            /**
+             * Preferred Locale
+             * @default en
+             */
+            preferred_locale: string;
+            /**
+             * Preferred Country Code
+             * @default KE
+             */
+            preferred_country_code: string;
         };
         /** ApprovePromotionIn */
         ApprovePromotionIn: {
@@ -2389,6 +2842,11 @@ export interface components {
             start_date?: string | null;
             /** Duration Days */
             duration_days?: number | null;
+        };
+        /** AssignExceptionRequest */
+        AssignExceptionRequest: {
+            /** Owner Id */
+            owner_id?: string | null;
         };
         /**
          * AttachmentType
@@ -2461,6 +2919,12 @@ export interface components {
              * @default true
              */
             is_active: boolean;
+            /** Translations */
+            translations?: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            } | null;
         };
         /** BestSellingProductOut */
         BestSellingProductOut: {
@@ -2471,48 +2935,45 @@ export interface components {
         };
         /** Body_upload_banner_image_admin_homepage_banners__banner_id__image_post */
         Body_upload_banner_image_admin_homepage_banners__banner_id__image_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_upload_category_image_admin_categories__category_id__image_post */
         Body_upload_category_image_admin_categories__category_id__image_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_upload_image_admin_products__product_id__images_post */
         Body_upload_image_admin_products__product_id__images_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
             /** Variant Id */
             variant_id?: string | null;
         };
         /** Body_upload_my_image_supplier_products__product_id__images_post */
         Body_upload_my_image_supplier_products__product_id__images_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
             /** Variant Id */
             variant_id?: string | null;
         };
         /** Body_upload_package_photo_warehouse_packages__package_id__photos_post */
         Body_upload_package_photo_warehouse_packages__package_id__photos_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
+        /** Body_upload_payment_proof_orders__order_number__payment_proof_post */
+        Body_upload_payment_proof_orders__order_number__payment_proof_post: {
+            /** Reference */
+            reference?: string | null;
+            /** File */
+            file?: string | null;
+        };
+        /**
+         * CapSize
+         * @enum {string}
+         */
+        CapSize: "S" | "M" | "L" | "ADJUSTABLE";
         /** CartItemIn */
         CartItemIn: {
             /**
@@ -2568,6 +3029,12 @@ export interface components {
         CategoryRequest: {
             /** Name */
             name: string;
+            /** Translations */
+            translations?: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            } | null;
         };
         /** CategoryTileOut */
         CategoryTileOut: {
@@ -2597,7 +3064,128 @@ export interface components {
              * @default 0
              */
             sort_order: number;
+            /** Translations */
+            translations?: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            } | null;
         };
+        /** ChangePasswordRequest */
+        ChangePasswordRequest: {
+            /** Current Password */
+            current_password: string;
+            /** New Password */
+            new_password: string;
+        };
+        /** ChatMessageOut */
+        ChatMessageOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Thread Id
+             * Format: uuid
+             */
+            thread_id: string;
+            /**
+             * Sender Id
+             * Format: uuid
+             */
+            sender_id: string;
+            /** Sender Role */
+            sender_role: string;
+            /** Sender Alias */
+            sender_alias: string;
+            /** Is Mine */
+            is_mine: boolean;
+            /** Source Language */
+            source_language: string;
+            /** Original Text */
+            original_text: string;
+            /** Translated Text */
+            translated_text: string;
+            /** Translations */
+            translations: {
+                [key: string]: string;
+            };
+            translation_status: components["schemas"]["ChatTranslationStatus"];
+            /** Quoted Unit Price Usd */
+            quoted_unit_price_usd?: string | null;
+            /** Quoted Moq */
+            quoted_moq?: number | null;
+            /** Attachment Url */
+            attachment_url?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ChatThreadDetailOut */
+        ChatThreadDetailOut: {
+            thread: components["schemas"]["ChatThreadOut"];
+            /** Messages */
+            messages: components["schemas"]["ChatMessageOut"][];
+        };
+        /** ChatThreadOut */
+        ChatThreadOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            thread_type: components["schemas"]["ChatThreadType"];
+            status: components["schemas"]["ChatThreadStatus"];
+            /** Country Code */
+            country_code: string;
+            /** Subject */
+            subject: string;
+            /** Product Id */
+            product_id?: string | null;
+            /** Product Name */
+            product_name?: string | null;
+            /** Order Id */
+            order_id?: string | null;
+            /** Order Number */
+            order_number?: string | null;
+            /** Counterpart Alias */
+            counterpart_alias: string;
+            /**
+             * Message Count
+             * @default 0
+             */
+            message_count: number;
+            /** Last Message Preview */
+            last_message_preview?: string | null;
+            /**
+             * Last Message At
+             * Format: date-time
+             */
+            last_message_at: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * ChatThreadStatus
+         * @enum {string}
+         */
+        ChatThreadStatus: "OPEN" | "CLOSED";
+        /**
+         * ChatThreadType
+         * @enum {string}
+         */
+        ChatThreadType: "PRODUCT_NEGOTIATION" | "ORDER_FULFILMENT" | "SUPPORT_CONCIERGE";
+        /**
+         * ChatTranslationStatus
+         * @enum {string}
+         */
+        ChatTranslationStatus: "COMPLETED" | "PENDING" | "FAILED";
         /** CheckoutRequest */
         CheckoutRequest: {
             /** Items */
@@ -2609,7 +3197,7 @@ export interface components {
              * Payment Method
              * @enum {string}
              */
-            payment_method: "MPESA" | "BANK_TRANSFER";
+            payment_method: "MPESA" | "MOBILE_MONEY" | "BANK_TRANSFER";
             /** Mpesa Phone */
             mpesa_phone?: string | null;
         };
@@ -2625,6 +3213,18 @@ export interface components {
             };
             /** Guest Access Token */
             guest_access_token?: string | null;
+            /**
+             * Currency Code
+             * @default KES
+             */
+            currency_code: string;
+            /**
+             * Currency Symbol
+             * @default KSh
+             */
+            currency_symbol: string;
+            /** Total Amount Local */
+            total_amount_local?: string | null;
         };
         /** CheckoutSummaryRequest */
         CheckoutSummaryRequest: {
@@ -2641,6 +3241,11 @@ export interface components {
             origin_warehouse_id?: string | null;
             /** Destination Warehouse Id */
             destination_warehouse_id?: string | null;
+            /**
+             * Destination Country Code
+             * @default KE
+             */
+            destination_country_code: string;
             /** Freight Method */
             freight_method?: string | null;
             /** Freight Provider */
@@ -2655,6 +3260,11 @@ export interface components {
             id: string;
             /** Consolidation Code */
             consolidation_code: string;
+            /**
+             * Destination Country Code
+             * @default KE
+             */
+            destination_country_code: string;
             status: components["schemas"]["ConsolidationStatus"];
             /** Total Weight Grams */
             total_weight_grams: number;
@@ -2697,6 +3307,11 @@ export interface components {
             origin_warehouse_id: string;
             /** Destination Warehouse Id */
             destination_warehouse_id: string | null;
+            /**
+             * Destination Country Code
+             * @default KE
+             */
+            destination_country_code: string;
             /** Freight Method */
             freight_method: string | null;
             /** Freight Provider */
@@ -2753,6 +3368,58 @@ export interface components {
          * @enum {string}
          */
         ConsolidationStatus: "OPEN" | "READY_FOR_EXPORT" | "DEPARTED" | "IN_TRANSIT" | "ARRIVED" | "CLOSED";
+        /** CountryOut */
+        CountryOut: {
+            /** Country Code */
+            country_code: string;
+            /** Country Name */
+            country_name: string;
+            /** Flag Code */
+            flag_code: string;
+            /** Currency Code */
+            currency_code: string;
+            /** Currency Symbol */
+            currency_symbol: string;
+            /** Decimal Places */
+            decimal_places: number;
+            /** Default Locale */
+            default_locale: string;
+            /** Exchange Rate */
+            exchange_rate: string;
+            /** Base Fee Usd */
+            base_fee_usd: string;
+            /** Per Kg Fee Usd */
+            per_kg_fee_usd: string;
+            /** Customs Rate Pct */
+            customs_rate_pct: string;
+            /** Estimated Days Min */
+            estimated_days_min: number;
+            /** Estimated Days Max */
+            estimated_days_max: number;
+            /** Local Hub Name */
+            local_hub_name: string;
+            /** Local Hub Address */
+            local_hub_address?: string | null;
+            /** Local Support Whatsapp */
+            local_support_whatsapp?: string | null;
+            /** Payment Methods */
+            payment_methods: components["schemas"]["CountryPaymentMethodOut"][] | {
+                [key: string]: unknown;
+            }[];
+        };
+        /** CountryPaymentMethodOut */
+        CountryPaymentMethodOut: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+            /** Label Fr */
+            label_fr?: string | null;
+            /** Label Vi */
+            label_vi?: string | null;
+            /** Instructions */
+            instructions?: string | null;
+        };
         /** CountryRevenueOut */
         CountryRevenueOut: {
             /** Country */
@@ -2783,6 +3450,26 @@ export interface components {
              * @default false
              */
             is_default: boolean;
+        };
+        /** CreateChatThreadRequest */
+        CreateChatThreadRequest: {
+            /** @default PRODUCT_NEGOTIATION */
+            thread_type: components["schemas"]["ChatThreadType"];
+            /** Product Id */
+            product_id?: string | null;
+            /** Order Id */
+            order_id?: string | null;
+            /**
+             * Country Code
+             * @default KE
+             */
+            country_code: string;
+            /** Subject */
+            subject?: string | null;
+            /** Initial Message */
+            initial_message?: string | null;
+            /** Source Language */
+            source_language?: ("en" | "fr" | "vi") | null;
         };
         /** CreateDiscountCodeRequest */
         CreateDiscountCodeRequest: {
@@ -2863,6 +3550,14 @@ export interface components {
             role: components["schemas"]["UserRole"];
             /** Password */
             password: string;
+            /** Assigned Country Code */
+            assigned_country_code?: string | null;
+            /**
+             * Preferred Locale
+             * @default en
+             * @enum {string}
+             */
+            preferred_locale: "en" | "fr" | "vi";
         };
         /** CustomsDeclarationListOut */
         CustomsDeclarationListOut: {
@@ -2994,6 +3689,11 @@ export interface components {
         DrawnType: "SINGLE_DRAWN" | "DOUBLE_DRAWN" | "SUPER_DOUBLE_DRAWN";
         /** ExchangeRateOut */
         ExchangeRateOut: {
+            /**
+             * Target Currency
+             * @default KES
+             */
+            target_currency: string;
             /** Rate */
             rate: string;
             /** Updated By Name */
@@ -3012,6 +3712,11 @@ export interface components {
             customer_phone: string;
             /** Customer Email */
             customer_email?: string | null;
+            /**
+             * Destination Country Code
+             * @default KE
+             */
+            destination_country_code: string;
             /** Supplier Reference */
             supplier_reference?: string | null;
             /** Notes */
@@ -3051,6 +3756,11 @@ export interface components {
             customer_phone: string;
             /** Customer Email */
             customer_email: string | null;
+            /**
+             * Destination Country Code
+             * @default KE
+             */
+            destination_country_code: string;
             /** Supplier Reference */
             supplier_reference: string | null;
             /** Notes */
@@ -3093,7 +3803,26 @@ export interface components {
          * HairCategory
          * @enum {string}
          */
-        HairCategory: "BULK_HAIR" | "EXTENSION" | "WIG" | "CLOSURE" | "FRONTAL" | "MACHINE_WEFT";
+        HairCategory: "BULK_HAIR" | "EXTENSION" | "WIG" | "CLOSURE" | "FRONTAL" | "MACHINE_WEFT" | "ACCESSORY" | "HAIR_CARE" | "LACE_ADHESIVE";
+        /** HairColorRefOut */
+        HairColorRefOut: {
+            /** Name */
+            name: string;
+            /** Hex Swatch */
+            hex_swatch?: string | null;
+        };
+        /**
+         * HairGrade
+         * @enum {string}
+         */
+        HairGrade: "RAW_SINGLE_DONOR" | "VIRGIN_UNPROCESSED" | "REMY_STEAM_PROCESSED" | "DYED_BLEACHED_613";
+        /** HairLengthRefOut */
+        HairLengthRefOut: {
+            /** Inches */
+            inches: number;
+            /** Cm */
+            cm: number;
+        };
         /** HomepageContentOut */
         HomepageContentOut: {
             /** Banners */
@@ -3134,6 +3863,16 @@ export interface components {
             /** Deal Ends At */
             deal_ends_at?: string | null;
         };
+        /**
+         * LaceSize
+         * @enum {string}
+         */
+        LaceSize: "4x4" | "5x5" | "6x6" | "13x4" | "13x6" | "360" | "FULL_LACE" | "NONE";
+        /**
+         * LaceType
+         * @enum {string}
+         */
+        LaceType: "HD_LACE" | "TRANSPARENT_LACE" | "SWISS_LACE" | "MEDIUM_BROWN" | "NONE";
         /** LoginRequest */
         LoginRequest: {
             /**
@@ -3240,6 +3979,47 @@ export interface components {
             /** Shipments In Transit */
             shipments_in_transit: number;
         };
+        /** OpsExceptionDetailOut */
+        OpsExceptionDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            type: components["schemas"]["OpsExceptionType"];
+            severity: components["schemas"]["OpsExceptionSeverity"];
+            /** Entity Type */
+            entity_type: string;
+            /** Entity Id */
+            entity_id: string;
+            /** Description */
+            description: string | null;
+            /** Owner Id */
+            owner_id: string | null;
+            /** Owner Name */
+            owner_name?: string | null;
+            status: components["schemas"]["OpsExceptionStatus"];
+            /** Resolution */
+            resolution: string | null;
+            /** Resolved At */
+            resolved_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** OpsExceptionListOut */
+        OpsExceptionListOut: {
+            /** Items */
+            items: components["schemas"]["OpsExceptionDetailOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
         /** OpsExceptionOut */
         OpsExceptionOut: {
             /**
@@ -3268,6 +4048,11 @@ export interface components {
          * @enum {string}
          */
         OpsExceptionSeverity: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+        /**
+         * OpsExceptionStatus
+         * @enum {string}
+         */
+        OpsExceptionStatus: "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED";
         /**
          * OpsExceptionType
          * @enum {string}
@@ -3304,10 +4089,27 @@ export interface components {
             status: components["schemas"]["OrderStatus"];
             /** Currency */
             currency: string;
+            /**
+             * Currency Code
+             * @default KES
+             */
+            currency_code: string;
+            /**
+             * Currency Symbol
+             * @default KSh
+             */
+            currency_symbol: string;
             /** Total Amount Usd */
             total_amount_usd: string;
             /** Total Amount Kes */
             total_amount_kes: string | null;
+            /** Total Amount Local */
+            total_amount_local?: string | null;
+            /**
+             * Shipping Country
+             * @default KE
+             */
+            shipping_country: string;
             /**
              * Created At
              * Format: date-time
@@ -3339,6 +4141,16 @@ export interface components {
             status: components["schemas"]["OrderStatus"];
             /** Currency */
             currency: string;
+            /**
+             * Currency Code
+             * @default KES
+             */
+            currency_code: string;
+            /**
+             * Currency Symbol
+             * @default KSh
+             */
+            currency_symbol: string;
             /** Subtotal Usd */
             subtotal_usd: string;
             /** Shipping Fee Usd */
@@ -3353,6 +4165,8 @@ export interface components {
             total_amount_usd: string;
             /** Total Amount Kes */
             total_amount_kes: string | null;
+            /** Total Amount Local */
+            total_amount_local?: string | null;
             /** Cancellation Fee Usd */
             cancellation_fee_usd: string | null;
             /** Refund Amount Usd */
@@ -3392,6 +4206,15 @@ export interface components {
          * @enum {string}
          */
         PackageCondition: "GOOD" | "DAMAGED";
+        /** PackageDeliverRequest */
+        PackageDeliverRequest: {
+            /** Recipient Name */
+            recipient_name?: string | null;
+            /** Delivery Method */
+            delivery_method?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
         /** PackageLabelOut */
         PackageLabelOut: {
             /**
@@ -3454,10 +4277,23 @@ export interface components {
             weight_grams: number | null;
             /** Weight Kg */
             weight_kg: string | null;
+            /** Length Cm */
+            length_cm?: string | null;
+            /** Width Cm */
+            width_cm?: string | null;
+            /** Height Cm */
+            height_cm?: string | null;
+            /** Volume Cbm */
+            volume_cbm?: string | null;
             /** Photo Urls */
             photo_urls: string[] | null;
             /** Location Code */
             location_code: string | null;
+            /**
+             * Destination Country Code
+             * @default KE
+             */
+            destination_country_code: string;
             /** Notes */
             notes: string | null;
             /** Received At */
@@ -3503,24 +4339,62 @@ export interface components {
         PackageStatus: "EXPECTED" | "RECEIVED" | "READY_FOR_CONSOLIDATION" | "CONSOLIDATED" | "IN_TRANSIT" | "AT_CUSTOMS_KENYA" | "READY_FOR_DELIVERY" | "DELIVERED" | "EXCEPTION";
         /**
          * PackageWeighRequest
-         * @description Warehouse staff enter weight in grams only.
-         *     CBM/dimensions are not captured — the platform charges by weight ($60/kg),
-         *     not volumetric rate. weight_kg is computed server-side.
+         * @description Warehouse staff record package weight in grams, with optional box dimensions for volume CBM.
          */
         PackageWeighRequest: {
             /** Weight Grams */
             weight_grams: number;
+            /** Length Cm */
+            length_cm?: number | string | null;
+            /** Width Cm */
+            width_cm?: number | string | null;
+            /** Height Cm */
+            height_cm?: number | string | null;
+        };
+        /** PaymentProofOut */
+        PaymentProofOut: {
+            /** Order Number */
+            order_number: string;
+            /** Payment Status */
+            payment_status: string;
+            /** Provider Ref */
+            provider_ref?: string | null;
+            /** Proof Of Payment Url */
+            proof_of_payment_url?: string | null;
         };
         /**
          * PaymentProviderType
          * @enum {string}
          */
-        PaymentProviderType: "MPESA" | "BANK_TRANSFER";
+        PaymentProviderType: "MPESA" | "BANK_TRANSFER" | "MOBILE_MONEY";
         /**
          * PaymentStatus
          * @enum {string}
          */
         PaymentStatus: "INITIATED" | "PENDING" | "SUCCESS" | "FAILED";
+        /** PaymentStatusOut */
+        PaymentStatusOut: {
+            /** Order Number */
+            order_number: string;
+            order_status: components["schemas"]["OrderStatus"];
+            /** Payment Status */
+            payment_status?: string | null;
+            /** Provider */
+            provider?: string | null;
+            /** Provider Ref */
+            provider_ref?: string | null;
+            /** Amount Kes */
+            amount_kes?: string | null;
+            /**
+             * Currency Code
+             * @default KES
+             */
+            currency_code: string;
+            /** Amount Local */
+            amount_local?: string | null;
+            /** Proof Of Payment Url */
+            proof_of_payment_url?: string | null;
+        };
         /** PendingSupplierOrderOut */
         PendingSupplierOrderOut: {
             /**
@@ -3551,6 +4425,11 @@ export interface components {
             subtotal_usd: string;
             /** Shipping Fee Usd */
             shipping_fee_usd: string;
+            /**
+             * Packaging Fee Usd
+             * @default 0
+             */
+            packaging_fee_usd: string;
             /** Handling Fee Usd */
             handling_fee_usd: string;
             /** Customs Estimate Usd */
@@ -3565,6 +4444,23 @@ export interface components {
             total_amount_kes?: string | null;
             /** Effective Exchange Rate */
             effective_exchange_rate?: string | null;
+            /**
+             * Currency Code
+             * @default KES
+             */
+            currency_code: string;
+            /**
+             * Currency Symbol
+             * @default KSh
+             */
+            currency_symbol: string;
+            /**
+             * Decimal Places
+             * @default 0
+             */
+            decimal_places: number;
+            /** Total Amount Local */
+            total_amount_local?: string | null;
         };
         /** PriceCalculateRequest */
         PriceCalculateRequest: {
@@ -3625,6 +4521,8 @@ export interface components {
             accessory_type: string | null;
             /** Processing Time Days */
             processing_time_days: number;
+            /** @default MADE_TO_ORDER */
+            stock_type: components["schemas"]["StockType"];
             /** Base Weight Grams */
             base_weight_grams: number;
             drawn_type: components["schemas"]["DrawnType"] | null;
@@ -3636,6 +4534,46 @@ export interface components {
             wig_cap_size: string | null;
             /** Wig Features */
             wig_features: string[];
+            hair_grade?: components["schemas"]["HairGrade"] | null;
+            /** Texture Pattern */
+            texture_pattern?: string | null;
+            lace_type?: components["schemas"]["LaceType"] | null;
+            lace_size?: components["schemas"]["LaceSize"] | null;
+            cap_size?: components["schemas"]["CapSize"] | null;
+            weft_type?: components["schemas"]["WeftType"] | null;
+            /** Parting Style */
+            parting_style?: string | null;
+            /** Pieces Per Pack */
+            pieces_per_pack?: number | null;
+            /**
+             * Moq
+             * @default 1
+             */
+            moq: number;
+            /** Wholesale Tiers */
+            wholesale_tiers?: components["schemas"]["WholesaleTierOut"][];
+            /**
+             * Pre Plucked
+             * @default false
+             */
+            pre_plucked: boolean;
+            /**
+             * Bleached Knots
+             * @default false
+             */
+            bleached_knots: boolean;
+            /**
+             * Baby Hair
+             * @default false
+             */
+            baby_hair: boolean;
+            /**
+             * Glueless Elastic Band
+             * @default false
+             */
+            glueless_elastic_band: boolean;
+            /** Video Url */
+            video_url?: string | null;
             /** Variants */
             variants?: components["schemas"]["ProductVariantPublicOut"][];
             /** Images */
@@ -3694,9 +4632,37 @@ export interface components {
             name: string;
             /** Base Price Usd */
             base_price_usd: string;
+            /** Sale Price Usd */
+            sale_price_usd?: string | null;
+            /** Deal Ends At */
+            deal_ends_at?: string | null;
             /** Country Of Origin */
             country_of_origin: string;
             hair_category: components["schemas"]["HairCategory"];
+            hair_grade?: components["schemas"]["HairGrade"] | null;
+            /** Texture Pattern */
+            texture_pattern?: string | null;
+            lace_type?: components["schemas"]["LaceType"] | null;
+            lace_size?: components["schemas"]["LaceSize"] | null;
+            cap_size?: components["schemas"]["CapSize"] | null;
+            weft_type?: components["schemas"]["WeftType"] | null;
+            /**
+             * Moq
+             * @default 1
+             */
+            moq: number;
+            /** @default MADE_TO_ORDER */
+            stock_type: components["schemas"]["StockType"];
+            /**
+             * Processing Time Days
+             * @default 7
+             */
+            processing_time_days: number;
+            /**
+             * Has Variants
+             * @default false
+             */
+            has_variants: boolean;
             /** Image Url */
             image_url: string | null;
             /** Average Rating */
@@ -3758,6 +4724,8 @@ export interface components {
             /** Base Weight Grams */
             base_weight_grams: number;
             status: components["schemas"]["ProductStatus"];
+            /** @default MADE_TO_ORDER */
+            stock_type: components["schemas"]["StockType"];
             drawn_type: components["schemas"]["DrawnType"] | null;
             texture_category: components["schemas"]["TextureCategory"] | null;
             attachment_type: components["schemas"]["AttachmentType"] | null;
@@ -3767,6 +4735,52 @@ export interface components {
             wig_cap_size: string | null;
             /** Wig Features */
             wig_features: string[];
+            hair_grade?: components["schemas"]["HairGrade"] | null;
+            /** Texture Pattern */
+            texture_pattern?: string | null;
+            lace_type?: components["schemas"]["LaceType"] | null;
+            lace_size?: components["schemas"]["LaceSize"] | null;
+            cap_size?: components["schemas"]["CapSize"] | null;
+            weft_type?: components["schemas"]["WeftType"] | null;
+            /** Parting Style */
+            parting_style?: string | null;
+            /** Pieces Per Pack */
+            pieces_per_pack?: number | null;
+            /**
+             * Moq
+             * @default 1
+             */
+            moq: number;
+            /** Wholesale Tiers */
+            wholesale_tiers?: components["schemas"]["WholesaleTierIn-Output"][];
+            /**
+             * Pre Plucked
+             * @default false
+             */
+            pre_plucked: boolean;
+            /**
+             * Bleached Knots
+             * @default false
+             */
+            bleached_knots: boolean;
+            /**
+             * Baby Hair
+             * @default false
+             */
+            baby_hair: boolean;
+            /**
+             * Glueless Elastic Band
+             * @default false
+             */
+            glueless_elastic_band: boolean;
+            /** Video Url */
+            video_url?: string | null;
+            /** Translations */
+            translations?: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            } | null;
             /** Variants */
             variants?: components["schemas"]["ProductVariantOut"][];
             /** Images */
@@ -3889,6 +4903,8 @@ export interface components {
             base_weight_grams: number;
             /** @default published */
             status: components["schemas"]["ProductStatus"];
+            /** @default MADE_TO_ORDER */
+            stock_type: components["schemas"]["StockType"];
             drawn_type?: components["schemas"]["DrawnType"] | null;
             texture_category?: components["schemas"]["TextureCategory"] | null;
             attachment_type?: components["schemas"]["AttachmentType"] | null;
@@ -3898,6 +4914,52 @@ export interface components {
             wig_cap_size?: string | null;
             /** Wig Features */
             wig_features?: string[];
+            hair_grade?: components["schemas"]["HairGrade"] | null;
+            /** Texture Pattern */
+            texture_pattern?: string | null;
+            lace_type?: components["schemas"]["LaceType"] | null;
+            lace_size?: components["schemas"]["LaceSize"] | null;
+            cap_size?: components["schemas"]["CapSize"] | null;
+            weft_type?: components["schemas"]["WeftType"] | null;
+            /** Parting Style */
+            parting_style?: string | null;
+            /** Pieces Per Pack */
+            pieces_per_pack?: number | null;
+            /**
+             * Moq
+             * @default 1
+             */
+            moq: number;
+            /** Wholesale Tiers */
+            wholesale_tiers?: components["schemas"]["WholesaleTierIn-Input"][];
+            /**
+             * Pre Plucked
+             * @default false
+             */
+            pre_plucked: boolean;
+            /**
+             * Bleached Knots
+             * @default false
+             */
+            bleached_knots: boolean;
+            /**
+             * Baby Hair
+             * @default false
+             */
+            baby_hair: boolean;
+            /**
+             * Glueless Elastic Band
+             * @default false
+             */
+            glueless_elastic_band: boolean;
+            /** Video Url */
+            video_url?: string | null;
+            /** Translations */
+            translations?: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            } | null;
         };
         /** ProductRevenueOut */
         ProductRevenueOut: {
@@ -4089,6 +5151,17 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** ResolveExceptionRequest */
+        ResolveExceptionRequest: {
+            /** Resolution */
+            resolution: string;
+            /**
+             * Recovery Action
+             * @default NONE
+             * @enum {string}
+             */
+            recovery_action: "NONE" | "REOPEN_PACKAGE" | "APPROVE_WEIGHT" | "CLOSE_ONLY";
+        };
         /** ResolveReturnRequest */
         ResolveReturnRequest: {
             /**
@@ -4192,6 +5265,17 @@ export interface components {
          * @enum {string}
          */
         ReviewStatus: "pending" | "approved" | "rejected";
+        /** SendChatMessageRequest */
+        SendChatMessageRequest: {
+            /** Body */
+            body: string;
+            /** Source Language */
+            source_language?: ("en" | "fr" | "vi") | null;
+            /** Quoted Unit Price Usd */
+            quoted_unit_price_usd?: number | string | null;
+            /** Quoted Moq */
+            quoted_moq?: number | null;
+        };
         /** ShippingAddressIn */
         ShippingAddressIn: {
             /** Full Name */
@@ -4227,6 +5311,42 @@ export interface components {
             estimated_days_min: number;
             /** Estimated Days Max */
             estimated_days_max: number;
+            /**
+             * Currency Code
+             * @default KES
+             */
+            currency_code: string;
+            /**
+             * Currency Symbol
+             * @default KSh
+             */
+            currency_symbol: string;
+            /**
+             * Decimal Places
+             * @default 0
+             */
+            decimal_places: number;
+            /**
+             * Default Locale
+             * @default en
+             */
+            default_locale: string;
+            /**
+             * Fx Spread Pct
+             * @default 0
+             */
+            fx_spread_pct: string;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Local Hub Name */
+            local_hub_name?: string | null;
+            /** Local Hub Address */
+            local_hub_address?: string | null;
+            /** Local Support Whatsapp */
+            local_support_whatsapp?: string | null;
         };
         /** StatusCountOut */
         StatusCountOut: {
@@ -4234,6 +5354,34 @@ export interface components {
             status: string;
             /** Count */
             count: number;
+        };
+        /**
+         * StockType
+         * @enum {string}
+         */
+        StockType: "READY_TO_SHIP" | "MADE_TO_ORDER" | "DISCONTINUED";
+        /** SupplierDashboardOut */
+        SupplierDashboardOut: {
+            /** Pending Orders */
+            pending_orders: number;
+            /** In Production Orders */
+            in_production_orders: number;
+            /** Ready Orders */
+            ready_orders: number;
+            /** Declined Orders */
+            declined_orders: number;
+            /** Total Payout Usd */
+            total_payout_usd: string;
+            /** On Time Rate Pct */
+            on_time_rate_pct: number | null;
+            /** Avg Processing Days */
+            avg_processing_days: number | null;
+            /** Active Promotions */
+            active_promotions: number;
+            /** Warehouse Dropoff Name */
+            warehouse_dropoff_name: string;
+            /** Warehouse Dropoff Address */
+            warehouse_dropoff_address: string;
         };
         /** SupplierDetailOut */
         SupplierDetailOut: {
@@ -4250,6 +5398,28 @@ export interface components {
             variant_sku: string | null;
             /** Quantity */
             quantity: number;
+            /** Length */
+            length?: string | null;
+            /** Density */
+            density?: string | null;
+            /** Texture */
+            texture?: string | null;
+            /** Color */
+            color?: string | null;
+            /** Drawn Type */
+            drawn_type?: string | null;
+            /** Wig Construction */
+            wig_construction?: string | null;
+            /** Lace Type */
+            lace_type?: string | null;
+            /** Lace Size */
+            lace_size?: string | null;
+            /** Cap Size */
+            cap_size?: string | null;
+            /** Wig Features */
+            wig_features?: string[];
+            /** Unit Payout Usd */
+            unit_payout_usd?: string | null;
         };
         /** SupplierOrderOut */
         SupplierOrderOut: {
@@ -4267,6 +5437,10 @@ export interface components {
             order_number: string;
             /** Sub Order Number */
             sub_order_number: string | null;
+            /** Tracking Number */
+            tracking_number?: string | null;
+            /** Warehouse Dropoff Address */
+            warehouse_dropoff_address?: string | null;
             /** Customer Name */
             customer_name: string;
             status: components["schemas"]["SupplierOrderStatus"];
@@ -4373,6 +5547,8 @@ export interface components {
             /** Base Weight Grams */
             base_weight_grams: number;
             status: components["schemas"]["ProductStatus"];
+            /** @default MADE_TO_ORDER */
+            stock_type: components["schemas"]["StockType"];
             drawn_type: components["schemas"]["DrawnType"] | null;
             texture_category: components["schemas"]["TextureCategory"] | null;
             attachment_type: components["schemas"]["AttachmentType"] | null;
@@ -4382,6 +5558,52 @@ export interface components {
             wig_cap_size: string | null;
             /** Wig Features */
             wig_features: string[];
+            hair_grade?: components["schemas"]["HairGrade"] | null;
+            /** Texture Pattern */
+            texture_pattern?: string | null;
+            lace_type?: components["schemas"]["LaceType"] | null;
+            lace_size?: components["schemas"]["LaceSize"] | null;
+            cap_size?: components["schemas"]["CapSize"] | null;
+            weft_type?: components["schemas"]["WeftType"] | null;
+            /** Parting Style */
+            parting_style?: string | null;
+            /** Pieces Per Pack */
+            pieces_per_pack?: number | null;
+            /**
+             * Moq
+             * @default 1
+             */
+            moq: number;
+            /** Wholesale Tiers */
+            wholesale_tiers?: components["schemas"]["WholesaleTierIn-Output"][];
+            /**
+             * Pre Plucked
+             * @default false
+             */
+            pre_plucked: boolean;
+            /**
+             * Bleached Knots
+             * @default false
+             */
+            bleached_knots: boolean;
+            /**
+             * Baby Hair
+             * @default false
+             */
+            baby_hair: boolean;
+            /**
+             * Glueless Elastic Band
+             * @default false
+             */
+            glueless_elastic_band: boolean;
+            /** Video Url */
+            video_url?: string | null;
+            /** Translations */
+            translations?: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            } | null;
             /** Variants */
             variants?: components["schemas"]["SupplierProductVariantOut"][];
             /** Images */
@@ -4428,8 +5650,10 @@ export interface components {
              * @default 200
              */
             base_weight_grams: number;
-            /** @default published */
+            /** @default draft */
             status: components["schemas"]["ProductStatus"];
+            /** @default MADE_TO_ORDER */
+            stock_type: components["schemas"]["StockType"];
             drawn_type?: components["schemas"]["DrawnType"] | null;
             texture_category?: components["schemas"]["TextureCategory"] | null;
             attachment_type?: components["schemas"]["AttachmentType"] | null;
@@ -4439,6 +5663,52 @@ export interface components {
             wig_cap_size?: string | null;
             /** Wig Features */
             wig_features?: string[];
+            hair_grade?: components["schemas"]["HairGrade"] | null;
+            /** Texture Pattern */
+            texture_pattern?: string | null;
+            lace_type?: components["schemas"]["LaceType"] | null;
+            lace_size?: components["schemas"]["LaceSize"] | null;
+            cap_size?: components["schemas"]["CapSize"] | null;
+            weft_type?: components["schemas"]["WeftType"] | null;
+            /** Parting Style */
+            parting_style?: string | null;
+            /** Pieces Per Pack */
+            pieces_per_pack?: number | null;
+            /**
+             * Moq
+             * @default 1
+             */
+            moq: number;
+            /** Wholesale Tiers */
+            wholesale_tiers?: components["schemas"]["WholesaleTierIn-Input"][];
+            /**
+             * Pre Plucked
+             * @default false
+             */
+            pre_plucked: boolean;
+            /**
+             * Bleached Knots
+             * @default false
+             */
+            bleached_knots: boolean;
+            /**
+             * Baby Hair
+             * @default false
+             */
+            baby_hair: boolean;
+            /**
+             * Glueless Elastic Band
+             * @default false
+             */
+            glueless_elastic_band: boolean;
+            /** Video Url */
+            video_url?: string | null;
+            /** Translations */
+            translations?: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            } | null;
         };
         /** SupplierProductVariantOut */
         SupplierProductVariantOut: {
@@ -4508,6 +5778,27 @@ export interface components {
             /** Weight Override Grams */
             weight_override_grams?: number | null;
         };
+        /** TaxonomyOptionsOut */
+        TaxonomyOptionsOut: {
+            /** Hair Colors */
+            hair_colors: components["schemas"]["HairColorRefOut"][];
+            /** Hair Lengths */
+            hair_lengths: components["schemas"]["HairLengthRefOut"][];
+            /** Texture Patterns */
+            texture_patterns: string[];
+            /** Parting Styles */
+            parting_styles: string[];
+            /** Hair Grades */
+            hair_grades: components["schemas"]["HairGrade"][];
+            /** Lace Types */
+            lace_types: components["schemas"]["LaceType"][];
+            /** Lace Sizes */
+            lace_sizes: components["schemas"]["LaceSize"][];
+            /** Cap Sizes */
+            cap_sizes: components["schemas"]["CapSize"][];
+            /** Weft Types */
+            weft_types: components["schemas"]["WeftType"][];
+        };
         /**
          * TextureCategory
          * @enum {string}
@@ -4575,12 +5866,24 @@ export interface components {
         UpdateExchangeRateRequest: {
             /** Rate */
             rate: number | string;
+            /**
+             * Target Currency
+             * @default KES
+             */
+            target_currency: string;
         };
         /** UpdateOrderStatusRequest */
         UpdateOrderStatusRequest: {
             to_status: components["schemas"]["OrderStatus"];
             /** Note */
             note?: string | null;
+        };
+        /** UpdatePreferencesRequest */
+        UpdatePreferencesRequest: {
+            /** Preferred Locale */
+            preferred_locale?: ("en" | "fr" | "vi") | null;
+            /** Preferred Country Code */
+            preferred_country_code?: string | null;
         };
         /** UpdatePricingSettingsRequest */
         UpdatePricingSettingsRequest: {
@@ -4620,6 +5923,43 @@ export interface components {
             estimated_days_min: number;
             /** Estimated Days Max */
             estimated_days_max: number;
+            /**
+             * Currency Code
+             * @default KES
+             */
+            currency_code: string;
+            /**
+             * Currency Symbol
+             * @default KSh
+             */
+            currency_symbol: string;
+            /**
+             * Decimal Places
+             * @default 0
+             */
+            decimal_places: number;
+            /**
+             * Default Locale
+             * @default en
+             * @enum {string}
+             */
+            default_locale: "en" | "fr" | "vi";
+            /**
+             * Fx Spread Pct
+             * @default 0
+             */
+            fx_spread_pct: number | string;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Local Hub Name */
+            local_hub_name?: string | null;
+            /** Local Hub Address */
+            local_hub_address?: string | null;
+            /** Local Support Whatsapp */
+            local_support_whatsapp?: string | null;
         };
         /** UserOut */
         UserOut: {
@@ -4635,12 +5975,24 @@ export interface components {
             role: components["schemas"]["UserRole"];
             /** Phone */
             phone?: string | null;
+            /**
+             * Preferred Locale
+             * @default en
+             */
+            preferred_locale: string;
+            /**
+             * Preferred Country Code
+             * @default KE
+             */
+            preferred_country_code: string;
+            /** Assigned Country Code */
+            assigned_country_code?: string | null;
         };
         /**
          * UserRole
          * @enum {string}
          */
-        UserRole: "ADMIN" | "STAFF" | "SUPPLIER" | "CUSTOMER" | "WAREHOUSE" | "KENYA_OPS";
+        UserRole: "ADMIN" | "STAFF" | "SUPPLIER" | "CUSTOMER" | "WAREHOUSE" | "KENYA_OPS" | "COUNTRY_REP";
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -4649,6 +6001,10 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
         /** VariantFacetsOut */
         VariantFacetsOut: {
@@ -4706,6 +6062,32 @@ export interface components {
             damaged: number;
         };
         /**
+         * WeftType
+         * @enum {string}
+         */
+        WeftType: "DOUBLE_MACHINE" | "GENIUS_WEFT" | "HAND_TIED" | "PU_SEAMLESS";
+        /** WholesaleTierIn */
+        "WholesaleTierIn-Input": {
+            /** Min Qty */
+            min_qty: number;
+            /** Discount Pct */
+            discount_pct: number | string;
+        };
+        /** WholesaleTierIn */
+        "WholesaleTierIn-Output": {
+            /** Min Qty */
+            min_qty: number;
+            /** Discount Pct */
+            discount_pct: string;
+        };
+        /** WholesaleTierOut */
+        WholesaleTierOut: {
+            /** Min Qty */
+            min_qty: number;
+            /** Discount Pct */
+            discount_pct: string;
+        };
+        /**
          * WigConstruction
          * @enum {string}
          */
@@ -4740,6 +6122,12 @@ export interface components {
             sort_order: number;
             /** Is Active */
             is_active: boolean;
+            /** Translations */
+            translations?: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            } | null;
         };
         /** CategoryOut */
         app__schemas__admin_products__CategoryOut: {
@@ -4766,6 +6154,12 @@ export interface components {
              * @default 0
              */
             sort_order: number;
+            /** Translations */
+            translations?: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            } | null;
         };
         /** SupplierPerformanceOut */
         app__schemas__admin_suppliers__SupplierPerformanceOut: {
@@ -4951,6 +6345,37 @@ export interface operations {
             };
         };
     };
+    change_password_auth_change_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     forgot_password_auth_forgot_password_post: {
         parameters: {
             query?: never;
@@ -5033,6 +6458,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserOut"];
+                };
+            };
+        };
+    };
+    update_preferences_auth_preferences_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePreferencesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -5334,6 +6792,76 @@ export interface operations {
             };
         };
     };
+    get_order_payment_status_orders__order_number__payment_status_get: {
+        parameters: {
+            query?: {
+                guest_token?: string | null;
+            };
+            header?: never;
+            path: {
+                order_number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_payment_proof_orders__order_number__payment_proof_post: {
+        parameters: {
+            query?: {
+                guest_token?: string | null;
+            };
+            header?: never;
+            path: {
+                order_number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_payment_proof_orders__order_number__payment_proof_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentProofOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     cancel_order_orders__order_number__cancel_post: {
         parameters: {
             query?: never;
@@ -5523,9 +7051,199 @@ export interface operations {
             };
         };
     };
+    list_active_countries_countries_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CountryOut"][];
+                };
+            };
+        };
+    };
+    list_threads_chat_threads_get: {
+        parameters: {
+            query?: {
+                lang?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatThreadOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_thread_chat_threads_post: {
+        parameters: {
+            query?: {
+                lang?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateChatThreadRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatThreadDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_thread_messages_chat_threads__thread_id__messages_get: {
+        parameters: {
+            query?: {
+                lang?: string | null;
+            };
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatThreadDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_message_chat_threads__thread_id__messages_post: {
+        parameters: {
+            query?: {
+                lang?: string | null;
+            };
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendChatMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatMessageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    close_thread_chat_threads__thread_id__close_post: {
+        parameters: {
+            query?: {
+                lang?: string | null;
+            };
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatThreadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_products_products_get: {
         parameters: {
             query?: {
+                lang?: string | null;
                 category?: string | null;
                 supplier_id?: string | null;
                 q?: string | null;
@@ -5584,9 +7302,31 @@ export interface operations {
             };
         };
     };
-    get_product_products__slug__get: {
+    get_product_taxonomy_products_taxonomy_get: {
         parameters: {
             query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxonomyOptionsOut"];
+                };
+            };
+        };
+    };
+    get_product_products__slug__get: {
+        parameters: {
+            query?: {
+                lang?: string | null;
+            };
             header?: never;
             path: {
                 slug: string;
@@ -5617,7 +7357,9 @@ export interface operations {
     };
     list_categories_categories_get: {
         parameters: {
-            query?: never;
+            query?: {
+                lang?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -5631,6 +7373,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["app__schemas__products__CategoryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -5657,7 +7408,9 @@ export interface operations {
     };
     get_homepage_homepage_get: {
         parameters: {
-            query?: never;
+            query?: {
+                lang?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -5671,6 +7424,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HomepageContentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -7078,7 +8840,9 @@ export interface operations {
     };
     get_exchange_rate_admin_settings_exchange_rate_get: {
         parameters: {
-            query?: never;
+            query?: {
+                target_currency?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -7092,6 +8856,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExchangeRateOut"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -7125,6 +8898,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_exchange_rates_admin_settings_exchange_rates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExchangeRateOut"][];
                 };
             };
         };
@@ -7584,6 +9377,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_supplier_dashboard_supplier_dashboard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDashboardOut"];
                 };
             };
         };
@@ -8380,6 +10193,41 @@ export interface operations {
             };
         };
     };
+    deliver_package_warehouse_packages__package_id__deliver_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                package_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PackageDeliverRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PackageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     upload_package_photo_warehouse_packages__package_id__photos_post: {
         parameters: {
             query?: never;
@@ -8464,6 +10312,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PackageLabelOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_country_manual_payments_warehouse_payments_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["PaymentStatus"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPaymentListItemOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_country_payment_warehouse_payments__payment_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: boolean;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_country_payment_warehouse_payments__payment_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: boolean;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -8803,6 +10748,37 @@ export interface operations {
             };
         };
     };
+    arrive_destination_warehouse_consolidations__consolidation_id__arrive_destination_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                consolidation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsolidationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     report_exception_warehouse_consolidations__consolidation_id__exceptions_post: {
         parameters: {
             query?: never;
@@ -9022,6 +10998,276 @@ export interface operations {
             };
         };
     };
+    list_ops_exceptions_warehouse_exceptions_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["OpsExceptionStatus"] | null;
+                exception_type?: components["schemas"]["OpsExceptionType"] | null;
+                entity_type?: string | null;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsExceptionListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_ops_exception_warehouse_exceptions__exception_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exception_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsExceptionDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assign_ops_exception_warehouse_exceptions__exception_id__assign_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exception_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignExceptionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsExceptionDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_ops_exception_warehouse_exceptions__exception_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exception_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveExceptionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsExceptionDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_ops_exceptions_admin_exceptions_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["OpsExceptionStatus"] | null;
+                exception_type?: components["schemas"]["OpsExceptionType"] | null;
+                entity_type?: string | null;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsExceptionListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_ops_exception_admin_exceptions__exception_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exception_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsExceptionDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assign_ops_exception_admin_exceptions__exception_id__assign_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exception_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignExceptionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsExceptionDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_ops_exception_admin_exceptions__exception_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exception_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveExceptionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsExceptionDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     verify_webhook_webhooks_whatsapp_get: {
         parameters: {
             query?: {
@@ -9056,6 +11302,28 @@ export interface operations {
         };
     };
     receive_webhook_webhooks_whatsapp_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    mpesa_webhook_endpoint_webhooks_mpesa_post: {
         parameters: {
             query?: never;
             header?: never;

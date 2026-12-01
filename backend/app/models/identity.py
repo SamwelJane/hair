@@ -19,6 +19,9 @@ class User(Base, UUIDPrimaryKeyMixin, CreatedAtMixin, UpdatedAtMixin):
         Enum(UserRole, name="user_role"), default=UserRole.CUSTOMER, nullable=False
     )
     phone: Mapped[str | None] = mapped_column(String, nullable=True)
+    preferred_locale: Mapped[str] = mapped_column(String(5), default="en", nullable=False)
+    preferred_country_code: Mapped[str] = mapped_column(String(2), default="KE", nullable=False)
+    assigned_country_code: Mapped[str | None] = mapped_column(String(2), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     addresses: Mapped[list["Address"]] = relationship(back_populates="user", cascade="all, delete-orphan")

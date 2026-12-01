@@ -13,12 +13,15 @@ from datetime import datetime
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+from sqlalchemy import select as sa_select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
-from app.core.deps import get_db, get_current_supplier, require_supplier
+from app.core.deps import get_current_supplier, get_db, require_supplier
 from app.models.catalog import Supplier
 from app.models.enums import PromotionSlot, PromotionStatus
+from app.models.identity import User
 from app.models.promotions import SupplierPromotionRequest
 from app.services import promotions as promotions_service
 
@@ -37,6 +40,16 @@ class PromotionRequestIn(BaseModel):
     duration_days: int = Field(default=7, ge=1, le=90)
     banner_image_url: str | None = None
     custom_headline: str | None = Field(default=None, max_length=120)
+
+    @field_validator("banner_image_url")
+    @classmethod
+    def validate_banner_url(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        cleaned = value.strip()
+        if not cleaned.startswith(("https://", "http://")):
+            raise ValueError("banner_image_url must use http:// or https://")
+        return cleaned
 
 
 class PromotionOut(BaseModel):
@@ -94,12 +107,14 @@ async def list_my_promotions(
 async def create_promotion(
     payload: PromotionRequestIn,
     db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_supplier),
     supplier: Supplier = Depends(get_current_supplier),
 ) -> PromotionOut:
     try:
         promo = await promotions_service.create_promotion_request(
             db,
             supplier_id=supplier.id,
+            actor_user_id=user.id,
             product_id=payload.product_id,
             slot_type=payload.slot_type,
             duration_days=payload.duration_days,
@@ -117,20 +132,6 @@ async def get_promotion(
     db: AsyncSession = Depends(get_db),
     supplier: Supplier = Depends(get_current_supplier),
 ) -> PromotionOut:
-    try:
-        promo = await db.get(
-            SupplierPromotionRequest,
-            promotion_id,
-        )
-    except Exception as exc:
-        raise HTTPException(status_code=404, detail="Promotion not found") from exc
-
-    if promo is None or promo.supplier_id != supplier.id:
-        raise HTTPException(status_code=404, detail="Promotion not found")
-
-    # Lazy load product
-    from sqlalchemy.orm import selectinload
-    from sqlalchemy import select as sa_select
     promo = (
         await db.execute(
             sa_select(SupplierPromotionRequest)
@@ -138,7 +139,7 @@ async def get_promotion(
             .options(selectinload(SupplierPromotionRequest.product))
         )
     ).scalar_one_or_none()
-    if promo is None:
+    if promo is None or promo.supplier_id != supplier.id:
         raise HTTPException(status_code=404, detail="Promotion not found")
     return _to_out(promo)
 

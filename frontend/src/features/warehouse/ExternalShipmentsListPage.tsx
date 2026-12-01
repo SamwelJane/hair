@@ -20,19 +20,21 @@ export function ExternalShipmentsListPage() {
       </div>
 
       {isLoading ? <p>Loading...</p> : (
-        <table className="page-table">
-          <thead><tr><th>Tracking #</th><th>Customer</th><th>Phone</th><th>Status</th></tr></thead>
-          <tbody>
-            {data?.external_shipments.map((s) => (
-              <tr key={s.id}>
-                <td><Link to={`/warehouse/external-shipments/${s.id}`}>{s.tracking_number}</Link></td>
-                <td>{s.customer_name}</td>
-                <td>{s.customer_phone}</td>
-                <td><span className="badge">{s.status}</span></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="table-scroll">
+          <table className="page-table">
+            <thead><tr><th>Tracking #</th><th>Customer</th><th>Phone</th><th>Status</th></tr></thead>
+            <tbody>
+              {data?.external_shipments.map((s) => (
+                <tr key={s.id}>
+                  <td><Link to={`/warehouse/external-shipments/${s.id}`}>{s.tracking_number}</Link></td>
+                  <td>{s.customer_name}</td>
+                  <td>{s.customer_phone}</td>
+                  <td><span className="badge">{s.status}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {data?.external_shipments.length === 0 && <p>No external shipments found.</p>}
 

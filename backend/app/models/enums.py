@@ -8,6 +8,7 @@ class UserRole(str, enum.Enum):
     CUSTOMER = "CUSTOMER"
     WAREHOUSE = "WAREHOUSE"
     KENYA_OPS = "KENYA_OPS"
+    COUNTRY_REP = "COUNTRY_REP"
 
 
 class HairCategory(str, enum.Enum):
@@ -17,6 +18,49 @@ class HairCategory(str, enum.Enum):
     CLOSURE = "CLOSURE"
     FRONTAL = "FRONTAL"
     MACHINE_WEFT = "MACHINE_WEFT"
+    ACCESSORY = "ACCESSORY"
+    HAIR_CARE = "HAIR_CARE"
+    LACE_ADHESIVE = "LACE_ADHESIVE"
+
+
+class HairGrade(str, enum.Enum):
+    RAW_SINGLE_DONOR = "RAW_SINGLE_DONOR"
+    VIRGIN_UNPROCESSED = "VIRGIN_UNPROCESSED"
+    REMY_STEAM_PROCESSED = "REMY_STEAM_PROCESSED"
+    DYED_BLEACHED_613 = "DYED_BLEACHED_613"
+
+
+class LaceType(str, enum.Enum):
+    HD_LACE = "HD_LACE"
+    TRANSPARENT_LACE = "TRANSPARENT_LACE"
+    SWISS_LACE = "SWISS_LACE"
+    MEDIUM_BROWN = "MEDIUM_BROWN"
+    NONE = "NONE"
+
+
+class LaceSize(str, enum.Enum):
+    FOUR_BY_FOUR = "4x4"
+    FIVE_BY_FIVE = "5x5"
+    SIX_BY_SIX = "6x6"
+    THIRTEEN_BY_FOUR = "13x4"
+    THIRTEEN_BY_SIX = "13x6"
+    THREE_SIXTY = "360"
+    FULL_LACE = "FULL_LACE"
+    NONE = "NONE"
+
+
+class CapSize(str, enum.Enum):
+    SMALL = "S"
+    MEDIUM = "M"
+    LARGE = "L"
+    ADJUSTABLE = "ADJUSTABLE"
+
+
+class WeftType(str, enum.Enum):
+    DOUBLE_MACHINE = "DOUBLE_MACHINE"
+    GENIUS_WEFT = "GENIUS_WEFT"
+    HAND_TIED = "HAND_TIED"
+    PU_SEAMLESS = "PU_SEAMLESS"
 
 
 class DrawnType(str, enum.Enum):
@@ -77,6 +121,7 @@ class ReturnStatus(str, enum.Enum):
 class PaymentProviderType(str, enum.Enum):
     MPESA = "MPESA"
     BANK_TRANSFER = "BANK_TRANSFER"
+    MOBILE_MONEY = "MOBILE_MONEY"
 
 
 class PaymentStatus(str, enum.Enum):

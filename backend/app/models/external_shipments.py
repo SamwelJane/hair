@@ -25,6 +25,7 @@ class ExternalShipment(Base, UUIDPrimaryKeyMixin, CreatedAtMixin):
     __tablename__ = "external_shipments"
 
     tracking_number: Mapped[str] = mapped_column(String, unique=True, nullable=False, index=True)
+    destination_country_code: Mapped[str] = mapped_column(String(2), default="KE", nullable=False)
     customer_name: Mapped[str] = mapped_column(String, nullable=False)
     customer_phone: Mapped[str] = mapped_column(String, nullable=False)
     customer_email: Mapped[str | None] = mapped_column(String, nullable=True)

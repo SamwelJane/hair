@@ -1,0 +1,142 @@
+{
+  "assignment_title": "EcoSort Integrated Waste Management Assistant - Summative Lab",
+  "total_points": 100,
+  "sections": [
+    {
+      "id": "part_1_eda",
+      "name": "Dataset Exploration and Preparation",
+      "max_points": 20,
+      "levels": {
+        "20": {
+          "label": "Excelled",
+          "description": "Comprehensive exploratory data analysis with insightful visualizations. Advanced preprocessing techniques that address dataset-specific challenges. Strategic data splitting with justification. Detailed documentation of potential biases or limitations in the datasets."
+        },
+        "16": {
+          "label": "Met Expectations",
+          "description": "Thorough exploration of all datasets with basic visualizations. Appropriate preprocessing pipelines for images and text. Proper data splitting with standard ratios."
+        },
+        "8": {
+          "label": "Attempted",
+          "description": "Basic loading of datasets with minimal exploration. Limited or incorrect preprocessing of image and text data. Incomplete data splitting."
+        },
+        "0": {
+          "label": "No Attempt",
+          "description": "No exploration or preparation of datasets performed."
+        }
+      },
+      "code_indicators": [
+        "value_counts", "plt.show", "sns.countplot", "train_test_split", "imread", 
+        "tokenizer", "isnull", "shape", "distribution", "class", "RealWaste"
+      ]
+    },
+    {
+      "id": "part_2_cnn",
+      "name": "Waste Material Classification with CNN",
+      "max_points": 20,
+      "levels": {
+        "20": {
+          "label": "Excelled",
+          "description": "Sophisticated transfer learning approach with justification for model selection. Optimized hyperparameters with evidence of experimentation. Comprehensive evaluation including confusion matrix analysis and identification of challenging categories. Implementation of techniques to address class imbalance if present."
+        },
+        "16": {
+          "label": "Met Expectations",
+          "description": "Proper implementation of transfer learning with appropriate base model. Reasonable model architecture with regularization techniques. Standard evaluation metrics with basic error analysis."
+        },
+        "8": {
+          "label": "Attempted",
+          "description": "Basic CNN implementation with minimal preprocessing. Model architecture shows fundamental understanding but has significant deficiencies. Limited or flawed evaluation."
+        },
+        "0": {
+          "label": "No Attempt",
+          "description": "No CNN model implementation for image classification."
+        }
+      },
+      "code_indicators": [
+        "MobileNet", "EfficientNet", "ResNet", "Conv2D", "Transfer", "Dropout", 
+        "confusion_matrix", "classification_report", "accuracy", "val_loss", "imbalance"
+      ]
+    },
+    {
+      "id": "part_3_text_ml",
+      "name": "Waste Description Classification",
+      "max_points": 20,
+      "levels": {
+        "20": {
+          "label": "Excelled",
+          "description": "Advanced text preprocessing addressing data-specific challenges. Sophisticated model implementation with justification for architecture choices. Comprehensive evaluation including analysis of misclassifications and challenging text descriptions. Optimization techniques applied with evidence of experimentation."
+        },
+        "16": {
+          "label": "Met Expectations",
+          "description": "Thorough text preprocessing with appropriate tokenization and normalization. Well-implemented classification model (traditional ML or transformer-based). Standard evaluation metrics with basic error analysis."
+        },
+        "8": {
+          "label": "Attempted",
+          "description": "Basic text preprocessing with simple classification model. Limited feature engineering or embedding strategy. Minimal evaluation."
+        },
+        "0": {
+          "label": "No Attempt",
+          "description": "No text classification model implementation."
+        }
+      },
+      "code_indicators": [
+        "TfidfVectorizer", "CountVectorizer", "BERT", "DistilBERT", "NaiveBayes", 
+        "RandomForestClassifier", "LogisticRegression", "predict", "confusion_matrix", "tokeniz"
+      ]
+    },
+    {
+      "id": "part_4_rag",
+      "name": "Recycling Instruction Generation with RAG",
+      "max_points": 20,
+      "levels": {
+        "20": {
+          "label": "Excelled",
+          "description": "Sophisticated document preprocessing with advanced embedding techniques. Optimized retrieval mechanism with evidence of fine-tuning. Comprehensive evaluation of generated instructions including human-readability metrics. Implementation of techniques to ensure factual consistency with policy documents."
+        },
+        "16": {
+          "label": "Met Expectations",
+          "description": "Proper document preprocessing and indexing for retrieval. Well-implemented RAG approach with appropriate language model. Standard evaluation of generated instructions for accuracy and relevance."
+        },
+        "8": {
+          "label": "Attempted",
+          "description": "Basic retrieval mechanism and generation model with limited integration. Minimal preprocessing of policy documents. Limited evaluation of generated instructions."
+        },
+        "0": {
+          "label": "No Attempt",
+          "description": "No RAG implementation for instruction generation."
+        }
+      },
+      "code_indicators": [
+        "FAISS", "Chroma", "VectorStore", "embeddings", "RAG", "retriev", 
+        "policy", "generate", "prompt", "similarity_search", "rag_chain"
+      ]
+    },
+    {
+      "id": "part_5_integrated",
+      "name": "Integrated Waste Management Assistant",
+      "max_points": 20,
+      "levels": {
+        "20": {
+          "label": "Excelled",
+          "description": "Seamless integration with robust error handling between components. Optimized system architecture with attention to efficiency. Comprehensive testing with challenging edge cases. Implementation of user feedback mechanisms to improve system performance."
+        },
+        "16": {
+          "label": "Met Expectations",
+          "description": "Clean integration of all components into a cohesive system. Clear interfaces between components. Thorough testing with standard test cases."
+        },
+        "8": {
+          "label": "Attempted",
+          "description": "Basic integration with limited functionality. Components work separately but have interface issues. Limited testing of the integrated system."
+        },
+        "0": {
+          "label": "No Attempt",
+          "description": "No integration of individual components."
+        }
+      },
+      "code_indicators": [
+        "def assistant", "predict_image", "predict_text", "generate_instruction", 
+        "if image", "elif description", "integrated", "pipeline", "test_case"
+      ]
+    }
+  ]
+}
+
