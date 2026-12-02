@@ -4,9 +4,11 @@ import { useRouter } from "expo-router";
 import { useAddCartItem } from "../../features/cart/hooks";
 import { useProducts } from "../../features/catalog/hooks";
 import { colors } from "../../lib/theme";
+import { useLocale } from "../../lib/i18n/useLocale";
 
 export default function ShopScreen() {
   const router = useRouter();
+  const { t } = useLocale();
   const [search, setSearch] = useState("");
   const { data, isLoading } = useProducts({ q: search || undefined });
   const addItem = useAddCartItem();
@@ -15,7 +17,7 @@ export default function ShopScreen() {
     <View style={styles.container}>
       <TextInput
         style={styles.search}
-        placeholder="Search products..."
+        placeholder={t("Search products...")}
         value={search}
         onChangeText={setSearch}
       />
@@ -26,7 +28,7 @@ export default function ShopScreen() {
           data={data?.items ?? []}
           keyExtractor={(item) => item.id}
           contentContainerStyle={{ gap: 12, paddingBottom: 24 }}
-          ListEmptyComponent={<Text style={styles.muted}>No products match your search.</Text>}
+          ListEmptyComponent={<Text style={styles.muted}>{t("No products found.")}</Text>}
           renderItem={({ item }) => (
             <Pressable style={styles.card} onPress={() => router.push(`/product/${item.slug}`)}>
               {item.image_url ? (
@@ -42,7 +44,7 @@ export default function ShopScreen() {
                 )}
               </View>
               <Pressable style={styles.addButton} onPress={() => addItem.mutate({ product_id: item.id, quantity: 1 })}>
-                <Text style={styles.addButtonText}>Add</Text>
+                <Text style={styles.addButtonText}>{t("Add to cart")}</Text>
               </Pressable>
             </Pressable>
           )}

@@ -7,12 +7,16 @@ from app.models.enums import OrderStatus, PackageStatus
 from app.models.external_shipments import ExternalShipment
 from app.models.orders import Order, OrderStatusHistory
 from app.models.packages import Package
+from app.models.package_legs import PackageConsolidationLeg
+from app.models.consolidation import Consolidation
+from app.models.warehouse import Warehouse
 from app.models.tracking_events import TrackingEvent
 from app.schemas.tracking import (
     DeliveryEstimateOut,
     PublicTrackingOut,
     TrackingEventOut,
     TrackingPackageOut,
+    TrackingRouteLegOut,
 )
 from app.services.country_catalog import COUNTRY_DEFAULTS_MAP
 from app.services.shipping_estimator import get_delivery_estimate
@@ -39,6 +43,8 @@ _PACKAGE_PROGRESSION = [
     PackageStatus.CONSOLIDATED,
     PackageStatus.IN_TRANSIT,
     PackageStatus.AT_CUSTOMS_KENYA,
+    PackageStatus.AT_TRANSIT_HUB,
+    PackageStatus.AWAITING_CUSTOMS,
     PackageStatus.READY_FOR_DELIVERY,
     PackageStatus.DELIVERED,
 ]
@@ -146,10 +152,32 @@ async def track_shipment(tracking_number: str, db: AsyncSession = Depends(get_db
     if estimate is not None:
         delivery_estimate = DeliveryEstimateOut(min_days=estimate.min_days, max_days=estimate.max_days)
 
+    route_legs: list[TrackingRouteLegOut] = []
+    if packages:
+        leg_rows = (await db.execute(
+            select(PackageConsolidationLeg, Consolidation, Warehouse)
+            .join(Consolidation, Consolidation.id == PackageConsolidationLeg.consolidation_id)
+            .join(Warehouse, Warehouse.id == Consolidation.origin_warehouse_id)
+            .where(PackageConsolidationLeg.package_id.in_([p.id for p in packages]))
+            .order_by(PackageConsolidationLeg.package_id, PackageConsolidationLeg.sequence)
+        )).all()
+        package_by_id = {p.id: p for p in packages}
+        for leg, consolidation, origin in leg_rows:
+            route_legs.append(TrackingRouteLegOut(
+                package_code=package_by_id[leg.package_id].package_code,
+                sequence=leg.sequence,
+                from_country_code=origin.country.upper(),
+                to_country_code=consolidation.destination_country_code.upper(),
+                handling_mode=leg.handling_mode,
+                status=consolidation.status.value,
+            ))
+
     return PublicTrackingOut(
         tracking_number=tracking_number,
         status=_combined_status(order, list(packages)),
         packages=[TrackingPackageOut(package_code=p.package_code, status=p.status.value, qc_status=p.qc_status.value) for p in packages],
+        destination_country_code=dest_country.upper(),
+        route_legs=route_legs,
         events=event_outs,
         delivery_estimate=delivery_estimate,
     )

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useSupplierOrders, useUpdateSupplierOrderStatus } from "./hooks";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 const NEXT_STATUS: Record<string, string[]> = {
   SENT: ["ACKNOWLEDGED", "DECLINED"],
@@ -18,7 +19,7 @@ export function SupplierOrdersPage() {
   const [etaDays, setEtaDays] = useState<Record<string, string>>({});
   const [declineReasons, setDeclineReasons] = useState<Record<string, string>>({});
 
-  if (isLoading) return <div className="page">Loading...</div>;
+  if (isLoading) return <div className="page"><LocalizedText>{"Loading..."}</LocalizedText></div>;
 
   const filteredOrders =
     statusFilter === "ALL" ? (orders ?? []) : (orders ?? []).filter((o) => o.status === statusFilter);
@@ -60,7 +61,7 @@ export function SupplierOrdersPage() {
               <div className="link-row" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
                 <div>
                   <strong>{so.sub_order_number ?? so.order_number}</strong>
-                  <span className="muted" style={{ marginLeft: "0.5rem" }}>Order {so.order_number} · Buyer: {so.customer_name}</span>
+                  <span className="muted" style={{ marginLeft: "0.5rem" }}><LocalizedText>{"Order"}</LocalizedText> {so.order_number} · Buyer: {so.customer_name}</span>
                 </div>
                 <span className="badge">{so.status.replaceAll("_", " ")}</span>
               </div>

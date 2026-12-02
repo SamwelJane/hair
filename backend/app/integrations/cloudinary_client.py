@@ -14,6 +14,8 @@ settings = get_settings()
 # can never drift between the two surfaces.
 MAX_PRODUCT_IMAGES = 8
 MAX_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB
+MAX_GUIDE_VIDEO_BYTES = 100 * 1024 * 1024  # 100 MB
+MAX_GUIDE_VIDEO_SECONDS = 90
 LOCAL_UPLOADS_DIR = Path(__file__).resolve().parents[2] / "uploads"
 
 _configured = False
@@ -21,6 +23,10 @@ _configured = False
 
 class InvalidImageError(ValueError):
     """Raised when an uploaded image fails size or magic-byte validation."""
+
+
+class InvalidVideoError(ValueError):
+    """Raised when an uploaded guide video fails type, size, or duration validation."""
 
 
 def detect_image_extension(file_bytes: bytes) -> str:
@@ -70,6 +76,42 @@ def upload_image(file_bytes: bytes, folder: str = "hiar-business/products") -> t
 
     _ensure_configured()
     result = cloudinary.uploader.upload(file_bytes, folder=folder)
+    return result["secure_url"], result["public_id"]
+
+
+def upload_guide_video(
+    file_bytes: bytes,
+    *,
+    duration_seconds: int,
+    folder: str = "hiar-business/guides",
+) -> tuple[str, str]:
+    if not file_bytes or len(file_bytes) > MAX_GUIDE_VIDEO_BYTES:
+        raise InvalidVideoError("Guide videos must be between 1 byte and 100 MB.")
+    is_mp4 = len(file_bytes) > 12 and file_bytes[4:8] == b"ftyp"
+    is_webm = file_bytes.startswith(b"\x1a\x45\xdf\xa3")
+    if not (is_mp4 or is_webm):
+        raise InvalidVideoError("Upload an MP4 or WebM video.")
+    if duration_seconds < 1 or duration_seconds > MAX_GUIDE_VIDEO_SECONDS:
+        raise InvalidVideoError("Guide demonstrations must be 90 seconds or shorter.")
+
+    if not settings.cloudinary_cloud_name:
+        if settings.app_env == "production":
+            raise RuntimeError("Cloudinary is not configured (CLOUDINARY_CLOUD_NAME unset).")
+        extension = "mp4" if is_mp4 else "webm"
+        safe_folder = folder.strip("/").replace("..", "")
+        target_dir = LOCAL_UPLOADS_DIR / safe_folder
+        target_dir.mkdir(parents=True, exist_ok=True)
+        filename = f"{uuid.uuid4().hex}.{extension}"
+        (target_dir / filename).write_bytes(file_bytes)
+        public_id = f"local:{safe_folder}/{filename}"
+        return f"/uploads/{safe_folder}/{filename}", public_id
+
+    _ensure_configured()
+    result = cloudinary.uploader.upload(file_bytes, folder=folder, resource_type="video")
+    actual_duration = result.get("duration")
+    if actual_duration is not None and actual_duration > MAX_GUIDE_VIDEO_SECONDS:
+        cloudinary.uploader.destroy(result["public_id"], resource_type="video")
+        raise InvalidVideoError("Guide demonstrations must be 90 seconds or shorter.")
     return result["secure_url"], result["public_id"]
 
 

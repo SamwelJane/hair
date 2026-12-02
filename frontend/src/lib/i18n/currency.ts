@@ -217,6 +217,7 @@ export function formatLocalFromUsd(
   amountUsd: string | number,
   country: CountryFXConfig,
   overrideLocalAmount?: string | number | null,
+  locale = "en-US",
 ): string {
   const numericOverride =
     overrideLocalAmount !== null && overrideLocalAmount !== undefined ? Number(overrideLocalAmount) : NaN;
@@ -226,7 +227,7 @@ export function formatLocalFromUsd(
   if (!Number.isFinite(val)) return `${country.currency_symbol} 0`;
 
   const decimals = Math.max(0, Math.min(2, country.decimal_places ?? 0));
-  const formatted = val.toLocaleString("en-US", {
+  const formatted = val.toLocaleString(locale, {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   });

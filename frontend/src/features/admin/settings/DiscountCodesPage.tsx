@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "../../../lib/apiClient";
+import { LocalizedText } from "../../../lib/i18n/LocalizedText";
 
 export function AdminDiscountCodesPage() {
   const queryClient = useQueryClient();
@@ -39,14 +40,14 @@ export function AdminDiscountCodesPage() {
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["discount-codes"] }),
   });
 
-  if (isLoading) return <div className="page">Loading...</div>;
+  if (isLoading) return <div className="page"><LocalizedText>{"Loading..."}</LocalizedText></div>;
 
   return (
     <div className="page">
-      <h1>Discount Codes</h1>
+      <h1><LocalizedText>{"Discount Codes"}</LocalizedText></h1>
       <div className="table-scroll">
         <table className="page-table">
-          <thead><tr><th>Code</th><th>Type</th><th>Value</th><th>Used</th><th>Status</th><th /></tr></thead>
+          <thead><tr><th><LocalizedText>{"Code"}</LocalizedText></th><th><LocalizedText>{"Type"}</LocalizedText></th><th><LocalizedText>{"Value"}</LocalizedText></th><th>Used</th><th><LocalizedText>{"Status"}</LocalizedText></th><th /></tr></thead>
           <tbody>
             {codes?.map((c) => (
               <tr key={c.id}>
@@ -62,16 +63,15 @@ export function AdminDiscountCodesPage() {
 
       <h2>Create Discount Code</h2>
       <form onSubmit={(e) => { e.preventDefault(); create.mutate(); }} className="auth-form">
-        <label>Code<input required value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} /></label>
-        <label>Type
-          <select value={type} onChange={(e) => setType(e.target.value as typeof type)}>
+        <label><LocalizedText>{"Code"}</LocalizedText><input required value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} /></label>
+        <label><LocalizedText>{"Type"}</LocalizedText><select value={type} onChange={(e) => setType(e.target.value as typeof type)}>
             <option value="percent">Percent</option>
             <option value="fixed">Fixed (USD)</option>
           </select>
         </label>
-        <label>Value<input required type="number" step="0.01" value={value} onChange={(e) => setValue(e.target.value)} /></label>
+        <label><LocalizedText>{"Value"}</LocalizedText><input required type="number" step="0.01" value={value} onChange={(e) => setValue(e.target.value)} /></label>
         <label>Usage limit (optional)<input type="number" value={usageLimit} onChange={(e) => setUsageLimit(e.target.value)} /></label>
-        <button type="submit" disabled={create.isPending}>Create</button>
+        <button type="submit" disabled={create.isPending}><LocalizedText>{"Create"}</LocalizedText></button>
       </form>
     </div>
   );

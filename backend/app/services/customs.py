@@ -1,6 +1,7 @@
 import uuid
 from decimal import Decimal
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -18,6 +19,7 @@ from app.models.exceptions import OpsException
 from app.models.external_shipments import ExternalShipment
 from app.models.orders import Order
 from app.models.packages import Package
+from app.models.package_legs import PackageConsolidationLeg
 from app.services.audit import log_audit
 from app.services.country_catalog import COUNTRY_DEFAULTS_MAP
 from app.services.notifications.whatsapp import (
@@ -150,10 +152,8 @@ async def _notify_customs_cleared(db: AsyncSession, packages: list[Package]) -> 
 
 
 async def clear(db: AsyncSession, *, declaration_id: uuid.UUID, actor_user_id: uuid.UUID) -> CustomsDeclaration:
-    """Clearing closes the loop: the consolidation (if this declaration is
-    at the batch level) moves to CLOSED and every member package advances
-    to READY_FOR_DELIVERY - the last status this roadmap manages, since
-    Kenya last-mile delivery (Phase 8) is out of scope."""
+    """Advance cleared packages to delivery or onward consolidation based
+    on whether this declaration is at the parcel's final destination."""
     declaration = await db.get(CustomsDeclaration, declaration_id)
     if declaration is None:
         raise CustomsDeclarationNotFoundError(f"Customs declaration {declaration_id} not found.")
@@ -163,7 +163,31 @@ async def clear(db: AsyncSession, *, declaration_id: uuid.UUID, actor_user_id: u
     declaration.status = CustomsStatus.CLEARED
     advanced_packages: list[Package] = []
 
-    if declaration.consolidation_id is not None:
+    if declaration.package_id is not None:
+        single_package = await db.get(Package, declaration.package_id)
+        if single_package is not None:
+            final_country = "KE"
+            if single_package.order_id is not None:
+                order = await db.get(Order, single_package.order_id)
+                final_country = (order.shipping_country if order and order.shipping_country else "KE").upper()
+            elif single_package.external_shipment_id is not None:
+                shipment = await db.get(ExternalShipment, single_package.external_shipment_id)
+                final_country = (shipment.destination_country_code if shipment else "KE").upper()
+            is_final_import = declaration.country_code is None or final_country == declaration.country_code.upper()
+            single_package.status = PackageStatus.READY_FOR_DELIVERY if is_final_import else PackageStatus.READY_FOR_CONSOLIDATION
+            label = "Ready for Delivery" if is_final_import else f"Cleared for onward shipment from {declaration.country_code}"
+            await add_event(db, package_id=single_package.id, label=label, location=declaration.country_code, actor_user_id=actor_user_id)
+            advanced_packages.append(single_package)
+        if declaration.consolidation_id is not None:
+            leg_packages = (await db.execute(
+                select(Package).join(PackageConsolidationLeg, PackageConsolidationLeg.package_id == Package.id)
+                .where(PackageConsolidationLeg.consolidation_id == declaration.consolidation_id)
+            )).scalars().all()
+            if all(package.status != PackageStatus.AWAITING_CUSTOMS for package in leg_packages):
+                arrived_leg = await db.get(Consolidation, declaration.consolidation_id)
+                if arrived_leg is not None:
+                    arrived_leg.status = ConsolidationStatus.CLOSED
+    elif declaration.consolidation_id is not None:
         consolidation = await db.get(
             Consolidation, declaration.consolidation_id, options=[selectinload(Consolidation.packages)]
         )
@@ -173,12 +197,6 @@ async def clear(db: AsyncSession, *, declaration_id: uuid.UUID, actor_user_id: u
                 package.status = PackageStatus.READY_FOR_DELIVERY
                 await add_event(db, package_id=package.id, label="Ready for Delivery", actor_user_id=actor_user_id)
                 advanced_packages.append(package)
-    elif declaration.package_id is not None:
-        single_package = await db.get(Package, declaration.package_id)
-        if single_package is not None:
-            single_package.status = PackageStatus.READY_FOR_DELIVERY
-            await add_event(db, package_id=single_package.id, label="Ready for Delivery", actor_user_id=actor_user_id)
-            advanced_packages.append(single_package)
 
     await log_audit(
         db, user_id=actor_user_id, action="CUSTOMS_CLEARED", entity_type="CustomsDeclaration",
@@ -187,6 +205,8 @@ async def clear(db: AsyncSession, *, declaration_id: uuid.UUID, actor_user_id: u
     await db.commit()
     await db.refresh(declaration)
 
-    await _notify_customs_cleared(db, advanced_packages)
+    await _notify_customs_cleared(
+        db, [package for package in advanced_packages if package.status == PackageStatus.READY_FOR_DELIVERY]
+    )
 
     return declaration

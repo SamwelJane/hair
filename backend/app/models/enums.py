@@ -158,6 +158,7 @@ class DiscountType(str, enum.Enum):
 class WarehouseType(str, enum.Enum):
     VN = "VN"
     KE = "KE"
+    HUB = "HUB"
 
 
 class ExternalShipmentStatus(str, enum.Enum):
@@ -172,6 +173,8 @@ class PackageStatus(str, enum.Enum):
     CONSOLIDATED = "CONSOLIDATED"
     IN_TRANSIT = "IN_TRANSIT"
     AT_CUSTOMS_KENYA = "AT_CUSTOMS_KENYA"
+    AT_TRANSIT_HUB = "AT_TRANSIT_HUB"
+    AWAITING_CUSTOMS = "AWAITING_CUSTOMS"
     READY_FOR_DELIVERY = "READY_FOR_DELIVERY"
     DELIVERED = "DELIVERED"
     EXCEPTION = "EXCEPTION"

@@ -14,9 +14,11 @@ from app.models.customs import CustomsDeclaration
 from app.models.exceptions import OpsException
 from app.models.external_shipments import ExternalShipment
 from app.models.homepage import HomepageBanner, HomepageProductPlacement
+from app.models.guides import Guide
 from app.models.identity import Address, AuditLog, PasswordResetToken, RefreshToken, User
 from app.models.orders import Order, OrderItem, OrderStatusHistory, Return, Review
 from app.models.packages import Package
+from app.models.package_legs import PackageConsolidationLeg
 from app.models.payments import Payment, SupplierOrder
 from app.models.pricing import CountryShippingRule, DiscountCode, ExchangeRate, PricingSetting
 from app.models.promotions import SupplierPromotionRequest
@@ -41,11 +43,13 @@ __all__ = [
     "HairLength",
     "HomepageBanner",
     "HomepageProductPlacement",
+    "Guide",
     "OpsException",
     "Order",
     "OrderItem",
     "OrderStatusHistory",
     "Package",
+    "PackageConsolidationLeg",
     "PasswordResetToken",
     "Payment",
     "PricingSetting",

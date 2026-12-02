@@ -1,12 +1,13 @@
 import { useParams } from "react-router";
 import { useAdminSupplierDetail, useAdvanceSupplierOrder } from "./hooks";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 export function AdminSupplierDetailPage() {
   const { supplierId } = useParams<{ supplierId: string }>();
   const { data, isLoading } = useAdminSupplierDetail(supplierId);
   const advance = useAdvanceSupplierOrder();
 
-  if (isLoading) return <div className="page">Loading...</div>;
+  if (isLoading) return <div className="page"><LocalizedText>{"Loading..."}</LocalizedText></div>;
   if (!data) return <div className="page">Supplier not found.</div>;
 
   return (
@@ -24,7 +25,7 @@ export function AdminSupplierDetailPage() {
       <h2>Pending Orders</h2>
       <div className="table-scroll">
         <table className="page-table">
-          <thead><tr><th>Order #</th><th>Customer</th><th>Status</th><th /></tr></thead>
+          <thead><tr><th><LocalizedText>{"Order #"}</LocalizedText></th><th><LocalizedText>{"Customer"}</LocalizedText></th><th><LocalizedText>{"Status"}</LocalizedText></th><th /></tr></thead>
           <tbody>
             {data.pending_orders.map((po) => (
               <tr key={po.id}>

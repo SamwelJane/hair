@@ -6,6 +6,7 @@ import { useLocale } from "../../lib/i18n/useLocale";
 import { useAddCartItem } from "../cart/hooks";
 import { ProductCard } from "./ProductCard";
 import { useProductDetail, useProducts, useTaxonomy } from "./hooks";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 function humanize(value: string): string {
   return value.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
@@ -43,7 +44,7 @@ export function ProductDetailPage() {
     },
   });
 
-  if (isLoading) return <div className="page">Loading...</div>;
+  if (isLoading) return <div className="page"><LocalizedText>{"Loading..."}</LocalizedText></div>;
   if (isError || !product) return <div className="page">Product not found.</div>;
 
   const images = product.images ?? [];
@@ -132,7 +133,7 @@ export function ProductDetailPage() {
   return (
     <div className="page">
       <p className="breadcrumb">
-        <Link to="/">Home</Link> / <Link to="/products">Shop</Link> /{" "}
+        <Link to="/">Home</Link> / <Link to="/products"><LocalizedText>{"Shop"}</LocalizedText></Link> /{" "}
         <Link to={`/products?category=${product.category.slug}`}>{product.category.name}</Link> / {product.name}
       </p>
 
@@ -352,7 +353,7 @@ export function ProductDetailPage() {
 
           <div className="link-row" style={{ marginTop: "0.75rem" }}>
             <label>
-              Quantity {moq > 1 ? `(min ${moq})` : ""}
+              <LocalizedText>{"Quantity"}</LocalizedText> {moq > 1 ? `(min ${moq})` : ""}
               <input
                 type="number"
                 min={moq}
@@ -454,7 +455,7 @@ export function ProductDetailPage() {
           </dl>
 
           <h2>Customer Reviews</h2>
-          {reviews.length === 0 && <p>No reviews yet.</p>}
+          {reviews.length === 0 && <p><LocalizedText>{"No reviews yet."}</LocalizedText></p>}
           <ul className="review-list">
             {reviews.map((r) => (
               <li key={r.id}>

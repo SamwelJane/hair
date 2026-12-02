@@ -6,6 +6,7 @@ import {
   useUpdateBanner,
   useUploadBannerImage,
 } from "./hooks";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 const EMPTY_FORM = { headline: "", subheadline: "", cta_label: "", cta_url: "", sort_order: 0, is_active: true };
 
@@ -45,24 +46,23 @@ export function AdminHomepageBannersPage() {
     setForm(EMPTY_FORM);
   }
 
-  if (isLoading) return <div className="page">Loading...</div>;
+  if (isLoading) return <div className="page"><LocalizedText>{"Loading..."}</LocalizedText></div>;
 
   return (
     <div className="page">
-      <h1>Homepage Banners</h1>
-      <p className="muted">Hero carousel slides shown at the top of the storefront landing page.</p>
+      <h1><LocalizedText>{"Homepage Banners"}</LocalizedText></h1>
+      <p className="muted"><LocalizedText>{"Hero carousel slides shown at the top of the storefront landing page."}</LocalizedText></p>
 
       <ul className="order-item-list">
         {banners?.map((banner) => (
           <li key={banner.id}>
             <span>
               {banner.image_url ? <img src={banner.image_url} alt="" style={{ width: 60, height: 40, objectFit: "cover", marginRight: "0.75rem", verticalAlign: "middle" }} /> : null}
-              {banner.headline} {!banner.is_active && <span className="badge">Inactive</span>}
+              {banner.headline} {!banner.is_active && <span className="badge"><LocalizedText>{"Inactive"}</LocalizedText></span>}
             </span>
             <span className="link-row">
               <label className="link-button" style={{ cursor: "pointer" }}>
-                Upload image
-                <input
+                <LocalizedText>{"Upload image"}</LocalizedText><input
                   type="file"
                   accept="image/*"
                   style={{ display: "none" }}
@@ -72,8 +72,8 @@ export function AdminHomepageBannersPage() {
                   }}
                 />
               </label>
-              <button type="button" onClick={() => startEdit(banner)}>Edit</button>
-              <button type="button" className="danger" onClick={() => void deleteBanner.mutateAsync(banner.id)}>Delete</button>
+              <button type="button" onClick={() => startEdit(banner)}><LocalizedText>{"Edit"}</LocalizedText></button>
+              <button type="button" className="danger" onClick={() => void deleteBanner.mutateAsync(banner.id)}><LocalizedText>{"Delete"}</LocalizedText></button>
             </span>
           </li>
         ))}
@@ -81,23 +81,21 @@ export function AdminHomepageBannersPage() {
 
       <h2>{editingId ? "Edit Banner" : "New Banner"}</h2>
       <form onSubmit={editingId ? handleUpdate : handleCreate} className="checkout-form">
-        <label>Headline<input required value={form.headline} onChange={(e) => setForm({ ...form, headline: e.target.value })} /></label>
-        <label>Subheadline<input value={form.subheadline} onChange={(e) => setForm({ ...form, subheadline: e.target.value })} /></label>
-        <label>CTA label<input value={form.cta_label} onChange={(e) => setForm({ ...form, cta_label: e.target.value })} /></label>
-        <label>CTA link (e.g. /products)<input value={form.cta_url} onChange={(e) => setForm({ ...form, cta_url: e.target.value })} /></label>
-        <label>Sort order<input type="number" value={form.sort_order} onChange={(e) => setForm({ ...form, sort_order: Number(e.target.value) })} /></label>
+        <label><LocalizedText>{"Headline"}</LocalizedText><input required value={form.headline} onChange={(e) => setForm({ ...form, headline: e.target.value })} /></label>
+        <label><LocalizedText>{"Subheadline"}</LocalizedText><input value={form.subheadline} onChange={(e) => setForm({ ...form, subheadline: e.target.value })} /></label>
+        <label><LocalizedText>{"CTA label"}</LocalizedText><input value={form.cta_label} onChange={(e) => setForm({ ...form, cta_label: e.target.value })} /></label>
+        <label><LocalizedText>{"CTA link (e.g. /products)"}</LocalizedText><input value={form.cta_url} onChange={(e) => setForm({ ...form, cta_url: e.target.value })} /></label>
+        <label><LocalizedText>{"Sort order"}</LocalizedText><input type="number" value={form.sort_order} onChange={(e) => setForm({ ...form, sort_order: Number(e.target.value) })} /></label>
         <label className="checkbox-label">
           <input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} />
-          Active
-        </label>
+          <LocalizedText>{"Active"}</LocalizedText></label>
         <div className="link-row">
           <button type="submit" disabled={createBanner.isPending || updateBanner.isPending}>
             {editingId ? "Save Changes" : "Create Banner"}
           </button>
           {editingId && (
             <button type="button" className="danger" onClick={() => { setEditingId(null); setForm(EMPTY_FORM); }}>
-              Cancel
-            </button>
+              <LocalizedText>{"Cancel"}</LocalizedText></button>
           )}
         </div>
       </form>

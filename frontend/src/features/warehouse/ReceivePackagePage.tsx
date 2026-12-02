@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { getErrorDetail, useReceivePackage } from "./hooks";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 /**
  * Receive Package — warehouse staff scan / enter a package on arrival.
@@ -38,7 +39,7 @@ export function ReceivePackagePage() {
 
   return (
     <div className="page">
-      <h1>Receive Package</h1>
+      <h1><LocalizedText>{"Receive Package"}</LocalizedText></h1>
 
       <form
         className="receive-form card"
@@ -71,8 +72,7 @@ export function ReceivePackagePage() {
 
         {/* Weight — grams input with live kg display */}
         <label className="form-label">
-          Weight
-          <div className="weight-input-group">
+          <LocalizedText>{"Weight"}</LocalizedText><div className="weight-input-group">
             <input
               type="number"
               min={1}
@@ -132,7 +132,7 @@ export function ReceivePackagePage() {
       {receive.isSuccess && receive.data && (
         <div className="callout callout--success" style={{ marginTop: "1rem" }}>
           <p>
-            Received <strong>{receive.data.package_code}</strong> — tracking{" "}
+            <LocalizedText>{"Received"}</LocalizedText> <strong>{receive.data.package_code}</strong> — tracking{" "}
             <strong>{receive.data.tracking_number}</strong>
           </p>
           {receive.data.weight_kg && (

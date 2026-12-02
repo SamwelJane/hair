@@ -2,8 +2,10 @@ import { Link, useLocalSearchParams } from "expo-router";
 import { ScrollView, StyleSheet, Text } from "react-native";
 import { useOrder } from "../../features/orders/hooks";
 import { colors } from "../../lib/theme";
+import { useLocale } from "../../lib/i18n/useLocale";
 
 export default function CheckoutConfirmationScreen() {
+  const { t, statusLabel } = useLocale();
   const { orderNumber, guestAccessToken, paymentInstructions } = useLocalSearchParams<{
     orderNumber: string;
     guestAccessToken?: string;
@@ -14,22 +16,22 @@ export default function CheckoutConfirmationScreen() {
 
   return (
     <ScrollView style={styles.container}>
-      <Text style={styles.title}>Thank you for your order!</Text>
-      <Text>Order number: <Text style={{ fontWeight: "700" }}>{orderNumber}</Text></Text>
+      <Text style={styles.title}>{t("Thank you for your order!")}</Text>
+      <Text>{t("Order number")}: <Text style={{ fontWeight: "700" }}>{orderNumber}</Text></Text>
 
       {typeof instructions.message === "string" && <Text style={styles.callout}>{instructions.message}</Text>}
       {typeof instructions.error === "string" && <Text style={[styles.callout, styles.error]}>{instructions.error}</Text>}
       {instructions.bankDetails != null && (
         <Text style={styles.callout}>
-          Bank transfer details:{"\n"}{JSON.stringify(instructions.bankDetails, null, 2)}{"\n\n"}Amount: {String(instructions.amountKes)} KES
+          {t("Bank transfer details")}:{"\n"}{JSON.stringify(instructions.bankDetails, null, 2)}{"\n\n"}{t("Amount")}: {String(instructions.amountKes)} KES
         </Text>
       )}
 
       {order && (
-        <Text style={styles.callout}>Status: {order.status} · Total: ${order.total_amount_usd}</Text>
+        <Text style={styles.callout}>{t("Status")}: {statusLabel(order.status)} · {t("Total")}: ${order.total_amount_usd}</Text>
       )}
 
-      <Link href="/" style={styles.link}>Continue shopping</Link>
+      <Link href="/" style={styles.link}>{t("Continue Shopping")}</Link>
     </ScrollView>
   );
 }

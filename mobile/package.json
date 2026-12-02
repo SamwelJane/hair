@@ -4,6 +4,7 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@hiar-business/api-client": "file:../packages/api-client",
+    "@hiar-business/i18n": "file:../packages/i18n",
     "@tanstack/react-query": "^5.102.8",
     "expo": "~57.0.22",
     "expo-constants": "~57.0.18",

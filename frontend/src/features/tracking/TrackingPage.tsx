@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router";
 import { CountryFlagSvg } from "../../components/CountryFlagSvg";
 import { apiClient } from "../../lib/apiClient";
 import { useLocale } from "../../lib/i18n/useLocale";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 function resolveStageIndex(status: string): number {
   switch (status) {
@@ -36,7 +37,7 @@ function resolveStageIndex(status: string): number {
 export function TrackingPage() {
   const { trackingNumber } = useParams<{ trackingNumber: string }>();
   const navigate = useNavigate();
-  const { dict, countries, activeCountry, fmt } = useLocale();
+  const { dict, countries, activeCountry, fmt, statusLabel, formatDateTime } = useLocale();
   const [searchCode, setSearchCode] = useState(trackingNumber ?? "");
 
   const prefixMatch = trackingNumber?.match(/^VN([A-Z]{2})-/i);
@@ -96,7 +97,7 @@ export function TrackingPage() {
         </div>
       )}
 
-      {trackingNumber && isLoading && <p>Loading shipment status...</p>}
+      {trackingNumber && isLoading && <p><LocalizedText>{"Loading shipment status..."}</LocalizedText></p>}
       {trackingNumber && isError && (
         <p className="error">We couldn&apos;t find a shipment with tracking number <strong>{trackingNumber}</strong>.</p>
       )}
@@ -109,12 +110,12 @@ export function TrackingPage() {
                 <h2 style={{ margin: 0 }}>{tracking.tracking_number}</h2>
                 {tracking.delivery_estimate && (
                   <p className="muted" style={{ margin: "0.25rem 0 0" }}>
-                    Estimated total transit: {tracking.delivery_estimate.min_days}–{tracking.delivery_estimate.max_days} days from dispatch
-                  </p>
+                    Estimated total transit: {tracking.delivery_estimate.min_days}–{tracking.delivery_estimate.max_days} <LocalizedText>{"days from dispatch"}</LocalizedText></p>
                 )}
               </div>
-              <span className="badge">{tracking.status.replaceAll("_", " ")}</span>
+              <span className="badge">{statusLabel(tracking.status)}</span>
             </div>
+            <p className="muted" style={{ marginBottom: 0 }}>Final destination: <strong>{countries.find((c) => c.country_code === tracking.destination_country_code)?.country_name ?? tracking.destination_country_code}</strong></p>
 
             {tracking.status === "CANCELLED" || tracking.status === "EXCEPTION" ? (
               <p className="error" style={{ marginTop: "0.75rem" }}>
@@ -123,7 +124,7 @@ export function TrackingPage() {
                   : `An operational review is underway on this parcel. Our ${trackingCountry.country_name} support team will update you shortly.`}
               </p>
             ) : (
-              <div className="stepper" aria-label="Shipment progress">
+              tracking.route_legs.length === 0 ? <div className="stepper" aria-label="Shipment progress">
                 {stages.map((stage, idx) => {
                   const isDone = idx < currentStage || tracking.status === "DELIVERED";
                   const isActive = idx === currentStage && tracking.status !== "DELIVERED";
@@ -136,9 +137,32 @@ export function TrackingPage() {
                     </div>
                   );
                 })}
-              </div>
+              </div> : null
             )}
           </div>
+
+          {tracking.route_legs.length > 0 && (
+            <section style={{ marginTop: "1.25rem" }}>
+              <h2>Shipment route</h2>
+              {tracking.packages.map((pkg) => {
+                const legs = tracking.route_legs.filter((leg) => leg.package_code === pkg.package_code);
+                if (!legs.length) return null;
+                return (
+                  <div className="callout" key={pkg.package_code} style={{ marginBottom: "0.75rem" }}>
+                    <strong>{pkg.package_code}</strong>
+                    <ol className="milestone-list">
+                      {legs.map((leg) => (
+                        <li key={`${leg.package_code}-${leg.sequence}`}>
+                          <p className="milestone-label">Leg {leg.sequence}: {leg.from_country_code} → {leg.to_country_code}</p>
+                          <p className="muted">{statusLabel(leg.status)} · {statusLabel(leg.handling_mode)}</p>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                );
+              })}
+            </section>
+          )}
 
           {tracking.packages.length > 0 && (
             <section style={{ marginTop: "1.25rem" }}>
@@ -147,7 +171,7 @@ export function TrackingPage() {
                 {tracking.packages.map((p) => (
                   <li key={p.package_code}>
                     <span>{p.package_code}</span>
-                    <span className="badge">{p.status.replaceAll("_", " ")}</span>
+                    <span className="badge">{statusLabel(p.status)}</span>
                   </li>
                 ))}
               </ul>
@@ -155,13 +179,13 @@ export function TrackingPage() {
           )}
 
           <section style={{ marginTop: "1.25rem" }}>
-            <h2>Timeline</h2>
+            <h2><LocalizedText>{"Timeline"}</LocalizedText></h2>
             <ol className="milestone-list">
               {tracking.events.map((e) => (
                 <li key={e.id}>
                   <p className="milestone-label">{e.label}</p>
                   <p className="muted">
-                    {new Date(e.occurred_at).toLocaleString()} {e.location ? `· ${e.location}` : ""}
+                    {formatDateTime(e.occurred_at)} {e.location ? `· ${e.location}` : ""}
                   </p>
                 </li>
               ))}

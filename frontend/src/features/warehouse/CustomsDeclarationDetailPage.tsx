@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useParams } from "react-router";
 import { getErrorDetail, useClearCustoms, useCustomsDeclaration, useDeclareCustoms, useRaiseCustomsQuery } from "./hooks";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 export function CustomsDeclarationDetailPage() {
   const { declarationId } = useParams<{ declarationId: string }>();
@@ -15,7 +16,7 @@ export function CustomsDeclarationDetailPage() {
   const [vat, setVat] = useState("");
   const [queryNote, setQueryNote] = useState("");
 
-  if (isLoading) return <div className="page">Loading...</div>;
+  if (isLoading) return <div className="page"><LocalizedText>{"Loading..."}</LocalizedText></div>;
   if (!declaration) return <div className="page">Customs declaration not found.</div>;
 
   return (
@@ -28,7 +29,7 @@ export function CustomsDeclarationDetailPage() {
           HS {declaration.hs_code} · Declared ${declaration.declared_value_usd} · Duty ${declaration.duty_usd} · VAT ${declaration.vat_usd}
         </p>
       )}
-      {declaration.notes && <p className="muted">Notes: {declaration.notes}</p>}
+      {declaration.notes && <p className="muted"><LocalizedText>{"Notes:"}</LocalizedText> {declaration.notes}</p>}
 
       {declaration.status === "PREPARING" && (
         <>
@@ -52,7 +53,7 @@ export function CustomsDeclarationDetailPage() {
 
       {declaration.status === "DECLARED" && (
         <>
-          <h2>Actions</h2>
+          <h2><LocalizedText>{"Actions"}</LocalizedText></h2>
           <form
             className="link-row"
             onSubmit={(e) => { e.preventDefault(); raiseQuery.mutate(queryNote, { onSuccess: () => setQueryNote("") }); }}

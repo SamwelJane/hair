@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { useAuth, AuthRequestError } from "../../lib/auth/useAuth";
 import { useMergeGuestCartOnLogin } from "../cart/hooks";
 import { getGuestCartToken } from "../../lib/cart/guestCartToken";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 export function RegisterPage() {
   const { register } = useAuth();
@@ -31,15 +32,15 @@ export function RegisterPage() {
 
   return (
     <div className="page narrow">
-      <h1>Create an account</h1>
+      <h1><LocalizedText>{"Create an account"}</LocalizedText></h1>
       <form onSubmit={handleSubmit} className="auth-form">
-        <label>Name<input required value={name} onChange={(e) => setName(e.target.value)} /></label>
-        <label>Email<input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-        <label>Password<input required type="password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+        <label><LocalizedText>{"Name"}</LocalizedText><input required value={name} onChange={(e) => setName(e.target.value)} /></label>
+        <label><LocalizedText>{"Email"}</LocalizedText><input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+        <label><LocalizedText>{"Password"}</LocalizedText><input required type="password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} /></label>
         {error && <p className="error">{error}</p>}
         <button type="submit" disabled={submitting}>{submitting ? "Creating account..." : "Create account"}</button>
       </form>
-      <p>Already have an account? <Link to="/login">Log in</Link></p>
+      <p><LocalizedText>{"Already have an account?"}</LocalizedText> <Link to="/login"><LocalizedText>{"Log in"}</LocalizedText></Link></p>
     </div>
   );
 }

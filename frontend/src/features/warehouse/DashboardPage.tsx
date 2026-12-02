@@ -1,10 +1,11 @@
 import { Link } from "react-router";
 import { useWarehouseDashboard } from "./hooks";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 export function WarehouseDashboardPage() {
   const { data: kpis, isLoading } = useWarehouseDashboard();
 
-  if (isLoading) return <div className="page">Loading...</div>;
+  if (isLoading) return <div className="page"><LocalizedText>{"Loading..."}</LocalizedText></div>;
 
   return (
     <div className="page">

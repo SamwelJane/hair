@@ -1,10 +1,11 @@
 import { Link } from "react-router";
 import { useSupplierProducts } from "./hooks";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 export function SupplierProductsPage() {
   const { data: products, isLoading } = useSupplierProducts();
 
-  if (isLoading) return <div className="page">Loading...</div>;
+  if (isLoading) return <div className="page"><LocalizedText>{"Loading..."}</LocalizedText></div>;
 
   return (
     <div className="page">
@@ -16,13 +17,13 @@ export function SupplierProductsPage() {
         <table className="page-table">
           <thead>
             <tr>
-              <th>Name</th>
-              <th>Type</th>
+              <th><LocalizedText>{"Name"}</LocalizedText></th>
+              <th><LocalizedText>{"Type"}</LocalizedText></th>
               <th>Fulfillment</th>
               <th>MOQ</th>
-              <th>Variants</th>
+              <th><LocalizedText>{"Variants"}</LocalizedText></th>
               <th>Price (USD)</th>
-              <th>Status</th>
+              <th><LocalizedText>{"Status"}</LocalizedText></th>
               <th />
             </tr>
           </thead>
@@ -36,7 +37,7 @@ export function SupplierProductsPage() {
                 <td>{p.variants?.length ?? 0}</td>
                 <td>${p.base_price_usd}</td>
                 <td><span className="badge">{p.status}</span></td>
-                <td><Link to={`/supplier/products/${p.id}`}>Edit</Link></td>
+                <td><Link to={`/supplier/products/${p.id}`}><LocalizedText>{"Edit"}</LocalizedText></Link></td>
               </tr>
             ))}
           </tbody>

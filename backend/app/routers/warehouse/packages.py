@@ -11,6 +11,7 @@ from app.models.external_shipments import ExternalShipment
 from app.models.identity import User
 from app.models.orders import Order
 from app.models.packages import Package
+from app.models.consolidation import Consolidation
 from app.schemas.warehouse import (
     PackageDeliverRequest,
     PackageLabelOut,
@@ -106,6 +107,9 @@ async def list_packages(
             Package.order_id.in_(select(Order.id).where(Order.shipping_country == rep_country)),
             Package.external_shipment_id.in_(
                 select(ExternalShipment.id).where(ExternalShipment.destination_country_code == rep_country)
+            ),
+            Package.consolidation_id.in_(
+                select(Consolidation.id).where(Consolidation.destination_country_code == rep_country)
             ),
         )
         stmt = stmt.where(country_filter)

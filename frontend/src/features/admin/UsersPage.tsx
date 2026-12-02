@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useLocale } from "../../lib/i18n/useLocale";
 import { useAdminUsers, useCreateUser, useToggleUserActive } from "./hooks";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 type CreateRole = "ADMIN" | "STAFF" | "SUPPLIER" | "CUSTOMER" | "WAREHOUSE" | "KENYA_OPS" | "COUNTRY_REP";
 
@@ -36,14 +37,14 @@ export function AdminUsersPage() {
     }
   }
 
-  if (isLoading) return <div className="page">Loading...</div>;
+  if (isLoading) return <div className="page"><LocalizedText>{"Loading..."}</LocalizedText></div>;
 
   return (
     <div className="page">
-      <h1>Users</h1>
+      <h1><LocalizedText>{"Users"}</LocalizedText></h1>
       <div className="table-scroll">
         <table className="page-table">
-          <thead><tr><th>Email</th><th>Name</th><th>Role</th><th>Country / Lang</th><th>Status</th><th /></tr></thead>
+          <thead><tr><th><LocalizedText>{"Email"}</LocalizedText></th><th><LocalizedText>{"Name"}</LocalizedText></th><th><LocalizedText>{"Role"}</LocalizedText></th><th>Country / Lang</th><th><LocalizedText>{"Status"}</LocalizedText></th><th /></tr></thead>
           <tbody>
             {users?.map((u) => (
               <tr key={u.id}>
@@ -57,16 +58,15 @@ export function AdminUsersPage() {
         </table>
       </div>
 
-      <h2>Create User</h2>
+      <h2><LocalizedText>{"Create User"}</LocalizedText></h2>
       <form onSubmit={handleCreate} className="auth-form">
-        <label>Email<input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-        <label>Name<input required value={name} onChange={(e) => setName(e.target.value)} /></label>
-        <label>Role
-          <select value={role} onChange={(e) => setRole(e.target.value as CreateRole)}>
+        <label><LocalizedText>{"Email"}</LocalizedText><input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+        <label><LocalizedText>{"Name"}</LocalizedText><input required value={name} onChange={(e) => setName(e.target.value)} /></label>
+        <label><LocalizedText>{"Role"}</LocalizedText><select value={role} onChange={(e) => setRole(e.target.value as CreateRole)}>
             <option value="STAFF">Staff</option>
             <option value="ADMIN">Admin</option>
-            <option value="SUPPLIER">Supplier</option>
-            <option value="CUSTOMER">Customer</option>
+            <option value="SUPPLIER"><LocalizedText>{"Supplier"}</LocalizedText></option>
+            <option value="CUSTOMER"><LocalizedText>{"Customer"}</LocalizedText></option>
             <option value="WAREHOUSE">Vietnam Warehouse</option>
             <option value="KENYA_OPS">Kenya Ops</option>
             <option value="COUNTRY_REP">Country Rep</option>
@@ -83,14 +83,14 @@ export function AdminUsersPage() {
         )}
         <label>Preferred Language
           <select value={preferredLocale} onChange={(e) => setPreferredLocale(e.target.value as "en" | "fr" | "vi")}>
-            <option value="en">English</option>
+            <option value="en"><LocalizedText>{"English"}</LocalizedText></option>
             <option value="fr">Français</option>
             <option value="vi">Tiếng Việt</option>
           </select>
         </label>
-        <label>Password<input required type="password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+        <label><LocalizedText>{"Password"}</LocalizedText><input required type="password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} /></label>
         {error && <p className="error">{error}</p>}
-        <button type="submit" disabled={createUser.isPending}>Create User</button>
+        <button type="submit" disabled={createUser.isPending}><LocalizedText>{"Create User"}</LocalizedText></button>
       </form>
     </div>
   );

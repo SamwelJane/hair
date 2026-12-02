@@ -12,6 +12,7 @@ import {
   useReprintLabel,
   useWeighPackage,
 } from "./hooks";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 export function PackageDetailPage() {
   const { packageId } = useParams<{ packageId: string }>();
@@ -41,7 +42,7 @@ export function PackageDetailPage() {
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
-  if (isLoading) return <div className="page">Loading...</div>;
+  if (isLoading) return <div className="page"><LocalizedText>{"Loading..."}</LocalizedText></div>;
   if (!pkg) return <div className="page">Package not found.</div>;
 
   async function uploadPhoto(e: React.FormEvent) {
@@ -75,9 +76,9 @@ export function PackageDetailPage() {
 
   return (
     <div className="page">
-      <h1>Package {pkg.package_code}</h1>
+      <h1><LocalizedText>{"Package"}</LocalizedText> {pkg.package_code}</h1>
       <p className="badge">{pkg.status.replaceAll("_", " ")}</p>
-      <p>Tracking number: <strong>{pkg.tracking_number}</strong></p>
+      <p><LocalizedText>{"Tracking number:"}</LocalizedText> <strong>{pkg.tracking_number}</strong></p>
       <p className="muted">
         QC: {pkg.qc_status}
         {pkg.condition ? ` · Condition: ${pkg.condition}` : ""}
@@ -85,7 +86,7 @@ export function PackageDetailPage() {
         {pkg.weight_kg != null ? ` (${pkg.weight_kg} kg)` : ""}
         {pkg.volume_cbm != null ? ` · Volume: ${pkg.volume_cbm} m³` : ""}
       </p>
-      {pkg.notes && <p className="muted">Notes: {pkg.notes}</p>}
+      {pkg.notes && <p className="muted"><LocalizedText>{"Notes:"}</LocalizedText> {pkg.notes}</p>}
 
       <h2>Quality Control</h2>
       <form
@@ -98,7 +99,7 @@ export function PackageDetailPage() {
         <select value={qcStatus} onChange={(e) => setQcStatus(e.target.value as "PENDING" | "PASSED" | "FAILED")}>
           <option value="PASSED">Passed</option>
           <option value="FAILED">Failed</option>
-          <option value="PENDING">Pending</option>
+          <option value="PENDING"><LocalizedText>{"Pending"}</LocalizedText></option>
         </select>
         <select value={qcCondition} onChange={(e) => setQcCondition(e.target.value as "" | "GOOD" | "DAMAGED")}>
           <option value="">Condition unchanged</option>
@@ -165,9 +166,9 @@ export function PackageDetailPage() {
       {reprintLabel.isError && <p className="error">{getErrorDetail(reprintLabel.error) ?? "Could not reprint label."}</p>}
       {labelData && <LabelPreview label={labelData} />}
 
-      {(pkg.status === "READY_FOR_DELIVERY" || pkg.status === "AT_CUSTOMS_KENYA" || pkg.status === "DELIVERED") && (
+      {(pkg.status === "READY_FOR_DELIVERY" || pkg.status === "DELIVERED") && (
         <section className="callout no-print" style={{ marginTop: "1.5rem" }}>
-          <h2 style={{ marginTop: 0 }}>Kenya Final Delivery / Collection Handoff</h2>
+          <h2 style={{ marginTop: 0 }}>Final Delivery / Collection Handoff</h2>
           {pkg.status === "DELIVERED" ? (
             <p className="success">Package marked Delivered to customer.</p>
           ) : (

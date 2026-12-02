@@ -9,6 +9,8 @@ from app.core.permissions import effective_rep_country, require_permission
 from app.models.consolidation import Consolidation
 from app.models.identity import User
 from app.models.packages import Package
+from app.models.package_legs import PackageConsolidationLeg
+from app.models.warehouse import Warehouse
 from app.schemas.consolidation import (
     AddPackageToConsolidationRequest,
     ConsolidationCreateRequest,
@@ -31,13 +33,17 @@ PAGE_SIZE = 20
 
 async def _package_count(db: AsyncSession, consolidation_id: uuid.UUID) -> int:
     return (
-        await db.execute(select(func.count()).select_from(Package).where(Package.consolidation_id == consolidation_id))
+        await db.execute(select(func.count()).select_from(PackageConsolidationLeg).where(PackageConsolidationLeg.consolidation_id == consolidation_id))
     ).scalar_one()
 
 
 async def _consolidation_to_out(db: AsyncSession, consolidation: Consolidation) -> ConsolidationOut:
+    origin = await db.get(Warehouse, consolidation.origin_warehouse_id)
     packages = list(
-        (await db.execute(select(Package).where(Package.consolidation_id == consolidation.id))).scalars().all()
+        (await db.execute(
+            select(Package).join(PackageConsolidationLeg, PackageConsolidationLeg.package_id == Package.id)
+            .where(PackageConsolidationLeg.consolidation_id == consolidation.id)
+        )).scalars().all()
     )
     tracking_numbers = await resolve_tracking_numbers_batch(db, packages)
     package_outs = [
@@ -56,6 +62,7 @@ async def _consolidation_to_out(db: AsyncSession, consolidation: Consolidation) 
         consolidation_code=consolidation.consolidation_code,
         shipment_code=consolidation.shipment_code,
         origin_warehouse_id=consolidation.origin_warehouse_id,
+        origin_country_code=origin.country.upper() if origin else "VN",
         destination_warehouse_id=consolidation.destination_warehouse_id,
         destination_country_code=consolidation.destination_country_code,
         freight_method=consolidation.freight_method,
@@ -94,6 +101,8 @@ async def create_consolidation(
         )
     except consolidation_service.WarehouseNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except consolidation_service.PackageNotEligibleError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     return await _consolidation_to_out(db, consolidation)
 
 
@@ -108,8 +117,11 @@ async def list_consolidations(
     count_stmt = select(func.count()).select_from(Consolidation)
     rep_country = effective_rep_country(user)
     if rep_country:
-        stmt = stmt.where(Consolidation.destination_country_code == rep_country)
-        count_stmt = count_stmt.where(Consolidation.destination_country_code == rep_country)
+        country_scope = (Consolidation.destination_country_code == rep_country) | Consolidation.origin_warehouse_id.in_(
+            select(Warehouse.id).where(Warehouse.country == rep_country)
+        )
+        stmt = stmt.where(country_scope)
+        count_stmt = count_stmt.where(country_scope)
     if status:
         stmt = stmt.where(Consolidation.status == status)
         count_stmt = count_stmt.where(Consolidation.status == status)
@@ -122,6 +134,7 @@ async def list_consolidations(
         ConsolidationListItemOut(
             id=c.id,
             consolidation_code=c.consolidation_code,
+            origin_country_code=(await db.get(Warehouse, c.origin_warehouse_id)).country.upper(),
             destination_country_code=c.destination_country_code,
             status=c.status,
             total_weight_grams=c.total_weight_grams,
@@ -144,7 +157,8 @@ async def get_consolidation(
     if consolidation is None:
         raise HTTPException(status_code=404, detail="Consolidation not found")
     rep_country = effective_rep_country(user)
-    if rep_country and consolidation.destination_country_code != rep_country:
+    origin = await db.get(Warehouse, consolidation.origin_warehouse_id)
+    if rep_country and consolidation.destination_country_code != rep_country and (origin is None or origin.country.upper() != rep_country):
         raise HTTPException(status_code=403, detail="Access denied for this country corridor")
     return await _consolidation_to_out(db, consolidation)
 
@@ -158,7 +172,8 @@ async def add_package(
 ) -> ConsolidationOut:
     try:
         consolidation = await consolidation_service.add_package(
-            db, consolidation_id=consolidation_id, package_id=payload.package_id, actor_user_id=user.id
+            db, consolidation_id=consolidation_id, package_id=payload.package_id,
+            actor_user_id=user.id, handling_mode=payload.handling_mode,
         )
     except (consolidation_service.ConsolidationNotFoundError, consolidation_service.PackageNotFoundError) as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -166,7 +181,6 @@ async def add_package(
         consolidation_service.ConsolidationNotOpenError,
         consolidation_service.PackageAlreadyAssignedError,
         consolidation_service.PackageNotEligibleError,
-        consolidation_service.CrossCountryConsolidationError,
     ) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return await _consolidation_to_out(db, consolidation)
@@ -267,8 +281,8 @@ async def transit_update(
     return await _consolidation_to_out(db, consolidation)
 
 
-@router.post("/{consolidation_id}/arrive-kenya", response_model=ConsolidationOut)
-async def arrive_kenya(
+@router.post("/{consolidation_id}/arrive-destination", response_model=ConsolidationOut)
+async def arrive_destination(
     consolidation_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
     user: User = Depends(require_permission("consolidation.receive")),
@@ -280,7 +294,7 @@ async def arrive_kenya(
     if rep_country and existing.destination_country_code != rep_country:
         raise HTTPException(status_code=403, detail="Access denied for this country corridor")
     try:
-        consolidation = await consolidation_service.mark_arrived_kenya(
+        consolidation = await consolidation_service.mark_arrived_destination(
             db, consolidation_id=consolidation_id, actor_user_id=user.id
         )
     except consolidation_service.ConsolidationNotFoundError as exc:
@@ -290,13 +304,13 @@ async def arrive_kenya(
     return await _consolidation_to_out(db, consolidation)
 
 
-@router.post("/{consolidation_id}/arrive-destination", response_model=ConsolidationOut)
-async def arrive_destination(
+@router.post("/{consolidation_id}/arrive-kenya", response_model=ConsolidationOut, include_in_schema=False)
+async def arrive_kenya_compat(
     consolidation_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
     user: User = Depends(require_permission("consolidation.receive")),
 ) -> ConsolidationOut:
-    return await arrive_kenya(consolidation_id=consolidation_id, db=db, user=user)
+    return await arrive_destination(consolidation_id=consolidation_id, db=db, user=user)
 
 
 @router.post("/{consolidation_id}/exceptions", response_model=OpsExceptionOut, status_code=201)

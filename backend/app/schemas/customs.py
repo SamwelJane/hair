@@ -22,6 +22,8 @@ class CustomsDeclarationOut(BaseModel):
     id: uuid.UUID
     consolidation_id: uuid.UUID | None
     package_id: uuid.UUID | None
+    country_code: str | None = None
+    handling_mode: str | None = None
     consolidation_code: str | None
     hs_code: str | None
     declared_value_usd: Decimal | None

@@ -34,8 +34,8 @@ _READ_PERMISSIONS = frozenset({"packages.read", "external_shipments.read"})
 _COUNTRY_OPS_WRITE_PERMISSIONS = frozenset({"customs.update", "consolidation.receive", "delivery.complete", "payments.country_verify"})
 
 ROLE_PERMISSIONS: dict[UserRole, frozenset[str]] = {
-    UserRole.ADMIN: _VN_WAREHOUSE_WRITE_PERMISSIONS | _READ_PERMISSIONS | _COUNTRY_OPS_WRITE_PERMISSIONS,
-    UserRole.STAFF: _VN_WAREHOUSE_WRITE_PERMISSIONS | _READ_PERMISSIONS | _COUNTRY_OPS_WRITE_PERMISSIONS,
+    UserRole.ADMIN: _VN_WAREHOUSE_WRITE_PERMISSIONS | _READ_PERMISSIONS | _COUNTRY_OPS_WRITE_PERMISSIONS | frozenset({"warehouse.manage"}),
+    UserRole.STAFF: _VN_WAREHOUSE_WRITE_PERMISSIONS | _READ_PERMISSIONS | _COUNTRY_OPS_WRITE_PERMISSIONS | frozenset({"warehouse.manage"}),
     UserRole.WAREHOUSE: _VN_WAREHOUSE_WRITE_PERMISSIONS | _READ_PERMISSIONS | frozenset({"consolidation.receive"}),
     UserRole.KENYA_OPS: _READ_PERMISSIONS | _COUNTRY_OPS_WRITE_PERMISSIONS,
     UserRole.COUNTRY_REP: _READ_PERMISSIONS | _COUNTRY_OPS_WRITE_PERMISSIONS,

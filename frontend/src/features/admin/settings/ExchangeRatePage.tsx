@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "../../../lib/apiClient";
+import { LocalizedText } from "../../../lib/i18n/LocalizedText";
 
 const CURRENCIES = ["KES", "XAF", "XOF", "GHS", "GNF", "ZAR", "CDF", "USD"] as const;
 
@@ -44,7 +45,7 @@ export function AdminExchangeRatePage() {
     },
   });
 
-  if (isLoading) return <div className="page">Loading...</div>;
+  if (isLoading) return <div className="page"><LocalizedText>{"Loading..."}</LocalizedText></div>;
 
   return (
     <div className="page narrow">
@@ -56,7 +57,7 @@ export function AdminExchangeRatePage() {
             <tbody>
               {allRates.map((r) => (
                 <tr key={r.target_currency}>
-                  <td><strong>USD → {r.target_currency}</strong></td>
+                  <td><strong><LocalizedText>{"USD →"}</LocalizedText> {r.target_currency}</strong></td>
                   <td>{r.rate}</td>
                   <td>{r.updated_by_name}</td>
                 </tr>
@@ -81,11 +82,11 @@ export function AdminExchangeRatePage() {
           </select>
         </label>
         <label>
-          USD → {targetCurrency} fallback / anchor rate
+          <LocalizedText>{"USD →"}</LocalizedText> {targetCurrency} fallback / anchor rate
           <input required type="number" step="0.0001" value={rate} onChange={(e) => setRateOverride(e.target.value)} />
         </label>
         {update.isSuccess && <p className="success">Exchange rate saved.</p>}
-        <button type="submit" disabled={update.isPending}>Save</button>
+        <button type="submit" disabled={update.isPending}><LocalizedText>{"Save"}</LocalizedText></button>
       </form>
     </div>
   );

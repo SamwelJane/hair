@@ -5,11 +5,14 @@ import { AuthRequestError, useAuth } from "../lib/auth/AuthContext";
 import { useMergeGuestCartOnLogin } from "../features/cart/hooks";
 import { getGuestCartToken } from "../lib/cart/guestCartToken";
 import { colors } from "../lib/theme";
+import { useLocale } from "../lib/i18n/useLocale";
+import { LocalePicker } from "../lib/i18n/LocalePicker";
 
 export default function LoginScreen() {
   const { login } = useAuth();
   const mergeCart = useMergeGuestCartOnLogin();
   const router = useRouter();
+  const { t } = useLocale();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -23,7 +26,7 @@ export default function LoginScreen() {
       if (await getGuestCartToken()) await mergeCart.mutateAsync().catch(() => undefined);
       router.replace("/account");
     } catch (err) {
-      setError(err instanceof AuthRequestError ? err.message : "Login failed. Please try again.");
+      setError(err instanceof AuthRequestError ? t(err.message) : t("Something went wrong. Please try again."));
     } finally {
       setSubmitting(false);
     }
@@ -31,15 +34,16 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>Email</Text>
+      <LocalePicker />
+      <Text style={styles.label}>{t("Email")}</Text>
       <TextInput style={styles.input} autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />
-      <Text style={styles.label}>Password</Text>
+      <Text style={styles.label}>{t("Password")}</Text>
       <TextInput style={styles.input} secureTextEntry value={password} onChangeText={setPassword} />
       {error && <Text style={styles.error}>{error}</Text>}
       <Pressable style={styles.button} onPress={() => void handleSubmit()} disabled={submitting}>
-        <Text style={styles.buttonText}>{submitting ? "Signing in..." : "Log in"}</Text>
+        <Text style={styles.buttonText}>{submitting ? t("Signing in...") : t("Log in")}</Text>
       </Pressable>
-      <Link href="/register" style={styles.link}>Don't have an account? Create one</Link>
+      <Link href="/register" style={styles.link}>{t("Don't have an account?")} {t("Create account")}</Link>
     </View>
   );
 }

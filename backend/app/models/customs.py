@@ -31,6 +31,8 @@ class CustomsDeclaration(Base, UUIDPrimaryKeyMixin, CreatedAtMixin):
         UUID(as_uuid=True), ForeignKey("consolidations.id"), nullable=True
     )
     package_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("packages.id"), nullable=True)
+    country_code: Mapped[str | None] = mapped_column(String(2), nullable=True)
+    handling_mode: Mapped[str | None] = mapped_column(String(24), nullable=True)
     hs_code: Mapped[str | None] = mapped_column(String, nullable=True)
     declared_value_usd: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
     duty_usd: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=0, nullable=False)

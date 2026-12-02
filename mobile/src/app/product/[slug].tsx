@@ -4,8 +4,10 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import { useAddCartItem } from "../../features/cart/hooks";
 import { useProductDetail } from "../../features/catalog/hooks";
 import { colors } from "../../lib/theme";
+import { useLocale } from "../../lib/i18n/useLocale";
 
 export default function ProductDetailScreen() {
+  const { t } = useLocale();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { data: product, isLoading } = useProductDetail(slug);
   const addItem = useAddCartItem();
@@ -13,7 +15,7 @@ export default function ProductDetailScreen() {
   const [quantity, setQuantity] = useState("1");
 
   if (isLoading) return <ActivityIndicator style={{ marginTop: 40 }} />;
-  if (!product) return <Text style={styles.muted}>Product not found.</Text>;
+  if (!product) return <Text style={styles.muted}>{t("No products found.")}</Text>;
 
   const mainImage = product.images?.[0];
   const variants = product.variants ?? [];
@@ -26,11 +28,11 @@ export default function ProductDetailScreen() {
       <Text style={styles.title}>{product.name}</Text>
       <Text style={styles.price}>from ${product.base_price_usd}</Text>
       <Text style={styles.body}>{product.description}</Text>
-      <Text style={styles.muted}>Origin: {product.country_of_origin} · Supplier: {product.supplier.name}</Text>
+      <Text style={styles.muted}>{t("Origin")}: {product.country_of_origin} · {t("Supplier")}: {product.supplier.name}</Text>
 
       {variants.length > 0 && (
         <View style={{ marginTop: 12 }}>
-          <Text style={styles.label}>Variant</Text>
+          <Text style={styles.label}>{t("Variant")}</Text>
           {variants.map((v) => (
             <Pressable
               key={v.id}
@@ -38,25 +40,25 @@ export default function ProductDetailScreen() {
               onPress={() => setVariantId(v.id)}
               disabled={v.stock_qty === 0}
             >
-              <Text>{[v.length, v.color, v.texture].filter(Boolean).join(" / ") || v.sku}{v.stock_qty === 0 ? " (out of stock)" : ""}</Text>
+              <Text>{[v.length, v.color, v.texture].filter(Boolean).join(" / ") || v.sku}{v.stock_qty === 0 ? ` (${t("Out of stock")})` : ""}</Text>
             </Pressable>
           ))}
         </View>
       )}
 
-      <Text style={styles.label}>Quantity</Text>
+      <Text style={styles.label}>{t("Quantity")}</Text>
       <TextInput style={styles.input} keyboardType="number-pad" value={quantity} onChangeText={setQuantity} />
 
       <Pressable
         style={styles.addButton}
         onPress={() => addItem.mutate({ product_id: product.id, variant_id: variantId || null, quantity: Number(quantity) || 1 })}
       >
-        <Text style={styles.addButtonText}>Add to cart</Text>
+        <Text style={styles.addButtonText}>{t("Add to cart")}</Text>
       </Pressable>
-      {addItem.isSuccess && <Text style={styles.success}>Added to cart.</Text>}
+      {addItem.isSuccess && <Text style={styles.success}>{t("Added to cart")}</Text>}
 
-      <Text style={styles.sectionTitle}>Reviews</Text>
-      {reviews.length === 0 && <Text style={styles.muted}>No reviews yet.</Text>}
+      <Text style={styles.sectionTitle}>{t("Reviews")}</Text>
+      {reviews.length === 0 && <Text style={styles.muted}>{t("No reviews yet.")}</Text>}
       {reviews.map((r) => (
         <View key={r.id} style={{ marginBottom: 8 }}>
           <Text style={{ fontWeight: "600" }}>{r.user_name} — {"★".repeat(r.rating)}</Text>

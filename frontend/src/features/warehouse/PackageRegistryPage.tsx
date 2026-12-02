@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { usePackages } from "./hooks";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 const STATUSES = [
   "EXPECTED",
@@ -8,6 +9,8 @@ const STATUSES = [
   "READY_FOR_CONSOLIDATION",
   "CONSOLIDATED",
   "IN_TRANSIT",
+  "AT_TRANSIT_HUB",
+  "AWAITING_CUSTOMS",
   "AT_CUSTOMS_KENYA",
   "READY_FOR_DELIVERY",
   "DELIVERED",
@@ -22,7 +25,7 @@ export function PackageRegistryPage() {
 
   return (
     <div className="page">
-      <h1>Package Registry</h1>
+      <h1><LocalizedText>{"Package Registry"}</LocalizedText></h1>
       <div className="filter-bar">
         <input
           placeholder="Search by package code or tracking #"
@@ -30,16 +33,16 @@ export function PackageRegistryPage() {
           onChange={(e) => { setQ(e.target.value); setPage(1); }}
         />
         <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
-          <option value="">All statuses</option>
+          <option value=""><LocalizedText>{"All statuses"}</LocalizedText></option>
           {STATUSES.map((s) => <option key={s} value={s}>{s.replaceAll("_", " ")}</option>)}
         </select>
       </div>
 
-      {isLoading ? <p>Loading...</p> : (
+      {isLoading ? <p><LocalizedText>{"Loading..."}</LocalizedText></p> : (
         <div className="table-scroll">
           <table className="page-table">
             <thead>
-              <tr><th>Package</th><th>Tracking #</th><th>Status</th><th>QC</th><th>Weight</th><th>Volume</th></tr>
+              <tr><th><LocalizedText>{"Package"}</LocalizedText></th><th><LocalizedText>{"Tracking #"}</LocalizedText></th><th><LocalizedText>{"Status"}</LocalizedText></th><th>QC</th><th><LocalizedText>{"Weight"}</LocalizedText></th><th><LocalizedText>{"Volume"}</LocalizedText></th></tr>
             </thead>
             <tbody>
               {data?.packages.map((p) => (
@@ -60,9 +63,9 @@ export function PackageRegistryPage() {
 
       {data && data.total > data.page_size && (
         <div className="pagination">
-          <button type="button" disabled={page === 1} onClick={() => setPage((p) => p - 1)}>Previous</button>
-          <span>Page {page}</span>
-          <button type="button" disabled={page * data.page_size >= data.total} onClick={() => setPage((p) => p + 1)}>Next</button>
+          <button type="button" disabled={page === 1} onClick={() => setPage((p) => p - 1)}><LocalizedText>{"Previous"}</LocalizedText></button>
+          <span><LocalizedText>{"Page"}</LocalizedText> {page}</span>
+          <button type="button" disabled={page * data.page_size >= data.total} onClick={() => setPage((p) => p + 1)}><LocalizedText>{"Next"}</LocalizedText></button>
         </div>
       )}
     </div>

@@ -1,10 +1,11 @@
 import { Link } from "react-router";
 import { useSupplierDashboard } from "./hooks";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 export function SupplierDashboardPage() {
   const { data, isLoading } = useSupplierDashboard();
 
-  if (isLoading) return <div className="page">Loading supplier dashboard...</div>;
+  if (isLoading) return <div className="page"><LocalizedText>{"Loading supplier dashboard..."}</LocalizedText></div>;
   if (!data) return <div className="page">Supplier profile unavailable.</div>;
 
   return (

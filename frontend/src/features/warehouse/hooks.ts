@@ -237,6 +237,31 @@ export function useConsolidation(consolidationId: string | undefined) {
   });
 }
 
+export function useWarehouseLocations() {
+  return useQuery({
+    queryKey: ["warehouse-locations"],
+    queryFn: async () => {
+      const { data, error } = await apiClient.GET("/warehouse/locations");
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+export function useCreateWarehouseLocation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: { code: string; name: string; country: string; city?: string; address?: string }) => {
+      const { data, error } = await apiClient.POST("/warehouse/locations", {
+        body: { ...payload, type: "HUB" },
+      });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["warehouse-locations"] }),
+  });
+}
+
 export function useCreateConsolidation() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -268,10 +293,12 @@ export function useCreateConsolidation() {
 export function useAddPackageToConsolidation(consolidationId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (packageId: string) => {
+    mutationFn: async (payload: string | { packageId: string; handlingMode?: "TRANSIT" | "IMPORT_REEXPORT" }) => {
+      const packageId = typeof payload === "string" ? payload : payload.packageId;
+      const handlingMode = typeof payload === "string" ? undefined : payload.handlingMode;
       const { data, error } = await apiClient.POST("/warehouse/consolidations/{consolidation_id}/packages", {
         params: { path: { consolidation_id: consolidationId } },
-        body: { package_id: packageId },
+        body: { package_id: packageId, handling_mode: handlingMode },
       });
       if (error) throw error;
       return data;
@@ -367,11 +394,11 @@ export function useTransitUpdate(consolidationId: string) {
   });
 }
 
-export function useArriveKenya(consolidationId: string) {
+export function useArriveDestination(consolidationId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => {
-      const { data, error } = await apiClient.POST("/warehouse/consolidations/{consolidation_id}/arrive-kenya", {
+      const { data, error } = await apiClient.POST("/warehouse/consolidations/{consolidation_id}/arrive-destination", {
         params: { path: { consolidation_id: consolidationId } },
       });
       if (error) throw error;

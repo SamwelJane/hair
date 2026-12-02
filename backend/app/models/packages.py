@@ -12,6 +12,7 @@ from app.models.enums import PackageCondition, PackageQCStatus, PackageStatus
 
 if TYPE_CHECKING:
     from app.models.consolidation import Consolidation
+    from app.models.package_legs import PackageConsolidationLeg
     from app.models.external_shipments import ExternalShipment
     from app.models.identity import User
     from app.models.orders import Order
@@ -80,4 +81,7 @@ class Package(Base, UUIDPrimaryKeyMixin, CreatedAtMixin):
     supplier_order: Mapped["SupplierOrder | None"] = relationship()
     warehouse: Mapped["Warehouse | None"] = relationship()
     consolidation: Mapped["Consolidation | None"] = relationship(back_populates="packages")
+    consolidation_legs: Mapped[list["PackageConsolidationLeg"]] = relationship(
+        back_populates="package", cascade="all, delete-orphan", order_by="PackageConsolidationLeg.sequence"
+    )
     received_by: Mapped["User | None"] = relationship()

@@ -9,6 +9,7 @@
  */
 
 import { useState } from "react";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 interface EquityBankPaymentCardProps {
   orderNumber: string;
@@ -33,7 +34,7 @@ export function EquityBankPaymentCard({ orderNumber, amountKes, amountUsd }: Equ
         <h3 className="equity-card__title">Pay via M-Pesa Paybill</h3>
 
         <ol className="equity-card__steps">
-          <li>Open <strong>M-Pesa</strong> on your phone</li>
+          <li><LocalizedText>{"Open"}</LocalizedText> <strong><LocalizedText>{"M-Pesa"}</LocalizedText></strong> on your phone</li>
           <li>Select <strong>Lipa na M-Pesa → Pay Bill</strong></li>
           <li>
             Enter Business Number:{" "}
@@ -70,13 +71,13 @@ export function EquityBankPaymentCard({ orderNumber, amountKes, amountUsd }: Equ
             <span>Paybill</span><strong>247247</strong>
           </div>
           <div className="equity-card__row">
-            <span>Account</span><strong>0310173604563</strong>
+            <span><LocalizedText>{"Account"}</LocalizedText></span><strong>0310173604563</strong>
           </div>
           <div className="equity-card__row">
-            <span>Reference</span><strong>{orderNumber}</strong>
+            <span><LocalizedText>{"Reference"}</LocalizedText></span><strong>{orderNumber}</strong>
           </div>
           <div className="equity-card__row equity-card__row--total">
-            <span>Amount</span>
+            <span><LocalizedText>{"Amount"}</LocalizedText></span>
             <strong>KES {Math.round(Number(amountKes)).toLocaleString("en-KE")}</strong>
           </div>
         </div>

@@ -4,10 +4,12 @@ import { Redirect, useRouter } from "expo-router";
 import { useAuth } from "../../lib/auth/AuthContext";
 import { useAddresses, useCreateAddress, useDeactivateAccount, useDeleteAddress, useSetDefaultAddress } from "../../features/account/hooks";
 import { colors } from "../../lib/theme";
+import { useLocale } from "../../lib/i18n/useLocale";
 
 export default function AccountScreen() {
   const { user, isAuthenticated, initializing, logout } = useAuth();
   const router = useRouter();
+  const { locale, setLocale, t } = useLocale();
   const { data: addresses, isLoading } = useAddresses();
   const createAddress = useCreateAddress();
   const deleteAddress = useDeleteAddress();
@@ -30,10 +32,10 @@ export default function AccountScreen() {
   }
 
   function confirmDeactivate() {
-    Alert.alert("Deactivate account", "Are you sure? This cannot be undone from the app.", [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t("Deactivate account"), t("Are you sure? This cannot be undone from the app."), [
+      { text: t("Cancel"), style: "cancel" },
       {
-        text: "Deactivate", style: "destructive", onPress: async () => {
+        text: t("Deactivate"), style: "destructive", onPress: async () => {
           await deactivate.mutateAsync();
           await logout();
           router.replace("/");
@@ -44,47 +46,55 @@ export default function AccountScreen() {
 
   return (
     <ScrollView style={styles.container}>
-      <Text style={styles.title}>My Account</Text>
-      <Text style={styles.muted}>Signed in as {user?.email}</Text>
+      <Text style={styles.title}>{t("My Account")}</Text>
+      <Text style={styles.muted}>{t("Signed in as")} {user?.email}</Text>
+      <Text style={styles.sectionTitle}>{t("Language")}</Text>
+      <View style={styles.row}>
+        {(["en", "fr", "vi"] as const).map((option) => (
+          <Pressable key={option} onPress={() => void setLocale(option)} style={[styles.languageOption, locale === option && styles.languageOptionActive]}>
+            <Text style={[styles.languageText, locale === option && styles.languageTextActive]}>{option.toUpperCase()}</Text>
+          </Pressable>
+        ))}
+      </View>
       <Pressable style={styles.signOutButton} onPress={() => void logout()}>
-        <Text style={styles.signOutText}>Log out</Text>
+        <Text style={styles.signOutText}>{t("Log out")}</Text>
       </Pressable>
 
-      <Text style={styles.sectionTitle}>Saved Addresses</Text>
+      <Text style={styles.sectionTitle}>{t("Saved Addresses")}</Text>
       {isLoading ? <ActivityIndicator /> : (
         addresses?.map((a) => (
           <View key={a.id} style={styles.addressCard}>
-            <Text style={{ fontWeight: "600" }}>{a.label || a.full_name} {a.is_default ? "(Default)" : ""}</Text>
+            <Text style={{ fontWeight: "600" }}>{a.label || a.full_name} {a.is_default ? `(${t("Default")})` : ""}</Text>
             <Text style={styles.muted}>{a.full_name} · {a.line1}, {a.city}, {a.country_code} · {a.phone}</Text>
             <View style={styles.row}>
               {!a.is_default && (
-                <Pressable onPress={() => setDefault.mutate(a.id)}><Text style={styles.link}>Set as default</Text></Pressable>
+                <Pressable onPress={() => setDefault.mutate(a.id)}><Text style={styles.link}>{t("Set as default")}</Text></Pressable>
               )}
-              <Pressable onPress={() => deleteAddress.mutate(a.id)}><Text style={[styles.link, { color: colors.danger }]}>Delete</Text></Pressable>
+              <Pressable onPress={() => deleteAddress.mutate(a.id)}><Text style={[styles.link, { color: colors.danger }]}>{t("Delete")}</Text></Pressable>
             </View>
           </View>
         ))
       )}
-      {addresses?.length === 0 && <Text style={styles.muted}>No saved addresses yet.</Text>}
+      {addresses?.length === 0 && <Text style={styles.muted}>{t("No saved addresses yet.")}</Text>}
 
-      <Text style={styles.sectionTitle}>Add Address</Text>
-      <TextInput style={styles.input} placeholder="Full name" value={fullName} onChangeText={setFullName} />
-      <TextInput style={styles.input} placeholder="Address line 1" value={line1} onChangeText={setLine1} />
-      <TextInput style={styles.input} placeholder="City" value={city} onChangeText={setCity} />
-      <TextInput style={styles.input} placeholder="Country code" maxLength={2} autoCapitalize="characters" value={countryCode} onChangeText={setCountryCode} />
-      <TextInput style={styles.input} placeholder="Phone" value={phone} onChangeText={setPhone} />
+      <Text style={styles.sectionTitle}>{t("Add Address")}</Text>
+      <TextInput style={styles.input} placeholder={t("Full name")} value={fullName} onChangeText={setFullName} />
+      <TextInput style={styles.input} placeholder={t("Address line 1")} value={line1} onChangeText={setLine1} />
+      <TextInput style={styles.input} placeholder={t("City")} value={city} onChangeText={setCity} />
+      <TextInput style={styles.input} placeholder={t("Country code")} maxLength={2} autoCapitalize="characters" value={countryCode} onChangeText={setCountryCode} />
+      <TextInput style={styles.input} placeholder={t("Phone")} value={phone} onChangeText={setPhone} />
       <View style={styles.row}>
-        <Text>Set as default</Text>
+        <Text>{t("Set as default")}</Text>
         <Switch value={isDefault} onValueChange={setIsDefault} />
       </View>
       <Pressable style={styles.button} onPress={() => void handleAdd()} disabled={createAddress.isPending}>
-        <Text style={styles.buttonText}>Save Address</Text>
+        <Text style={styles.buttonText}>{t("Save Address")}</Text>
       </Pressable>
 
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Your Data</Text>
+        <Text style={styles.sectionTitle}>{t("Your Data")}</Text>
         <Pressable style={styles.dangerButton} onPress={confirmDeactivate}>
-          <Text style={styles.dangerButtonText}>Deactivate My Account</Text>
+          <Text style={styles.dangerButtonText}>{t("Deactivate My Account")}</Text>
         </Pressable>
       </View>
     </ScrollView>
@@ -98,6 +108,10 @@ const styles = StyleSheet.create({
   signOutButton: { alignSelf: "flex-start", marginTop: 10 },
   signOutText: { color: colors.danger },
   sectionTitle: { fontSize: 16, fontWeight: "700", marginTop: 20, marginBottom: 8, color: colors.ink },
+  languageOption: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 18, backgroundColor: colors.surface },
+  languageOptionActive: { borderColor: colors.accent, backgroundColor: colors.accent },
+  languageText: { color: colors.ink, fontWeight: "600" },
+  languageTextActive: { color: "#fff" },
   addressCard: { backgroundColor: colors.surface, borderRadius: 8, padding: 10, borderWidth: 1, borderColor: colors.border, marginBottom: 8 },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 8 },
   link: { color: colors.accent },

@@ -6,8 +6,11 @@ import { useCart, useClearCart } from "../features/cart/hooks";
 import { setGuestCartToken } from "../lib/cart/guestCartToken";
 import { useCheckoutSummary, useSubmitCheckout } from "../features/checkout/hooks";
 import { colors } from "../lib/theme";
+import { useLocale } from "../lib/i18n/useLocale";
+import { LocalizedText } from "../lib/i18n/LocalizedText";
 
 export default function CheckoutScreen() {
+  const { t } = useLocale();
   const router = useRouter();
   const { user, isAuthenticated } = useAuth();
   const { data: cart } = useCart();
@@ -31,7 +34,7 @@ export default function CheckoutScreen() {
   if (!cart || cart.items.length === 0) {
     return (
       <View style={styles.container}>
-        <Text style={styles.muted}>Your cart is empty.</Text>
+        <Text style={styles.muted}>{t("Your cart is empty.")}</Text>
       </View>
     );
   }
@@ -64,7 +67,7 @@ export default function CheckoutScreen() {
         },
       });
     } catch {
-      setError("Checkout failed. Please check your details and try again.");
+      setError(t("Could not submit your request."));
     } finally {
       setSubmitting(false);
     }
@@ -72,52 +75,52 @@ export default function CheckoutScreen() {
 
   return (
     <ScrollView style={styles.container}>
-      <Text style={styles.sectionTitle}>Shipping details</Text>
-      <Text style={styles.label}>Full name</Text>
+      <Text style={styles.sectionTitle}>{t("Shipping details")}</Text>
+      <Text style={styles.label}>{t("Full name")}</Text>
       <TextInput style={styles.input} value={fullName} onChangeText={setFullName} />
       {!isAuthenticated && (
         <>
-          <Text style={styles.label}>Email</Text>
+          <Text style={styles.label}>{t("Email")}</Text>
           <TextInput style={styles.input} autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />
         </>
       )}
-      <Text style={styles.label}>Address line 1</Text>
+      <Text style={styles.label}>{t("Address line 1")}</Text>
       <TextInput style={styles.input} value={line1} onChangeText={setLine1} />
-      <Text style={styles.label}>City</Text>
+      <Text style={styles.label}>{t("City")}</Text>
       <TextInput style={styles.input} value={city} onChangeText={setCity} />
-      <Text style={styles.label}>Country code</Text>
+      <Text style={styles.label}>{t("Country code")}</Text>
       <TextInput style={styles.input} maxLength={2} autoCapitalize="characters" value={countryCode} onChangeText={(t) => setCountryCode(t.toUpperCase())} />
-      <Text style={styles.label}>Phone</Text>
+      <Text style={styles.label}>{t("Phone")}</Text>
       <TextInput style={styles.input} value={phone} onChangeText={setPhone} />
 
-      <Text style={styles.sectionTitle}>Payment</Text>
+      <Text style={styles.sectionTitle}>{t("Payment")}</Text>
       <View style={styles.row}>
-        <Text>Bank transfer</Text>
+        <Text>{t("Bank transfer")}</Text>
         <Switch value={paymentMethod === "BANK_TRANSFER"} onValueChange={() => setPaymentMethod("BANK_TRANSFER")} />
       </View>
       <View style={styles.row}>
-        <Text>M-Pesa</Text>
+        <Text><LocalizedText>{"M-Pesa"}</LocalizedText></Text>
         <Switch value={paymentMethod === "MPESA"} onValueChange={() => setPaymentMethod("MPESA")} />
       </View>
       {paymentMethod === "MPESA" && (
         <>
-          <Text style={styles.label}>M-Pesa phone</Text>
+          <Text style={styles.label}>{t("M-Pesa phone")}</Text>
           <TextInput style={styles.input} value={mpesaPhone} onChangeText={setMpesaPhone} />
         </>
       )}
 
       {summary.data && (
         <View style={styles.summary}>
-          <Text>Subtotal: ${summary.data.subtotal_usd}</Text>
-          <Text>Shipping: ${summary.data.shipping_fee_usd}</Text>
-          <Text>Handling: ${summary.data.handling_fee_usd}</Text>
-          <Text style={styles.total}>Total: ${summary.data.total_amount_usd}</Text>
+          <Text>{t("Subtotal")}: ${summary.data.subtotal_usd}</Text>
+          <Text>{t("Shipping")}: ${summary.data.shipping_fee_usd}</Text>
+          <Text>{t("Handling")}: ${summary.data.handling_fee_usd}</Text>
+          <Text style={styles.total}>{t("Total")}: ${summary.data.total_amount_usd}</Text>
         </View>
       )}
       {error && <Text style={styles.error}>{error}</Text>}
 
       <Pressable style={styles.button} onPress={() => void handleSubmit()} disabled={submitting}>
-        <Text style={styles.buttonText}>{submitting ? "Placing order..." : "Place Order"}</Text>
+        <Text style={styles.buttonText}>{submitting ? t("Submitting...") : t("Place Order")}</Text>
       </Pressable>
     </ScrollView>
   );

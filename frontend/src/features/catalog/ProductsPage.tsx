@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router";
 import { useLocale } from "../../lib/i18n/useLocale";
 import { ProductCard } from "./ProductCard";
 import { useCategories, useProductFacets, useProducts, type ProductFilters } from "./hooks";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 export function ProductsPage() {
   const { dict, activeCountry, fmt } = useLocale();
@@ -94,11 +95,11 @@ export function ProductsPage() {
         </select>
         <button type="submit">Apply</button>
         {hasFilters && (
-          <button type="button" onClick={clearFilters}>Clear</button>
+          <button type="button" onClick={clearFilters}><LocalizedText>{"Clear"}</LocalizedText></button>
         )}
       </form>
 
-      {isLoading && <p>Loading products...</p>}
+      {isLoading && <p><LocalizedText>{"Loading products..."}</LocalizedText></p>}
       {isError && <p className="error">Could not load products.</p>}
 
       <div className="product-grid">
@@ -118,16 +119,14 @@ export function ProductsPage() {
             disabled={(filters.page ?? 1) === 1}
             onClick={() => updateFilter("page", String((filters.page ?? 1) - 1))}
           >
-            Previous
-          </button>
-          <span>Page {filters.page ?? 1}</span>
+            <LocalizedText>{"Previous"}</LocalizedText></button>
+          <span><LocalizedText>{"Page"}</LocalizedText> {filters.page ?? 1}</span>
           <button
             type="button"
             disabled={(filters.page ?? 1) * data.page_size >= data.total}
             onClick={() => updateFilter("page", String((filters.page ?? 1) + 1))}
           >
-            Next
-          </button>
+            <LocalizedText>{"Next"}</LocalizedText></button>
         </div>
       )}
     </div>

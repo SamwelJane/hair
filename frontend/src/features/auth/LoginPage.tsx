@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { useAuth, AuthRequestError } from "../../lib/auth/useAuth";
 import { useMergeGuestCartOnLogin } from "../cart/hooks";
 import { getGuestCartToken } from "../../lib/cart/guestCartToken";
+import { useLocale } from "../../lib/i18n/useLocale";
 
 const showDemoLogin = import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEMO_LOGIN !== "false";
 
@@ -20,6 +21,7 @@ function sanitizeCallbackUrl(raw: string | null): string | null {
 }
 
 export function LoginPage() {
+  const { t } = useLocale();
   const { login } = useAuth();
   const mergeCart = useMergeGuestCartOnLogin();
   const navigate = useNavigate();
@@ -46,7 +48,7 @@ export function LoginPage() {
       if (getGuestCartToken()) await mergeCart.mutateAsync().catch(() => undefined);
       navigate(getDestinationForRole(loggedInUser.role));
     } catch (err) {
-      setError(err instanceof AuthRequestError ? err.message : "Login failed. Please check credentials.");
+      setError(err instanceof AuthRequestError ? t(err.message) : t("Something went wrong. Please try again."));
     } finally {
       setSubmitting(false);
     }
@@ -59,11 +61,11 @@ export function LoginPage() {
 
   return (
     <div className="page narrow">
-      <h1>Sign In to Hiar Business</h1>
+      <h1>{t("Sign In to Hiar Business")}</h1>
       <p className="muted">
         {showDemoLogin
-          ? "Enter your account credentials or select a demo role below for instant access."
-          : "Enter your account email and password to access your portal."}
+          ? t("Enter your account credentials or select a demo role below for instant access.")
+          : t("Enter your account email and password to access your portal.")}
       </p>
 
       {showDemoLogin && (
@@ -107,14 +109,14 @@ export function LoginPage() {
       )}
 
       <form onSubmit={handleSubmit} className="auth-form">
-        <label>Email<input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-        <label>Password<input required type="password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+        <label>{t("Email")}<input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+        <label>{t("Password")}<input required type="password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
         {error && <p className="error">{error}</p>}
-        <button type="submit" disabled={submitting}>{submitting ? "Signing in..." : "Log in"}</button>
+        <button type="submit" disabled={submitting}>{submitting ? t("Signing in...") : t("Log in")}</button>
       </form>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "1rem", flexWrap: "wrap", gap: "0.5rem" }}>
-        <p style={{ margin: 0 }}>Don't have an account? <Link to="/register">Create one</Link></p>
-        <Link to="/forgot-password">Forgot your password?</Link>
+        <p style={{ margin: 0 }}>{t("Don't have an account?")} <Link to="/register">{t("Create account")}</Link></p>
+        <Link to="/forgot-password">{t("Forgot your password?")}</Link>
       </div>
     </div>
   );

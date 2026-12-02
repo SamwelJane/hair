@@ -5,12 +5,13 @@ import { useLocale } from "../lib/i18n/useLocale";
 
 export function SupplierLayout() {
   const { user, logout } = useAuth();
-  const { dict } = useLocale();
+  const { dict, t } = useLocale();
 
   const links = [
     { href: "/supplier", label: "Dashboard", end: true },
     { href: "/supplier/orders", label: "Orders" },
     { href: "/supplier/products", label: "Products" },
+    { href: "/supplier/guides", label: "Guides" },
     { href: "/supplier/promotions", label: "Promotions" },
     { href: "/supplier/messages", label: dict.nav.messages },
   ];
@@ -35,7 +36,7 @@ export function SupplierLayout() {
                 ["portal-sidebar__link", isActive ? "portal-sidebar__link--active" : ""].join(" ").trim()
               }
             >
-              {link.label}
+              {t(link.label)}
             </NavLink>
           ))}
         </nav>

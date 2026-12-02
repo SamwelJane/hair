@@ -31,6 +31,8 @@ async def _to_out(db: AsyncSession, declaration: CustomsDeclaration) -> CustomsD
         id=declaration.id,
         consolidation_id=declaration.consolidation_id,
         package_id=declaration.package_id,
+        country_code=declaration.country_code,
+        handling_mode=declaration.handling_mode,
         consolidation_code=consolidation_code,
         hs_code=declaration.hs_code,
         declared_value_usd=declaration.declared_value_usd,
@@ -50,6 +52,8 @@ async def _check_rep_scope(db: AsyncSession, declaration: CustomsDeclaration, us
         consolidation = await db.get(Consolidation, declaration.consolidation_id)
         if consolidation and consolidation.destination_country_code != rep_country:
             raise HTTPException(status_code=403, detail="Access denied for this country corridor")
+    elif declaration.country_code and declaration.country_code.upper() != rep_country:
+        raise HTTPException(status_code=403, detail="Access denied for this country corridor")
 
 
 @router.get("", response_model=CustomsDeclarationListOut)
@@ -63,7 +67,7 @@ async def list_declarations(
     count_stmt = select(func.count()).select_from(CustomsDeclaration)
     rep_country = effective_rep_country(user)
     if rep_country:
-        country_filter = CustomsDeclaration.consolidation_id.in_(
+        country_filter = (CustomsDeclaration.country_code == rep_country) | CustomsDeclaration.consolidation_id.in_(
             select(Consolidation.id).where(Consolidation.destination_country_code == rep_country)
         )
         stmt = stmt.where(country_filter)

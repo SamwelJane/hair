@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useParams } from "react-router";
 import {
   getErrorDetail,
-  useArriveKenya,
+  useArriveDestination,
   useConsolidation,
   useMarkDeparted,
   useMarkInTransit,
@@ -11,6 +11,7 @@ import {
   useReportConsolidationException,
   useTransitUpdate,
 } from "./hooks";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 const EXCEPTION_TYPES = [
   "SHIPMENT_DELAYED",
@@ -29,7 +30,7 @@ export function ConsolidationDetailPage() {
   const depart = useMarkDeparted(consolidationId!);
   const markInTransit = useMarkInTransit(consolidationId!);
   const transitUpdate = useTransitUpdate(consolidationId!);
-  const arriveKenya = useArriveKenya(consolidationId!);
+  const arriveDestination = useArriveDestination(consolidationId!);
   const reportException = useReportConsolidationException(consolidationId!);
 
   const [carrier, setCarrier] = useState("");
@@ -38,15 +39,16 @@ export function ConsolidationDetailPage() {
   const [exceptionType, setExceptionType] = useState(EXCEPTION_TYPES[0]);
   const [exceptionNotes, setExceptionNotes] = useState("");
 
-  if (isLoading) return <div className="page">Loading...</div>;
+  if (isLoading) return <div className="page"><LocalizedText>{"Loading..."}</LocalizedText></div>;
   if (!consolidation) return <div className="page">Consolidation not found.</div>;
 
   const isOpen = consolidation.status === "OPEN";
 
   return (
     <div className="page">
-      <h1>Consolidation {consolidation.consolidation_code}</h1>
+      <h1><LocalizedText>{"Consolidation"}</LocalizedText> {consolidation.consolidation_code}</h1>
       <p className="badge">{consolidation.status.replaceAll("_", " ")}</p>
+      <p className="muted">Route leg: <strong>{consolidation.origin_country_code} → {consolidation.destination_country_code}</strong></p>
       {consolidation.shipment_code && <p className="muted">Shipment: <strong>{consolidation.shipment_code}</strong></p>}
       <p className="muted">
         {consolidation.total_weight_grams} g · {consolidation.total_volume_cbm} m³
@@ -75,14 +77,14 @@ export function ConsolidationDetailPage() {
           </button>
         )}
         {consolidation.status === "IN_TRANSIT" && (
-          <button type="button" disabled={arriveKenya.isPending} onClick={() => arriveKenya.mutate()}>
-            {arriveKenya.isPending ? "Marking..." : "Mark Arrived in Kenya"}
+            <button type="button" disabled={arriveDestination.isPending} onClick={() => arriveDestination.mutate()}>
+            {arriveDestination.isPending ? "Marking..." : `Mark Arrived at ${consolidation.destination_country_code}`}
           </button>
         )}
       </div>
       {readyForExport.isError && <p className="error">{getErrorDetail(readyForExport.error) ?? "Could not update status."}</p>}
       {depart.isError && <p className="error">{getErrorDetail(depart.error) ?? "Could not update status."}</p>}
-      {arriveKenya.isError && <p className="error">{getErrorDetail(arriveKenya.error) ?? "Could not update status."}</p>}
+      {arriveDestination.isError && <p className="error">{getErrorDetail(arriveDestination.error) ?? "Could not update status."}</p>}
 
       {consolidation.status === "DEPARTED" && (
         <>
@@ -140,7 +142,7 @@ export function ConsolidationDetailPage() {
       <h2>Packages ({consolidation.package_count})</h2>
       <div className="table-scroll">
         <table className="page-table">
-          <thead><tr><th>Package</th><th>Tracking #</th><th>Status</th><th>Weight</th>{isOpen && <th></th>}</tr></thead>
+          <thead><tr><th><LocalizedText>{"Package"}</LocalizedText></th><th><LocalizedText>{"Tracking #"}</LocalizedText></th><th><LocalizedText>{"Status"}</LocalizedText></th><th><LocalizedText>{"Weight"}</LocalizedText></th>{isOpen && <th></th>}</tr></thead>
           <tbody>
             {consolidation.packages.map((p) => (
               <tr key={p.id}>
@@ -151,8 +153,7 @@ export function ConsolidationDetailPage() {
                 {isOpen && (
                   <td>
                     <button type="button" className="danger" disabled={removePackage.isPending} onClick={() => removePackage.mutate(p.id)}>
-                      Remove
-                    </button>
+                      <LocalizedText>{"Remove"}</LocalizedText></button>
                   </td>
                 )}
               </tr>

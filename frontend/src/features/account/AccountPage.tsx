@@ -6,6 +6,7 @@ import { useAuth } from "../../lib/auth/useAuth";
 import type { SupportedLocale } from "../../lib/i18n/localeStore";
 import { useLocale } from "../../lib/i18n/useLocale";
 import { downloadAccountExport, useDeactivateAccount } from "./hooks";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 export function AccountPage() {
   const { user, logout } = useAuth();
@@ -98,11 +99,10 @@ export function AccountPage() {
       </div>
 
       <div className="callout">
-        <h2>Change Password</h2>
+        <h2><LocalizedText>{"Change Password"}</LocalizedText></h2>
         <form className="auth-form" onSubmit={(e) => void handleChangePassword(e)}>
           <label>
-            Current Password
-            <input
+            <LocalizedText>{"Current Password"}</LocalizedText><input
               type="password"
               required
               value={currentPassword}
@@ -110,8 +110,7 @@ export function AccountPage() {
             />
           </label>
           <label>
-            New Password (min 8 characters)
-            <input
+            <LocalizedText>{"New Password (min 8 characters)"}</LocalizedText><input
               type="password"
               required
               minLength={8}
@@ -128,19 +127,18 @@ export function AccountPage() {
       </div>
 
       <div className="callout">
-        <h2>Your Data &amp; Privacy</h2>
-        <p>You can download a copy of your account, order, and review data, or deactivate your account at any time.</p>
+        <h2><LocalizedText>{"Your Data & Privacy"}</LocalizedText></h2>
+        <p><LocalizedText>{"You can download a copy of your account, order, and review data, or deactivate your account at any time."}</LocalizedText></p>
         <div className="link-row">
-          <button type="button" onClick={() => void downloadAccountExport()}>Export My Data</button>
+          <button type="button" onClick={() => void downloadAccountExport()}><LocalizedText>{"Export My Data"}</LocalizedText></button>
           {!confirming ? (
-            <button type="button" className="danger" onClick={() => setConfirming(true)}>Deactivate My Account</button>
+            <button type="button" className="danger" onClick={() => setConfirming(true)}><LocalizedText>{"Deactivate My Account"}</LocalizedText></button>
           ) : (
             <>
-              <span>Are you sure?</span>
+              <span><LocalizedText>{"Are you sure?"}</LocalizedText></span>
               <button type="button" className="danger" disabled={deactivate.isPending} onClick={() => void handleDeactivate()}>
-                Yes, deactivate
-              </button>
-              <button type="button" onClick={() => setConfirming(false)}>Cancel</button>
+                <LocalizedText>{"Yes, deactivate"}</LocalizedText></button>
+              <button type="button" onClick={() => setConfirming(false)}><LocalizedText>{"Cancel"}</LocalizedText></button>
             </>
           )}
         </div>

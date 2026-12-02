@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "../../lib/apiClient";
 import { useSupplierProducts } from "./hooks";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 /** Supplier Promotions Page — /supplier/promotions
  *
@@ -110,8 +111,7 @@ export function SupplierPromotionsPage() {
           <h2>New Promotion Request</h2>
 
           <label className="form-label">
-            Product
-            <select
+            <LocalizedText>{"Product"}</LocalizedText><select
               required
               value={form.product_id}
               onChange={(e) => setForm((f) => ({ ...f, product_id: e.target.value }))}
@@ -128,15 +128,13 @@ export function SupplierPromotionsPage() {
             <select value={form.slot_type} onChange={(e) => setForm((f) => ({ ...f, slot_type: e.target.value as SlotType }))}>
               {Object.entries(SLOT_LABELS).map(([key, label]) => (
                 <option key={key} value={key}>
-                  {label} — ${RATE_CARD[key]}/7 days
-                </option>
+                  {label} — ${RATE_CARD[key]}<LocalizedText>{"/7 days"}</LocalizedText></option>
               ))}
             </select>
           </label>
 
           <label className="form-label">
-            Duration (days)
-            <input
+            <LocalizedText>{"Duration (days)"}</LocalizedText><input
               type="number"
               min={7}
               max={90}
@@ -168,8 +166,7 @@ export function SupplierPromotionsPage() {
           </label>
 
           <p className="promo-form__cost">
-            Estimated cost: <strong>${estimatedCost}</strong> for {form.duration_days} days
-          </p>
+            Estimated cost: <strong>${estimatedCost}</strong> for {form.duration_days} <LocalizedText>{"days"}</LocalizedText></p>
 
           {submitMutation.isError && (
             <p className="form-error">Error: {String(submitMutation.error)}</p>
@@ -202,8 +199,8 @@ export function SupplierPromotionsPage() {
               <p className="promo-card__product"><strong>{p.product_name}</strong></p>
               {p.custom_headline ? <p className="promo-card__headline">"{p.custom_headline}"</p> : null}
               <div className="promo-card__meta">
-                <span>Rate: ${p.rate_usd}/7 days</span>
-                <span>Duration: {p.duration_days} days</span>
+                <span>Rate: ${p.rate_usd}<LocalizedText>{"/7 days"}</LocalizedText></span>
+                <span>Duration: {p.duration_days} <LocalizedText>{"days"}</LocalizedText></span>
                 {p.start_date && p.end_date ? (
                   <span>Active: {new Date(p.start_date).toLocaleDateString()} – {new Date(p.end_date).toLocaleDateString()}</span>
                 ) : null}
@@ -214,8 +211,7 @@ export function SupplierPromotionsPage() {
               <div className="promo-card__stats">
                 {p.impressions_count} impressions &nbsp;•&nbsp;
                 {p.clicks_count} clicks &nbsp;•&nbsp;
-                {p.orders_count} orders
-              </div>
+                {p.orders_count} <LocalizedText>{"orders"}</LocalizedText></div>
             </div>
           ))}
         </div>

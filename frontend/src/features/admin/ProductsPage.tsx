@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { apiClient } from "../../lib/apiClient";
 import { useQuery } from "@tanstack/react-query";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 function useAdminProducts(q: string, status: string, page: number) {
   return useQuery({
@@ -25,22 +26,22 @@ export function AdminProductsPage() {
   return (
     <div className="page">
       <div className="link-row" style={{ justifyContent: "space-between" }}>
-        <h1>Products</h1>
+        <h1><LocalizedText>{"Products"}</LocalizedText></h1>
         <Link to="/admin/products/new" className="button-link">New Product</Link>
       </div>
       <div className="filter-bar">
         <input placeholder="Search by name..." value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
         <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
-          <option value="">All statuses</option>
-          <option value="draft">Draft</option>
-          <option value="published">Published</option>
+          <option value=""><LocalizedText>{"All statuses"}</LocalizedText></option>
+          <option value="draft"><LocalizedText>{"Draft"}</LocalizedText></option>
+          <option value="published"><LocalizedText>{"Published"}</LocalizedText></option>
         </select>
       </div>
 
-      {isLoading ? <p>Loading...</p> : (
+      {isLoading ? <p><LocalizedText>{"Loading..."}</LocalizedText></p> : (
         <div className="table-scroll">
           <table className="page-table">
-            <thead><tr><th>Name</th><th>Category</th><th>Supplier</th><th>Price</th><th>Variants</th><th>Status</th><th /></tr></thead>
+            <thead><tr><th><LocalizedText>{"Name"}</LocalizedText></th><th>Category</th><th><LocalizedText>{"Supplier"}</LocalizedText></th><th><LocalizedText>{"Price"}</LocalizedText></th><th><LocalizedText>{"Variants"}</LocalizedText></th><th><LocalizedText>{"Status"}</LocalizedText></th><th /></tr></thead>
             <tbody>
               {data?.items.map((p) => (
                 <tr key={p.id}>
@@ -50,7 +51,7 @@ export function AdminProductsPage() {
                   <td>${p.base_price_usd}</td>
                   <td>{p.variant_count}</td>
                   <td>{p.status}</td>
-                  <td><Link to={`/admin/products/${p.id}`}>Edit</Link></td>
+                  <td><Link to={`/admin/products/${p.id}`}><LocalizedText>{"Edit"}</LocalizedText></Link></td>
                 </tr>
               ))}
             </tbody>
@@ -61,9 +62,9 @@ export function AdminProductsPage() {
 
       {data && data.total > data.page_size && (
         <div className="pagination">
-          <button type="button" disabled={page === 1} onClick={() => setPage((p) => p - 1)}>Previous</button>
-          <span>Page {page}</span>
-          <button type="button" disabled={page * data.page_size >= data.total} onClick={() => setPage((p) => p + 1)}>Next</button>
+          <button type="button" disabled={page === 1} onClick={() => setPage((p) => p - 1)}><LocalizedText>{"Previous"}</LocalizedText></button>
+          <span><LocalizedText>{"Page"}</LocalizedText> {page}</span>
+          <button type="button" disabled={page * data.page_size >= data.total} onClick={() => setPage((p) => p + 1)}><LocalizedText>{"Next"}</LocalizedText></button>
         </div>
       )}
     </div>

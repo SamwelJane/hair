@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { useExternalShipments } from "./hooks";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 export function ExternalShipmentsListPage() {
   const [q, setQ] = useState("");
@@ -9,20 +10,20 @@ export function ExternalShipmentsListPage() {
 
   return (
     <div className="page">
-      <h1>External Shipments</h1>
+      <h1><LocalizedText>{"External Shipments"}</LocalizedText></h1>
       <div className="filter-bar">
         <input
           placeholder="Search by tracking number or phone"
           value={q}
           onChange={(e) => { setQ(e.target.value); setPage(1); }}
         />
-        <Link to="/warehouse/external-shipments/new"><button type="button">New External Shipment</button></Link>
+        <Link to="/warehouse/external-shipments/new"><button type="button"><LocalizedText>{"New External Shipment"}</LocalizedText></button></Link>
       </div>
 
-      {isLoading ? <p>Loading...</p> : (
+      {isLoading ? <p><LocalizedText>{"Loading..."}</LocalizedText></p> : (
         <div className="table-scroll">
           <table className="page-table">
-            <thead><tr><th>Tracking #</th><th>Customer</th><th>Phone</th><th>Status</th></tr></thead>
+            <thead><tr><th><LocalizedText>{"Tracking #"}</LocalizedText></th><th><LocalizedText>{"Customer"}</LocalizedText></th><th><LocalizedText>{"Phone"}</LocalizedText></th><th><LocalizedText>{"Status"}</LocalizedText></th></tr></thead>
             <tbody>
               {data?.external_shipments.map((s) => (
                 <tr key={s.id}>
@@ -40,9 +41,9 @@ export function ExternalShipmentsListPage() {
 
       {data && data.total > data.page_size && (
         <div className="pagination">
-          <button type="button" disabled={page === 1} onClick={() => setPage((p) => p - 1)}>Previous</button>
-          <span>Page {page}</span>
-          <button type="button" disabled={page * data.page_size >= data.total} onClick={() => setPage((p) => p + 1)}>Next</button>
+          <button type="button" disabled={page === 1} onClick={() => setPage((p) => p - 1)}><LocalizedText>{"Previous"}</LocalizedText></button>
+          <span><LocalizedText>{"Page"}</LocalizedText> {page}</span>
+          <button type="button" disabled={page * data.page_size >= data.total} onClick={() => setPage((p) => p + 1)}><LocalizedText>{"Next"}</LocalizedText></button>
         </div>
       )}
     </div>

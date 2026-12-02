@@ -1,11 +1,12 @@
 import { useAdminPayments, useConfirmBankTransfer, useRejectBankTransfer } from "./hooks";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 export function AdminPaymentsPage() {
   const { data, isLoading } = useAdminPayments();
   const confirm = useConfirmBankTransfer();
   const reject = useRejectBankTransfer();
 
-  if (isLoading) return <div className="page">Loading...</div>;
+  if (isLoading) return <div className="page"><LocalizedText>{"Loading..."}</LocalizedText></div>;
 
   return (
     <div className="page">
@@ -15,7 +16,7 @@ export function AdminPaymentsPage() {
       <div className="table-scroll">
         <table className="page-table">
           <thead>
-            <tr><th>Order</th><th>Customer</th><th>Amount (KES)</th><th>Reference</th><th>Receipt Proof</th><th /></tr>
+            <tr><th><LocalizedText>{"Order"}</LocalizedText></th><th><LocalizedText>{"Customer"}</LocalizedText></th><th><LocalizedText>{"Amount (KES)"}</LocalizedText></th><th><LocalizedText>{"Reference"}</LocalizedText></th><th>Receipt Proof</th><th /></tr>
           </thead>
           <tbody>
             {data?.pending_bank_transfers.map((p) => (
@@ -36,8 +37,7 @@ export function AdminPaymentsPage() {
                     Confirm Received
                   </button>
                   <button type="button" className="danger" disabled={confirm.isPending || reject.isPending} onClick={() => reject.mutate(p.id)}>
-                    Reject
-                  </button>
+                    <LocalizedText>{"Reject"}</LocalizedText></button>
                 </td>
               </tr>
             ))}
@@ -50,7 +50,7 @@ export function AdminPaymentsPage() {
       <p className="muted">M-Pesa payments confirm automatically via Safaricom callback — shown for reconciliation.</p>
       <div className="table-scroll">
         <table className="page-table">
-          <thead><tr><th>Order</th><th>Customer</th><th>Amount (KES)</th><th>Status</th><th>Receipt</th></tr></thead>
+          <thead><tr><th><LocalizedText>{"Order"}</LocalizedText></th><th><LocalizedText>{"Customer"}</LocalizedText></th><th><LocalizedText>{"Amount (KES)"}</LocalizedText></th><th><LocalizedText>{"Status"}</LocalizedText></th><th>Receipt</th></tr></thead>
           <tbody>
             {data?.mpesa_payments.map((p) => (
               <tr key={p.id}>
@@ -68,7 +68,7 @@ export function AdminPaymentsPage() {
       <h2>Recent Bank Transfer History</h2>
       <div className="table-scroll">
         <table className="page-table">
-          <thead><tr><th>Order</th><th>Customer</th><th>Amount (KES)</th><th>Status</th><th>Reference</th><th>By</th></tr></thead>
+          <thead><tr><th><LocalizedText>{"Order"}</LocalizedText></th><th><LocalizedText>{"Customer"}</LocalizedText></th><th><LocalizedText>{"Amount (KES)"}</LocalizedText></th><th><LocalizedText>{"Status"}</LocalizedText></th><th><LocalizedText>{"Reference"}</LocalizedText></th><th>By</th></tr></thead>
           <tbody>
             {data?.resolved_bank_transfers.map((p) => (
               <tr key={p.id}>

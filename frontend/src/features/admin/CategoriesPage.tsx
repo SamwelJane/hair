@@ -6,6 +6,7 @@ import {
   useUpdateCategory,
   useUploadCategoryImage,
 } from "./hooks";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 export function AdminCategoriesPage() {
   const { data: categories, isLoading } = useAdminCategories();
@@ -44,12 +45,12 @@ export function AdminCategoriesPage() {
     setEditingId(null);
   }
 
-  if (isLoading) return <div className="page">Loading...</div>;
+  if (isLoading) return <div className="page"><LocalizedText>{"Loading..."}</LocalizedText></div>;
 
   return (
     <div className="page narrow">
-      <h1>Categories</h1>
-      <p className="muted">Mark a category "Featured" with an image to show it in the homepage's Shop by Category grid.</p>
+      <h1><LocalizedText>{"Categories"}</LocalizedText></h1>
+      <p className="muted"><LocalizedText>{"Mark a category \"Featured\" with an image to show it in the homepage's Shop by Category grid."}</LocalizedText></p>
       {error && <p className="error">{error}</p>}
       <ul className="order-item-list">
         {categories?.map((c) => (
@@ -57,12 +58,11 @@ export function AdminCategoriesPage() {
             <div className="link-row" style={{ justifyContent: "space-between" }}>
               <span>
                 {c.image_url ? <img src={c.image_url} alt="" style={{ width: 32, height: 32, borderRadius: "50%", objectFit: "cover", marginRight: "0.5rem", verticalAlign: "middle" }} /> : null}
-                {c.name} {c.is_featured && <span className="badge">Featured</span>}
+                {c.name} {c.is_featured && <span className="badge"><LocalizedText>{"Featured"}</LocalizedText></span>}
               </span>
               <span className="link-row">
                 <label className="link-button" style={{ cursor: "pointer" }}>
-                  Upload image
-                  <input
+                  <LocalizedText>{"Upload image"}</LocalizedText><input
                     type="file"
                     accept="image/*"
                     style={{ display: "none" }}
@@ -72,8 +72,8 @@ export function AdminCategoriesPage() {
                     }}
                   />
                 </label>
-                <button type="button" onClick={() => startEdit(c)}>Edit</button>
-                <button type="button" className="danger" onClick={() => void handleDelete(c.id)}>Delete</button>
+                <button type="button" onClick={() => startEdit(c)}><LocalizedText>{"Edit"}</LocalizedText></button>
+                <button type="button" className="danger" onClick={() => void handleDelete(c.id)}><LocalizedText>{"Delete"}</LocalizedText></button>
               </span>
             </div>
             {editingId === c.id && (
@@ -85,16 +85,15 @@ export function AdminCategoriesPage() {
                     checked={editForm.is_featured}
                     onChange={(e) => setEditForm({ ...editForm, is_featured: e.target.checked })}
                   />
-                  Featured
-                </label>
+                  <LocalizedText>{"Featured"}</LocalizedText></label>
                 <input
                   type="number"
                   style={{ width: "5rem" }}
                   value={editForm.sort_order}
                   onChange={(e) => setEditForm({ ...editForm, sort_order: Number(e.target.value) })}
                 />
-                <button type="submit" disabled={updateCategory.isPending}>Save</button>
-                <button type="button" className="danger" onClick={() => setEditingId(null)}>Cancel</button>
+                <button type="submit" disabled={updateCategory.isPending}><LocalizedText>{"Save"}</LocalizedText></button>
+                <button type="button" className="danger" onClick={() => setEditingId(null)}><LocalizedText>{"Cancel"}</LocalizedText></button>
               </form>
             )}
           </li>
@@ -102,7 +101,7 @@ export function AdminCategoriesPage() {
       </ul>
       <form onSubmit={handleCreate} className="link-row" style={{ marginTop: "1rem" }}>
         <input placeholder="New category name" required value={name} onChange={(e) => setName(e.target.value)} />
-        <button type="submit">Add</button>
+        <button type="submit"><LocalizedText>{"Add"}</LocalizedText></button>
       </form>
     </div>
   );

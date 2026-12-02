@@ -21,6 +21,7 @@ class ConsolidationCreateRequest(BaseModel):
 
 class AddPackageToConsolidationRequest(BaseModel):
     package_id: uuid.UUID
+    handling_mode: str | None = Field(default=None, pattern="^(TRANSIT|IMPORT_REEXPORT)$")
 
 
 class MarkInTransitRequest(BaseModel):
@@ -65,6 +66,7 @@ class ConsolidationOut(BaseModel):
     consolidation_code: str
     shipment_code: str | None
     origin_warehouse_id: uuid.UUID
+    origin_country_code: str = "VN"
     destination_warehouse_id: uuid.UUID | None
     destination_country_code: str = "KE"
     freight_method: str | None
@@ -87,6 +89,7 @@ class ConsolidationOut(BaseModel):
 class ConsolidationListItemOut(BaseModel):
     id: uuid.UUID
     consolidation_code: str
+    origin_country_code: str = "VN"
     destination_country_code: str = "KE"
     status: ConsolidationStatus
     total_weight_grams: int

@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "../../lib/apiClient";
+import { useLocale } from "../../lib/i18n/useLocale";
 
 export interface ProductFilters {
   category?: string;
@@ -9,8 +10,9 @@ export interface ProductFilters {
 }
 
 export function useProducts(filters: ProductFilters) {
+  const { locale } = useLocale();
   return useQuery({
-    queryKey: ["products", filters],
+    queryKey: ["products", locale, filters],
     queryFn: async () => {
       const { data, error } = await apiClient.GET("/products", { params: { query: filters } });
       if (error) throw error;
@@ -20,8 +22,9 @@ export function useProducts(filters: ProductFilters) {
 }
 
 export function useCategories() {
+  const { locale } = useLocale();
   return useQuery({
-    queryKey: ["categories"],
+    queryKey: ["categories", locale],
     queryFn: async () => {
       const { data, error } = await apiClient.GET("/categories", {});
       if (error) throw error;
@@ -32,8 +35,9 @@ export function useCategories() {
 }
 
 export function useProductDetail(slug: string | undefined) {
+  const { locale } = useLocale();
   return useQuery({
-    queryKey: ["product", slug],
+    queryKey: ["product", locale, slug],
     enabled: !!slug,
     queryFn: async () => {
       const { data, error } = await apiClient.GET("/products/{slug}", { params: { path: { slug: slug! } } });

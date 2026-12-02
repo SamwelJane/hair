@@ -10,7 +10,12 @@ import { RequireAuth } from "./RequireAuth";
 const HomePage = lazyNamed(() => import("../features/homepage/HomePage"), "HomePage");
 const ProductsPage = lazyNamed(() => import("../features/catalog/ProductsPage"), "ProductsPage");
 const ProductDetailPage = lazyNamed(() => import("../features/catalog/ProductDetailPage"), "ProductDetailPage");
-const GuidesPage = lazyNamed(() => import("../features/catalog/GuidesPage"), "GuidesPage");
+const GuidesPage = lazyNamed(() => import("../features/guides/GuidesPage"), "GuidesPage");
+const GuideTopicPage = lazyNamed(() => import("../features/guides/GuideTopicPage"), "GuideTopicPage");
+const SupplierGuidesPage = lazyNamed(() => import("../features/guides/SupplierGuidePages"), "SupplierGuideManagementPage");
+const SupplierGuideEditorPage = lazyNamed(() => import("../features/guides/SupplierGuidePages"), "SupplierGuideEditorPage");
+const AdminGuidesPage = lazyNamed(() => import("../features/guides/AdminGuidePages"), "AdminGuideManagementPage");
+const AdminGuideEditorPage = lazyNamed(() => import("../features/guides/AdminGuidePages"), "AdminGuideEditorPage");
 const CartPage = lazyNamed(() => import("../features/cart/CartPage"), "CartPage");
 const CheckoutPage = lazyNamed(() => import("../features/checkout/CheckoutPage"), "CheckoutPage");
 const ConfirmationPage = lazyNamed(() => import("../features/checkout/ConfirmationPage"), "ConfirmationPage");
@@ -59,6 +64,7 @@ const AdminExchangeRatePage = lazyNamed(() => import("../features/admin/settings
 const AdminPricingSettingsPage = lazyNamed(() => import("../features/admin/settings/PricingSettingsPage"), "AdminPricingSettingsPage");
 const AdminShippingRulesPage = lazyNamed(() => import("../features/admin/settings/ShippingRulesPage"), "AdminShippingRulesPage");
 const AdminDiscountCodesPage = lazyNamed(() => import("../features/admin/settings/DiscountCodesPage"), "AdminDiscountCodesPage");
+const AdminHubLocationsPage = lazyNamed(() => import("../features/admin/HubLocationsPage"), "HubLocationsPage");
 
 // Warehouse & Kenya Ops
 const WarehouseDashboardPage = lazyNamed(() => import("../features/warehouse/DashboardPage"), "WarehouseDashboardPage");
@@ -91,6 +97,7 @@ export const router = createBrowserRouter([
       { path: "products", element: withSuspense(<ProductsPage />) },
       { path: "products/:slug", element: withSuspense(<ProductDetailPage />) },
       { path: "guides", element: withSuspense(<GuidesPage />) },
+      { path: "guides/:slug", element: withSuspense(<GuideTopicPage />) },
       { path: "cart", element: withSuspense(<CartPage />) },
       { path: "checkout", element: withSuspense(<CheckoutPage />) },
       { path: "checkout/confirmation/:orderNumber", element: withSuspense(<ConfirmationPage />) },
@@ -119,6 +126,9 @@ export const router = createBrowserRouter([
       { path: "products/new", element: withSuspense(<SupplierProductFormPage />) },
       { path: "products/:productId", element: withSuspense(<SupplierProductFormPage />) },
       { path: "promotions", element: withSuspense(<SupplierPromotionsPage />) },
+      { path: "guides", element: withSuspense(<SupplierGuidesPage />) },
+      { path: "guides/new", element: withSuspense(<SupplierGuideEditorPage />) },
+      { path: "guides/:guideId", element: withSuspense(<SupplierGuideEditorPage />) },
       { path: "messages", element: withSuspense(<MessagesInboxPage />) },
     ],
   },
@@ -132,6 +142,9 @@ export const router = createBrowserRouter([
       { path: "products", element: withSuspense(<AdminProductsPage />) },
       { path: "products/new", element: withSuspense(<AdminProductFormPage />) },
       { path: "products/:productId", element: withSuspense(<AdminProductFormPage />) },
+      { path: "guides", element: withSuspense(<AdminGuidesPage />) },
+      { path: "guides/new", element: withSuspense(<AdminGuideEditorPage />) },
+      { path: "guides/:guideId", element: withSuspense(<AdminGuideEditorPage />) },
       { path: "categories", element: withSuspense(<AdminCategoriesPage />) },
       { path: "homepage/banners", element: withSuspense(<AdminHomepageBannersPage />) },
       { path: "homepage/products", element: withSuspense(<AdminHomepageProductPlacementsPage />) },
@@ -149,6 +162,7 @@ export const router = createBrowserRouter([
       { path: "settings/exchange-rate", element: withSuspense(<AdminExchangeRatePage />) },
       { path: "settings/pricing", element: withSuspense(<AdminPricingSettingsPage />) },
       { path: "settings/shipping-rules", element: withSuspense(<AdminShippingRulesPage />) },
+      { path: "settings/hub-locations", element: withSuspense(<AdminHubLocationsPage />) },
       { path: "settings/discount-codes", element: withSuspense(<AdminDiscountCodesPage />) },
     ],
   },

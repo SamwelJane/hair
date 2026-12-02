@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CountryFlagSvg } from "../../../components/CountryFlagSvg";
 import { apiClient } from "../../../lib/apiClient";
+import { LocalizedText } from "../../../lib/i18n/LocalizedText";
 
 export function AdminShippingRulesPage() {
   const queryClient = useQueryClient();
@@ -66,14 +67,14 @@ export function AdminShippingRulesPage() {
     },
   });
 
-  if (isLoading) return <div className="page">Loading...</div>;
+  if (isLoading) return <div className="page"><LocalizedText>{"Loading..."}</LocalizedText></div>;
 
   return (
     <div className="page">
       <h1>Shipping &amp; Country Corridor Rules</h1>
       <div className="table-scroll">
         <table className="page-table">
-          <thead><tr><th>Country</th><th>Currency</th><th>Base Fee</th><th>Per kg</th><th>Customs %</th><th>FX Spread</th><th>Est. Days</th><th /></tr></thead>
+          <thead><tr><th><LocalizedText>{"Country"}</LocalizedText></th><th>Currency</th><th>Base Fee</th><th>Per kg</th><th>Customs %</th><th>FX Spread</th><th>Est. Days</th><th /></tr></thead>
           <tbody>
             {rules?.map((r) => (
               <tr key={r.country_code}>
@@ -89,7 +90,7 @@ export function AdminShippingRulesPage() {
                 <td>{r.customs_rate_pct}%</td>
                 <td>{r.fx_spread_pct}%</td>
                 <td>{r.estimated_days_min}-{r.estimated_days_max}</td>
-                <td><button type="button" className="danger" onClick={() => remove.mutate(r.country_code)}>Delete</button></td>
+                <td><button type="button" className="danger" onClick={() => remove.mutate(r.country_code)}><LocalizedText>{"Delete"}</LocalizedText></button></td>
               </tr>
             ))}
           </tbody>
@@ -98,7 +99,7 @@ export function AdminShippingRulesPage() {
 
       <h2>Add / Update Country Rule</h2>
       <form onSubmit={(e) => { e.preventDefault(); upsert.mutate(); }} className="auth-form">
-        <label>Country code<input required maxLength={2} value={countryCode} onChange={(e) => setCountryCode(e.target.value.toUpperCase())} /></label>
+        <label><LocalizedText>{"Country code"}</LocalizedText><input required maxLength={2} value={countryCode} onChange={(e) => setCountryCode(e.target.value.toUpperCase())} /></label>
         <label>Country name<input required value={countryName} onChange={(e) => setCountryName(e.target.value)} /></label>
         <label>Currency code<input required maxLength={3} value={currencyCode} onChange={(e) => setCurrencyCode(e.target.value.toUpperCase())} /></label>
         <label>Currency symbol<input required maxLength={12} value={currencySymbol} onChange={(e) => setCurrencySymbol(e.target.value)} /></label>

@@ -3,13 +3,15 @@ import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, TextIn
 import { useRouter } from "expo-router";
 import { useCart, useRemoveCartItem, useUpdateCartItem } from "../../features/cart/hooks";
 import { colors } from "../../lib/theme";
+import { useLocale } from "../../lib/i18n/useLocale";
 
 function TrackOrderBox() {
+  const { t } = useLocale();
   const router = useRouter();
   const [trackingNumber, setTrackingNumber] = useState("");
   return (
     <View style={styles.trackBox}>
-      <Text style={styles.muted}>Have a tracking number?</Text>
+      <Text style={styles.muted}>{t("Have a tracking number?")}</Text>
       <View style={styles.trackRow}>
         <TextInput
           style={[styles.qtyInput, { flex: 1, width: undefined }]}
@@ -22,7 +24,7 @@ function TrackOrderBox() {
           disabled={!trackingNumber}
           onPress={() => router.push(`/track/${trackingNumber.trim()}`)}
         >
-          <Text style={styles.checkoutButtonText}>Track</Text>
+          <Text style={styles.checkoutButtonText}>{t("Track")}</Text>
         </Pressable>
       </View>
     </View>
@@ -30,6 +32,7 @@ function TrackOrderBox() {
 }
 
 export default function CartScreen() {
+  const { t } = useLocale();
   const router = useRouter();
   const { data: cart, isLoading } = useCart();
   const updateItem = useUpdateCartItem();
@@ -43,7 +46,7 @@ export default function CartScreen() {
   if (items.length === 0) {
     return (
       <View style={styles.container}>
-        <Text style={styles.muted}>Your cart is empty.</Text>
+        <Text style={styles.muted}>{t("Your cart is empty.")}</Text>
         <TrackOrderBox />
       </View>
     );
@@ -61,7 +64,7 @@ export default function CartScreen() {
             <View style={{ flex: 1 }}>
               <Text style={styles.name}>{item.name}</Text>
               {item.variant_label && <Text style={styles.muted}>{item.variant_label}</Text>}
-              <Text style={styles.price}>${item.unit_price_usd} each</Text>
+              <Text style={styles.price}>${item.unit_price_usd} {t("each")}</Text>
             </View>
             <TextInput
               style={styles.qtyInput}
@@ -70,14 +73,14 @@ export default function CartScreen() {
               onEndEditing={(e) => updateItem.mutate({ itemId: item.id, quantity: Number(e.nativeEvent.text) || 1 })}
             />
             <Pressable onPress={() => removeItem.mutate(item.id)}>
-              <Text style={styles.remove}>Remove</Text>
+              <Text style={styles.remove}>{t("Remove")}</Text>
             </Pressable>
           </View>
         )}
       />
-      <Text style={styles.total}>Total: ${total.toFixed(2)}</Text>
+      <Text style={styles.total}>{t("Total")}: ${total.toFixed(2)}</Text>
       <Pressable style={styles.checkoutButton} onPress={() => router.push("/checkout")}>
-        <Text style={styles.checkoutButtonText}>Proceed to Checkout</Text>
+        <Text style={styles.checkoutButtonText}>{t("Complete checkout")}</Text>
       </Pressable>
       <TrackOrderBox />
     </View>

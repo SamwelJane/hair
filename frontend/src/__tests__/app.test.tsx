@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "../lib/auth/AuthContext";
 import { Code39BarcodeSvg } from "../components/QrCodeSvg";
@@ -10,6 +10,7 @@ import { ChatWidget } from "../components/ChatWidget";
 import { PrivacyPage } from "../features/legal/PrivacyPage";
 import { TermsPage } from "../features/legal/TermsPage";
 import { GuidesPage } from "../features/catalog/GuidesPage";
+import { GuideTopicPage } from "../features/guides/GuideTopicPage";
 import { NotFoundPage } from "../features/legal/NotFoundPage";
 import { ProductCard } from "../features/catalog/ProductCard";
 import { FALLBACK_COUNTRIES, formatLocalFromUsd } from "../lib/i18n/currency";
@@ -23,6 +24,19 @@ function renderInProviders(ui: React.ReactElement) {
     <QueryClientProvider client={qc}>
       <AuthProvider>
         <MemoryRouter>{ui}</MemoryRouter>
+      </AuthProvider>
+    </QueryClientProvider>,
+  );
+}
+
+function renderGuideTopic(slug: string) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return renderToStaticMarkup(
+    <QueryClientProvider client={qc}>
+      <AuthProvider>
+        <MemoryRouter initialEntries={[`/guides/${slug}`]}>
+          <Routes><Route path="/guides/:slug" element={<GuideTopicPage />} /></Routes>
+        </MemoryRouter>
       </AuthProvider>
     </QueryClientProvider>,
   );
@@ -82,9 +96,21 @@ describe("Frontend components & domain coverage", () => {
     expect(terms).toContain("Ready-to-Ship");
 
     const guides = renderInProviders(<GuidesPage />);
-    expect(guides).toContain("Raw Single Donor");
-    expect(guides).toContain("Super Double Drawn");
-    expect(guides).toContain("HD Lace");
+    expect(guides).toContain("Find hair that fits your life");
+    expect(guides).toContain("Learn one step at a time");
+    expect(guides).toContain("quality-fullness");
+
+    const qualityGuide = renderGuideTopic("quality-fullness");
+    expect(qualityGuide).toContain("Treat labels as a starting point");
+    expect(qualityGuide).toContain("seller-specific labels");
+    expect(qualityGuide).toContain('role="img"');
+
+    const fitGuide = renderGuideTopic("lace-and-fit");
+    expect(fitGuide).toContain("Measure first; use the product’s chart");
+    expect(fitGuide).toContain("Guide breadcrumb");
+
+    expect(fr.guides.topics.choose.title).toContain("Choisir");
+    expect(vi.guides.topics.care.title).toContain("Chăm sóc");
 
     const notFound = renderInProviders(<NotFoundPage />);
     expect(notFound).toContain("Page not found");

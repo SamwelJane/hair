@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useAddresses, useCreateAddress, useDeleteAddress, useSetDefaultAddress } from "./hooks";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 export function AddressesPage() {
   const { data: addresses, isLoading } = useAddresses();
@@ -35,42 +36,41 @@ export function AddressesPage() {
 
   return (
     <div className="page narrow">
-      <h1>Saved Addresses</h1>
+      <h1><LocalizedText>{"Saved Addresses"}</LocalizedText></h1>
 
-      {isLoading && <p>Loading...</p>}
+      {isLoading && <p><LocalizedText>{"Loading..."}</LocalizedText></p>}
       <div className="address-list">
         {addresses?.map((a) => (
           <div key={a.id} className="address-card">
-            <p><strong>{a.label || a.full_name}</strong> {a.is_default && <span className="badge">Default</span>}</p>
+            <p><strong>{a.label || a.full_name}</strong> {a.is_default && <span className="badge"><LocalizedText>{"Default"}</LocalizedText></span>}</p>
             <p className="muted">
               {a.full_name} · {a.line1}{a.line2 ? `, ${a.line2}` : ""}, {a.city}, {a.country_code} {a.postal_code ?? ""} · {a.phone}
             </p>
             <div className="link-row">
               {!a.is_default && (
-                <button type="button" onClick={() => setDefault.mutate(a.id)}>Set as default</button>
+                <button type="button" onClick={() => setDefault.mutate(a.id)}><LocalizedText>{"Set as default"}</LocalizedText></button>
               )}
-              <button type="button" className="danger" onClick={() => deleteAddress.mutate(a.id)}>Delete</button>
+              <button type="button" className="danger" onClick={() => deleteAddress.mutate(a.id)}><LocalizedText>{"Delete"}</LocalizedText></button>
             </div>
           </div>
         ))}
-        {addresses?.length === 0 && <p>No saved addresses yet.</p>}
+        {addresses?.length === 0 && <p><LocalizedText>{"No saved addresses yet."}</LocalizedText></p>}
       </div>
 
-      <h2>Add Address</h2>
+      <h2><LocalizedText>{"Add Address"}</LocalizedText></h2>
       <form onSubmit={handleAdd} className="auth-form">
-        <label>Label (e.g. Home, Office)<input value={label} onChange={(e) => setLabel(e.target.value)} /></label>
-        <label>Full name<input required value={fullName} onChange={(e) => setFullName(e.target.value)} /></label>
-        <label>Address line 1<input required value={line1} onChange={(e) => setLine1(e.target.value)} /></label>
-        <label>Address line 2<input value={line2} onChange={(e) => setLine2(e.target.value)} /></label>
-        <label>City<input required value={city} onChange={(e) => setCity(e.target.value)} /></label>
-        <label>Country code<input required maxLength={2} value={countryCode} onChange={(e) => setCountryCode(e.target.value)} /></label>
-        <label>Postal code<input value={postalCode} onChange={(e) => setPostalCode(e.target.value)} /></label>
-        <label>Phone<input required value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
+        <label><LocalizedText>{"Label (e.g. Home, Office)"}</LocalizedText><input value={label} onChange={(e) => setLabel(e.target.value)} /></label>
+        <label><LocalizedText>{"Full name"}</LocalizedText><input required value={fullName} onChange={(e) => setFullName(e.target.value)} /></label>
+        <label><LocalizedText>{"Address line 1"}</LocalizedText><input required value={line1} onChange={(e) => setLine1(e.target.value)} /></label>
+        <label><LocalizedText>{"Address line 2"}</LocalizedText><input value={line2} onChange={(e) => setLine2(e.target.value)} /></label>
+        <label><LocalizedText>{"City"}</LocalizedText><input required value={city} onChange={(e) => setCity(e.target.value)} /></label>
+        <label><LocalizedText>{"Country code"}</LocalizedText><input required maxLength={2} value={countryCode} onChange={(e) => setCountryCode(e.target.value)} /></label>
+        <label><LocalizedText>{"Postal code"}</LocalizedText><input value={postalCode} onChange={(e) => setPostalCode(e.target.value)} /></label>
+        <label><LocalizedText>{"Phone"}</LocalizedText><input required value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
         <label className="checkbox-label">
           <input type="checkbox" checked={isDefault} onChange={(e) => setIsDefault(e.target.checked)} />
-          Set as default address
-        </label>
-        <button type="submit" disabled={createAddress.isPending}>Save Address</button>
+          <LocalizedText>{"Set as default address"}</LocalizedText></label>
+        <button type="submit" disabled={createAddress.isPending}><LocalizedText>{"Save Address"}</LocalizedText></button>
       </form>
     </div>
   );

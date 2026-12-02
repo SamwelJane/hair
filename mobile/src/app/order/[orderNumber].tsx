@@ -3,12 +3,15 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useCancelOrder, useOrder, useRequestReturn, useSubmitReview } from "../../features/orders/hooks";
 import { colors } from "../../lib/theme";
+import { useLocale } from "../../lib/i18n/useLocale";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 const CANCELLABLE_STATUSES = new Set([
   "PENDING_PAYMENT", "PAID", "SENT_TO_SUPPLIER", "SUPPLIER_PROCESSING", "READY_FOR_PICKUP", "RECEIVED_AT_OFFICE",
 ]);
 
 export default function OrderDetailScreen() {
+  const { t, statusLabel } = useLocale();
   const { orderNumber } = useLocalSearchParams<{ orderNumber: string }>();
   const router = useRouter();
   const { data: order, isLoading } = useOrder(orderNumber);
@@ -22,7 +25,7 @@ export default function OrderDetailScreen() {
   const [submittedProducts, setSubmittedProducts] = useState<Set<string>>(new Set());
 
   if (isLoading) return <ActivityIndicator style={{ marginTop: 40 }} />;
-  if (!order) return <Text style={styles.muted}>Order not found.</Text>;
+  if (!order) return <Text style={styles.muted}>{t("Order not found.")}</Text>;
 
   const canCancel = CANCELLABLE_STATUSES.has(order.status);
   const isDelivered = order.status === "DELIVERED";
@@ -31,18 +34,18 @@ export default function OrderDetailScreen() {
   return (
     <ScrollView style={styles.container}>
       <Stack.Screen options={{ title: `Order ${orderNumber}`, headerShown: true }} />
-      <Text style={styles.badge}>{order.status.replaceAll("_", " ")}</Text>
+      <Text style={styles.badge}>{statusLabel(order.status)}</Text>
       <Pressable onPress={() => router.push(`/track/${order.tracking_number}`)}>
-        <Text style={styles.trackingLine}>Tracking number: <Text style={{ color: colors.accent }}>{order.tracking_number}</Text></Text>
+        <Text style={styles.trackingLine}><LocalizedText>{"Tracking number:"}</LocalizedText> <Text style={{ color: colors.accent }}>{order.tracking_number}</Text></Text>
       </Pressable>
 
       {order.packages.length > 0 && (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Packages</Text>
+          <Text style={styles.sectionTitle}><LocalizedText>{"Packages"}</LocalizedText></Text>
           {order.packages.map((pkg) => (
             <View key={pkg.package_code} style={styles.itemRow}>
               <Text>{pkg.package_code}</Text>
-              <Text>{pkg.status.replaceAll("_", " ")}</Text>
+              <Text>{statusLabel(pkg.status)}</Text>
             </View>
           ))}
         </View>
@@ -54,17 +57,17 @@ export default function OrderDetailScreen() {
           <Text>${item.line_total_usd}</Text>
         </View>
       ))}
-      <Text style={styles.total}>Total: ${order.total_amount_usd}</Text>
+      <Text style={styles.total}><LocalizedText>{"Total: $"}</LocalizedText>{order.total_amount_usd}</Text>
 
       {canCancel && (
         <Pressable style={styles.dangerButton} onPress={() => cancelOrder.mutate(order.order_number)} disabled={cancelOrder.isPending}>
-          <Text style={styles.dangerButtonText}>Cancel Order</Text>
+          <Text style={styles.dangerButtonText}><LocalizedText>{"Cancel Order"}</LocalizedText></Text>
         </Pressable>
       )}
 
       {isDelivered && (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Request a Return</Text>
+          <Text style={styles.sectionTitle}><LocalizedText>{"Request a Return"}</LocalizedText></Text>
           {returnSubmitted || requestReturn.isSuccess ? (
             <Text>Your return request has been submitted.</Text>
           ) : (
@@ -81,7 +84,7 @@ export default function OrderDetailScreen() {
                 onPress={async () => { await requestReturn.mutateAsync({ order_id: order.id, reason: returnReason }); setReturnSubmitted(true); }}
                 disabled={requestReturn.isPending || !returnReason}
               >
-                <Text style={styles.buttonText}>Request Return</Text>
+                <Text style={styles.buttonText}><LocalizedText>{"Request Return"}</LocalizedText></Text>
               </Pressable>
             </>
           )}
@@ -90,7 +93,7 @@ export default function OrderDetailScreen() {
 
       {isDelivered && (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Reviews</Text>
+          <Text style={styles.sectionTitle}><LocalizedText>{"Reviews"}</LocalizedText></Text>
           {uniqueProducts.map((item) => {
             const done = submittedProducts.has(item.product_id);
             return (
@@ -115,7 +118,7 @@ export default function OrderDetailScreen() {
                         setSubmittedProducts((prev) => new Set(prev).add(item.product_id));
                       }}
                     >
-                      <Text style={styles.buttonText}>Submit Review</Text>
+                      <Text style={styles.buttonText}><LocalizedText>{"Submit Review"}</LocalizedText></Text>
                     </Pressable>
                   </>
                 )}

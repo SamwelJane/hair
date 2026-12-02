@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { useCancelOrder, useOrder, useRequestReturn, useSubmitReview } from "../orders/hooks";
+import { useLocale } from "../../lib/i18n/useLocale";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 // Mirrors order_state_machine.TRANSITIONS in backend.
 const CANCELLABLE_STATUSES = new Set([
@@ -8,6 +10,7 @@ const CANCELLABLE_STATUSES = new Set([
 ]);
 
 export function OrderDetailPage() {
+  const { statusLabel, formatNumber } = useLocale();
   const { orderNumber } = useParams<{ orderNumber: string }>();
   const { data: order, isLoading } = useOrder(orderNumber);
   const cancelOrder = useCancelOrder();
@@ -19,8 +22,8 @@ export function OrderDetailPage() {
   const [reviewDrafts, setReviewDrafts] = useState<Record<string, { rating: number; body: string }>>({});
   const [submittedProductIds, setSubmittedProductIds] = useState<Set<string>>(new Set());
 
-  if (isLoading) return <div className="page">Loading...</div>;
-  if (!order) return <div className="page">Order not found.</div>;
+  if (isLoading) return <div className="page"><LocalizedText>{"Loading..."}</LocalizedText></div>;
+  if (!order) return <div className="page"><LocalizedText>{"Order not found."}</LocalizedText></div>;
 
   const hasArrivedPackage = order.packages.some((p) => p.status !== "EXPECTED");
   const canCancel = CANCELLABLE_STATUSES.has(order.status) && !hasArrivedPackage;
@@ -42,9 +45,9 @@ export function OrderDetailPage() {
 
   return (
     <div className="page narrow">
-      <h1>Order {order.order_number}</h1>
+      <h1><LocalizedText>{"Order"}</LocalizedText> {order.order_number}</h1>
       <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap", marginBottom: "0.5rem" }}>
-        <span className="badge">{order.status.replaceAll("_", " ")}</span>
+        <span className="badge">{statusLabel(order.status)}</span>
         <button
           type="button"
           onClick={() => {
@@ -60,37 +63,36 @@ export function OrderDetailPage() {
             );
           }}
         >
-          Message Order Desk
-        </button>
+          <LocalizedText>{"Message Order Desk"}</LocalizedText></button>
       </div>
       <p className="muted">
-        Tracking number: <Link to={`/track/${order.tracking_number}`}>{order.tracking_number}</Link>
+        <LocalizedText>{"Tracking number:"}</LocalizedText> <Link to={`/track/${order.tracking_number}`}>{order.tracking_number}</Link>
       </p>
 
       {order.status === "PENDING_PAYMENT" && (
         <div className="callout">
           <p style={{ margin: 0 }}>
-            Payment pending. <Link to={`/checkout/confirmation/${order.order_number}`}>View payment instructions &amp; upload receipt →</Link>
+            <LocalizedText>{"Payment pending."}</LocalizedText> <Link to={`/checkout/confirmation/${order.order_number}`}><LocalizedText>{"View payment instructions & upload receipt →"}</LocalizedText></Link>
           </p>
         </div>
       )}
 
       {order.status === "CANCELLED" && (
         <div className="callout">
-          <h2 style={{ marginTop: 0 }}>Cancellation &amp; Refund Summary</h2>
-          <p className="muted">Cancellation Fee: ${order.cancellation_fee_usd ?? "0.00"}</p>
-          <p className="total" style={{ margin: 0 }}>Refundable Amount: ${order.refund_amount_usd ?? "0.00"}</p>
+          <h2 style={{ marginTop: 0 }}><LocalizedText>{"Cancellation & Refund Summary"}</LocalizedText></h2>
+          <p className="muted"><LocalizedText>{"Cancellation Fee: $"}</LocalizedText>{order.cancellation_fee_usd ?? "0.00"}</p>
+          <p className="total" style={{ margin: 0 }}><LocalizedText>{"Refundable Amount: $"}</LocalizedText>{order.refund_amount_usd ?? "0.00"}</p>
         </div>
       )}
 
       {order.packages.length > 0 && (
         <div className="callout">
-          <h2>Packages</h2>
+          <h2><LocalizedText>{"Packages"}</LocalizedText></h2>
           <ul className="order-item-list">
             {order.packages.map((pkg) => (
               <li key={pkg.package_code}>
                 <span>{pkg.package_code}</span>
-                <span className="badge">{pkg.status.replaceAll("_", " ")}</span>
+                <span className="badge">{statusLabel(pkg.status)}</span>
               </li>
             ))}
           </ul>
@@ -108,17 +110,17 @@ export function OrderDetailPage() {
       </ul>
 
       <div className="callout">
-        <div className="summary-row"><span>Subtotal</span><span>${order.subtotal_usd}</span></div>
-        <div className="summary-row"><span>Packaging</span><span>${order.packaging_fee_usd}</span></div>
-        <div className="summary-row"><span>Shipping</span><span>${order.shipping_fee_usd}</span></div>
-        <div className="summary-row"><span>Handling</span><span>${order.handling_fee_usd}</span></div>
-        <div className="summary-row"><span>Customs Estimate</span><span>${order.customs_estimate_usd}</span></div>
+        <div className="summary-row"><span><LocalizedText>{"Subtotal"}</LocalizedText></span><span>${order.subtotal_usd}</span></div>
+        <div className="summary-row"><span><LocalizedText>{"Packaging"}</LocalizedText></span><span>${order.packaging_fee_usd}</span></div>
+        <div className="summary-row"><span><LocalizedText>{"Shipping"}</LocalizedText></span><span>${order.shipping_fee_usd}</span></div>
+        <div className="summary-row"><span><LocalizedText>{"Handling"}</LocalizedText></span><span>${order.handling_fee_usd}</span></div>
+        <div className="summary-row"><span><LocalizedText>{"Customs Estimate"}</LocalizedText></span><span>${order.customs_estimate_usd}</span></div>
         <div className="summary-row summary-row--total">
-          <span>Total</span>
+          <span><LocalizedText>{"Total"}</LocalizedText></span>
           <span>
             ${order.total_amount_usd}
             {order.total_amount_kes && (
-              <span className="summary-kes"> / KES {Math.round(Number(order.total_amount_kes)).toLocaleString("en-KE")}</span>
+              <span className="summary-kes"> / KES {formatNumber(Math.round(Number(order.total_amount_kes)))}</span>
             )}
           </span>
         </div>
@@ -144,9 +146,9 @@ export function OrderDetailPage() {
 
       {isDelivered && (
         <div className="callout" style={{ marginTop: "1rem" }}>
-          <h2>Request a Return</h2>
+          <h2><LocalizedText>{"Request a Return"}</LocalizedText></h2>
           {returnSubmitted || requestReturn.isSuccess ? (
-            <p className="success">Your return request has been submitted and is under review.</p>
+            <p className="success"><LocalizedText>{"Your return request has been submitted and is under review."}</LocalizedText></p>
           ) : (
             <form onSubmit={(e) => void handleReturn(e)}>
               <textarea
@@ -155,8 +157,8 @@ export function OrderDetailPage() {
                 value={returnReason}
                 onChange={(e) => setReturnReason(e.target.value)}
               />
-              <button type="submit" disabled={requestReturn.isPending}>Request Return</button>
-              {requestReturn.isError && <p className="error">Could not submit your return request.</p>}
+              <button type="submit" disabled={requestReturn.isPending}><LocalizedText>{"Request Return"}</LocalizedText></button>
+              {requestReturn.isError && <p className="error"><LocalizedText>{"Could not submit your return request."}</LocalizedText></p>}
             </form>
           )}
         </div>
@@ -164,7 +166,7 @@ export function OrderDetailPage() {
 
       {isDelivered && (
         <div className="callout">
-          <h2>Reviews</h2>
+          <h2><LocalizedText>{"Reviews"}</LocalizedText></h2>
           {uniqueProducts.map((item) => {
             const done = submittedProductIds.has(item.product_id);
             const draft = reviewDrafts[item.product_id] ?? { rating: 5, body: "" };
@@ -172,7 +174,7 @@ export function OrderDetailPage() {
               <div key={item.product_id} className="review-form">
                 <p><strong>{item.product_name}</strong></p>
                 {done ? (
-                  <p className="success">Thanks! Your review has been submitted for approval.</p>
+                  <p className="success"><LocalizedText>{"Thanks! Your review has been submitted for approval."}</LocalizedText></p>
                 ) : (
                   <>
                     <select
@@ -187,8 +189,7 @@ export function OrderDetailPage() {
                       onChange={(e) => setReviewDrafts((prev) => ({ ...prev, [item.product_id]: { ...draft, body: e.target.value } }))}
                     />
                     <button type="button" disabled={submitReview.isPending || !draft.body} onClick={() => void handleReview(item.product_id)}>
-                      Submit Review
-                    </button>
+                      <LocalizedText>{"Submit Review"}</LocalizedText></button>
                   </>
                 )}
               </div>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "../../../lib/apiClient";
+import { LocalizedText } from "../../../lib/i18n/LocalizedText";
 
 export function AdminPricingSettingsPage() {
   const queryClient = useQueryClient();
@@ -44,7 +45,7 @@ export function AdminPricingSettingsPage() {
     },
   });
 
-  if (isLoading) return <div className="page">Loading...</div>;
+  if (isLoading) return <div className="page"><LocalizedText>{"Loading..."}</LocalizedText></div>;
 
   return (
     <div className="page narrow">
@@ -66,7 +67,7 @@ export function AdminPricingSettingsPage() {
           <input required type="number" step="0.01" value={kesAdjustment} onChange={(e) => setKesAdjustmentOverride(e.target.value)} />
         </label>
         {update.isSuccess && <p className="success">Pricing settings updated.</p>}
-        <button type="submit" disabled={update.isPending}>Save</button>
+        <button type="submit" disabled={update.isPending}><LocalizedText>{"Save"}</LocalizedText></button>
       </form>
     </div>
   );

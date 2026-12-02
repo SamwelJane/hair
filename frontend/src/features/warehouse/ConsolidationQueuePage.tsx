@@ -8,16 +8,23 @@ import {
   useConsolidations,
   useCreateConsolidation,
   usePackages,
+  useWarehouseLocations,
 } from "./hooks";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 export function ConsolidationQueuePage() {
   const { countries, activeCountry } = useLocale();
   const { data: packagesPage, isLoading } = usePackages({ status: "READY_FOR_CONSOLIDATION", page: 1 });
+  const { data: hubPackagesPage } = usePackages({ status: "AT_TRANSIT_HUB", page: 1 });
+  const { data: locations } = useWarehouseLocations();
   const { data: openConsolidations } = useConsolidations({ status: "OPEN", page: 1 });
   const createConsolidation = useCreateConsolidation();
 
   const [selectedOverride, setSelectedOverride] = useState("");
   const [newCorridor, setNewCorridor] = useState(activeCountry.country_code);
+  const [originWarehouseId, setOriginWarehouseId] = useState("");
+  const [destinationWarehouseId, setDestinationWarehouseId] = useState("");
+  const [handlingMode, setHandlingMode] = useState<"TRANSIT" | "IMPORT_REEXPORT">("TRANSIT");
   const [scanCode, setScanCode] = useState("");
   const [scanError, setScanError] = useState<string | null>(null);
 
@@ -28,26 +35,29 @@ export function ConsolidationQueuePage() {
     "";
 
   const addPackage = useAddPackageToConsolidation(selectedConsolidationId);
+  const availablePackages = [...(packagesPage?.packages ?? []), ...(hubPackagesPage?.packages ?? [])];
+  const selectedOriginId = originWarehouseId || locations?.find((w) => w.country === "VN")?.id || "";
+  const destinationLocations = locations?.filter((w) => w.country === newCorridor) ?? [];
 
   function handleBarcodeScan(e: React.FormEvent) {
     e.preventDefault();
     setScanError(null);
     const cleaned = scanCode.trim().toLowerCase();
     if (!cleaned || !selectedConsolidationId) return;
-    const match = packagesPage?.packages.find(
+    const match = availablePackages.find(
       (p) => p.tracking_number.toLowerCase() === cleaned || p.package_code.toLowerCase() === cleaned,
     );
     if (!match) {
       setScanError(`No READY FOR CONSOLIDATION package matches "${scanCode.trim()}".`);
       return;
     }
-    addPackage.mutate(match.id, { onSuccess: () => setScanCode("") });
+    addPackage.mutate({ packageId: match.id, handlingMode }, { onSuccess: () => setScanCode("") });
   }
 
   return (
     <div className="page">
-      <h1>Consolidation Queue</h1>
-      <p className="muted">Packages that have passed QC and are ready to be grouped by destination country corridor.</p>
+      <h1><LocalizedText>{"Consolidation Queue"}</LocalizedText></h1>
+      <p className="muted">Group parcels by the next shipment leg. A leg can include parcels with different final destinations.</p>
 
       <div className="filter-bar">
         <select value={selectedConsolidationId} onChange={(e) => setSelectedOverride(e.target.value)}>
@@ -63,20 +73,36 @@ export function ConsolidationQueuePage() {
           <select aria-label="New batch corridor" value={newCorridor} onChange={(e) => setNewCorridor(e.target.value)}>
             {countries.map((c) => (
               <option key={c.country_code} value={c.country_code}>
-                VN → {c.country_name}
+                {locations?.find((w) => w.id === selectedOriginId)?.country ?? "VN"} → {c.country_name}
               </option>
             ))}
           </select>
         </span>
+        <select aria-label="Leg origin hub" value={selectedOriginId} onChange={(e) => setOriginWarehouseId(e.target.value)}>
+          <option value="">Choose origin hub...</option>
+          {locations?.map((w) => <option key={w.id} value={w.id}>{w.name} ({w.country})</option>)}
+        </select>
+        <select aria-label="Destination hub" value={destinationWarehouseId} onChange={(e) => setDestinationWarehouseId(e.target.value)}>
+          <option value="">Destination country hub</option>
+          {destinationLocations.map((w) => <option key={w.id} value={w.id}>{w.name}{w.city ? ` · ${w.city}` : ""}</option>)}
+        </select>
         <button
           type="button"
-          disabled={createConsolidation.isPending}
-          onClick={() => createConsolidation.mutate({ destinationCountryCode: newCorridor })}
+          disabled={createConsolidation.isPending || !selectedOriginId}
+          onClick={() => createConsolidation.mutate({ originWarehouseId: selectedOriginId, destinationWarehouseId: destinationWarehouseId || undefined, destinationCountryCode: newCorridor })}
         >
           {createConsolidation.isPending ? "Creating..." : "New Consolidation"}
         </button>
         {selectedConsolidationId && <Link to={`/warehouse/consolidations/${selectedConsolidationId}`}>View selected →</Link>}
       </div>
+
+      <label className="link-row" style={{ margin: "0.75rem 0" }}>
+        <span>Intermediate stop handling</span>
+        <select value={handlingMode} onChange={(e) => setHandlingMode(e.target.value as "TRANSIT" | "IMPORT_REEXPORT")}>
+          <option value="TRANSIT">Transit / cross-dock</option>
+          <option value="IMPORT_REEXPORT">Import and re-export clearance</option>
+        </select>
+      </label>
 
       <form className="link-row" style={{ marginBottom: "1rem" }} onSubmit={handleBarcodeScan}>
         <input
@@ -91,12 +117,12 @@ export function ConsolidationQueuePage() {
       {scanError && <p className="error">{scanError}</p>}
       {addPackage.isError && <p className="error">{getErrorDetail(addPackage.error) ?? "Could not add package."}</p>}
 
-      {isLoading ? <p>Loading...</p> : (
+      {isLoading ? <p><LocalizedText>{"Loading..."}</LocalizedText></p> : (
         <div className="table-scroll">
           <table className="page-table">
-            <thead><tr><th>Package</th><th>Tracking #</th><th>Weight</th><th></th></tr></thead>
+            <thead><tr><th><LocalizedText>{"Package"}</LocalizedText></th><th><LocalizedText>{"Tracking #"}</LocalizedText></th><th><LocalizedText>{"Weight"}</LocalizedText></th><th></th></tr></thead>
             <tbody>
-              {packagesPage?.packages.map((p) => (
+              {availablePackages.map((p) => (
                 <tr key={p.id}>
                   <td><Link to={`/warehouse/packages/${p.id}`}>{p.package_code}</Link></td>
                   <td><code>{p.tracking_number}</code></td>
@@ -105,7 +131,7 @@ export function ConsolidationQueuePage() {
                     <button
                       type="button"
                       disabled={!selectedConsolidationId || addPackage.isPending}
-                      onClick={() => addPackage.mutate(p.id)}
+                      onClick={() => addPackage.mutate({ packageId: p.id, handlingMode })}
                     >
                       Add to Consolidation
                     </button>
@@ -116,7 +142,7 @@ export function ConsolidationQueuePage() {
           </table>
         </div>
       )}
-      {packagesPage?.packages.length === 0 && <p>No packages waiting for consolidation.</p>}
+      {availablePackages.length === 0 && <p>No packages waiting for consolidation.</p>}
     </div>
   );
 }

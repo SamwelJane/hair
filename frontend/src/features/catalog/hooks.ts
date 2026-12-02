@@ -13,7 +13,7 @@ export interface ProductFilters {
   page?: number;
 }
 
-export function useProducts(filters: ProductFilters) {
+export function useProducts(filters: ProductFilters, options: { retry?: boolean } = {}) {
   return useQuery({
     queryKey: ["products", filters],
     queryFn: async () => {
@@ -21,6 +21,7 @@ export function useProducts(filters: ProductFilters) {
       if (error) throw error;
       return data;
     },
+    ...options,
   });
 }
 

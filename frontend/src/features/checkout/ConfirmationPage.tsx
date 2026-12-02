@@ -6,6 +6,7 @@ import { tokenStore } from "../../lib/auth/tokenStore";
 import { useLocale } from "../../lib/i18n/useLocale";
 import { useOrder } from "../orders/hooks";
 import { EquityBankPaymentCard } from "./EquityBankPaymentCard";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 interface ConfirmationState {
   paymentInstructions?: Record<string, unknown>;
@@ -200,15 +201,15 @@ export function ConfirmationPage() {
       {/* Order summary */}
       {order && (
         <div className="confirmation-page__summary card">
-          <h2>Order Summary</h2>
-          <div className="summary-row"><span>Order Status</span><strong>{order.status.replace(/_/g, " ")}</strong></div>
-          <div className="summary-row"><span>Subtotal</span><span>${order.subtotal_usd}</span></div>
-          <div className="summary-row"><span>Packaging</span><span>${order.packaging_fee_usd}</span></div>
-          <div className="summary-row"><span>Shipping</span><span>${order.shipping_fee_usd}</span></div>
-          <div className="summary-row"><span>Handling</span><span>${order.handling_fee_usd}</span></div>
-          <div className="summary-row"><span>Customs Est.</span><span>${order.customs_estimate_usd}</span></div>
+          <h2><LocalizedText>{"Order Summary"}</LocalizedText></h2>
+          <div className="summary-row"><span><LocalizedText>{"Order Status"}</LocalizedText></span><strong>{order.status.replace(/_/g, " ")}</strong></div>
+          <div className="summary-row"><span><LocalizedText>{"Subtotal"}</LocalizedText></span><span>${order.subtotal_usd}</span></div>
+          <div className="summary-row"><span><LocalizedText>{"Packaging"}</LocalizedText></span><span>${order.packaging_fee_usd}</span></div>
+          <div className="summary-row"><span><LocalizedText>{"Shipping"}</LocalizedText></span><span>${order.shipping_fee_usd}</span></div>
+          <div className="summary-row"><span><LocalizedText>{"Handling"}</LocalizedText></span><span>${order.handling_fee_usd}</span></div>
+          <div className="summary-row"><span><LocalizedText>{"Customs Est."}</LocalizedText></span><span>${order.customs_estimate_usd}</span></div>
           <div className="summary-row summary-row--total">
-            <span>Total</span>
+            <span><LocalizedText>{"Total"}</LocalizedText></span>
             <span>
               <strong>${order.total_amount_usd}</strong>
               <span className="summary-kes">
@@ -230,7 +231,7 @@ export function ConfirmationPage() {
       )}
 
       <div className="confirmation-page__next-steps card">
-        <h2>What happens next?</h2>
+        <h2><LocalizedText>{"What happens next?"}</LocalizedText></h2>
         <ol>
           <li>We verify payment for your {orderCountry.country_name} corridor</li>
           <li>Your order is dispatched to our Vietnam factory for quality sourcing</li>
@@ -245,8 +246,8 @@ export function ConfirmationPage() {
         {order?.tracking_number && (
           <Link to={`/track/${order.tracking_number}`} className="btn btn--primary">{dict.confirmation.trackBtn}</Link>
         )}
-        <Link to="/account/orders" className="btn btn--outline">View My Orders</Link>
-        <Link to="/products" className="btn btn--outline">Continue Shopping</Link>
+        <Link to="/account/orders" className="btn btn--outline"><LocalizedText>{"View My Orders"}</LocalizedText></Link>
+        <Link to="/products" className="btn btn--outline"><LocalizedText>{"Continue Shopping"}</LocalizedText></Link>
       </div>
     </div>
   );

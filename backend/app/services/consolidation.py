@@ -20,6 +20,7 @@ from app.models.exceptions import OpsException
 from app.models.external_shipments import ExternalShipment
 from app.models.orders import Order, OrderItem
 from app.models.packages import Package
+from app.models.package_legs import PackageConsolidationLeg
 from app.models.warehouse import Warehouse
 from app.services.audit import log_audit
 from app.services.country_catalog import COUNTRY_DEFAULTS_MAP
@@ -65,10 +66,6 @@ class InvalidConsolidationTransitionError(Exception):
     pass
 
 
-class CrossCountryConsolidationError(Exception):
-    pass
-
-
 def _destination_country_name(country_code: str) -> str:
     cfg = COUNTRY_DEFAULTS_MAP.get(country_code.strip().upper())
     return str(cfg["country_name"]) if cfg else country_code.strip().upper()
@@ -84,10 +81,11 @@ async def generate_consolidation_code(db: AsyncSession, origin_country: str) -> 
     raise RuntimeError("Failed to generate a unique consolidation code after 5 attempts.")
 
 
-async def generate_shipment_code(db: AsyncSession, destination_country_code: str = "KE") -> str:
+async def generate_shipment_code(db: AsyncSession, origin_country_code: str = "VN", destination_country_code: str = "KE") -> str:
+    origin = origin_country_code.strip().upper()
     cc = destination_country_code.strip().upper()
     for _ in range(5):
-        candidate = f"SHP-VN{cc}-{random_suffix(6)}"
+        candidate = f"SHP-{origin}{cc}-{random_suffix(6)}"
         existing = await db.scalar(select(Consolidation.id).where(Consolidation.shipment_code == candidate))
         if existing is None:
             return candidate
@@ -153,10 +151,12 @@ async def create_consolidation(
         if found is None:
             raise WarehouseNotFoundError(f"Warehouse {origin_warehouse_id} not found.")
         origin = found
-    if destination_warehouse_id is not None and await db.get(Warehouse, destination_warehouse_id) is None:
-        raise WarehouseNotFoundError(f"Warehouse {destination_warehouse_id} not found.")
-
     cc = destination_country_code.strip().upper()
+    destination = await db.get(Warehouse, destination_warehouse_id) if destination_warehouse_id is not None else None
+    if destination_warehouse_id is not None and destination is None:
+        raise WarehouseNotFoundError(f"Warehouse {destination_warehouse_id} not found.")
+    if destination is not None and destination.country.upper() != cc:
+        raise PackageNotEligibleError("Destination warehouse country must match the consolidation destination country.")
     consolidation = Consolidation(
         consolidation_code=await generate_consolidation_code(db, origin.country),
         origin_warehouse_id=origin.id,
@@ -193,7 +193,10 @@ async def _package_destination_country(db: AsyncSession, package: Package) -> st
     return "KE"
 
 
-async def add_package(db: AsyncSession, *, consolidation_id: uuid.UUID, package_id: uuid.UUID, actor_user_id: uuid.UUID) -> Consolidation:
+async def add_package(
+    db: AsyncSession, *, consolidation_id: uuid.UUID, package_id: uuid.UUID,
+    actor_user_id: uuid.UUID, handling_mode: str | None = None,
+) -> Consolidation:
     consolidation = await db.get(Consolidation, consolidation_id)
     if consolidation is None:
         raise ConsolidationNotFoundError(f"Consolidation {consolidation_id} not found.")
@@ -203,25 +206,47 @@ async def add_package(db: AsyncSession, *, consolidation_id: uuid.UUID, package_
     package = await db.get(Package, package_id)
     if package is None:
         raise PackageNotFoundError(f"Package {package_id} not found.")
-    if package.consolidation_id is not None:
-        raise PackageAlreadyAssignedError("This package is already assigned to a consolidation.")
-    if package.status != PackageStatus.READY_FOR_CONSOLIDATION:
+    previous = await db.get(Consolidation, package.consolidation_id) if package.consolidation_id else None
+    is_onward_leg = previous is not None and previous.status in (ConsolidationStatus.ARRIVED, ConsolidationStatus.CLOSED)
+    if package.consolidation_id is not None and not is_onward_leg:
+        raise PackageAlreadyAssignedError("This package is already assigned to an active consolidation.")
+    if package.status not in (PackageStatus.READY_FOR_CONSOLIDATION, PackageStatus.AT_TRANSIT_HUB):
         raise PackageNotEligibleError(
-            f"Package must have passed QC (status READY_FOR_CONSOLIDATION) - it is currently {package.status.value}."
+            f"Package must be ready at a warehouse or transit hub - it is currently {package.status.value}."
         )
+    origin = await db.get(Warehouse, consolidation.origin_warehouse_id)
+    if origin is None:
+        raise WarehouseNotFoundError(f"Origin warehouse {consolidation.origin_warehouse_id} not found.")
+    if is_onward_leg and previous.destination_country_code != origin.country.upper():
+        raise PackageNotEligibleError("The next leg must start at the previous leg's destination country hub.")
+    if not is_onward_leg and package.warehouse_id is not None:
+        parcel_warehouse = await db.get(Warehouse, package.warehouse_id)
+        if parcel_warehouse is not None and parcel_warehouse.country.upper() != origin.country.upper():
+            raise PackageNotEligibleError("The leg origin must match the parcel's current warehouse country.")
     pkg_country = await _package_destination_country(db, package)
-    if pkg_country != consolidation.destination_country_code:
-        raise CrossCountryConsolidationError(
-            f"Package destination ({pkg_country}) does not match consolidation corridor ({consolidation.destination_country_code})."
-        )
+    final_stop = pkg_country == consolidation.destination_country_code
+    mode = "FINAL_IMPORT" if final_stop else (handling_mode or "TRANSIT")
+    if final_stop and handling_mode == "TRANSIT":
+        raise PackageNotEligibleError("A parcel at its final destination must complete import clearance.")
+    if not final_stop and mode not in ("TRANSIT", "IMPORT_REEXPORT"):
+        raise PackageNotEligibleError("Intermediate stops must use TRANSIT or IMPORT_REEXPORT handling.")
+
+    prior_legs = (await db.execute(select(PackageConsolidationLeg).where(
+        PackageConsolidationLeg.package_id == package.id
+    ).order_by(PackageConsolidationLeg.sequence.desc()))).scalars().first()
 
     package.consolidation_id = consolidation.id
+    package.warehouse_id = origin.id
     package.status = PackageStatus.CONSOLIDATED
+    db.add(PackageConsolidationLeg(
+        package_id=package.id, consolidation_id=consolidation.id,
+        sequence=(prior_legs.sequence + 1) if prior_legs else 1, handling_mode=mode,
+    ))
     await db.flush()
     await _recompute_totals(db, consolidation)
 
     await add_event(
-        db, package_id=package.id, label="Consolidated",
+        db, package_id=package.id, label="Assigned to shipment leg",
         note=f"Added to consolidation {consolidation.consolidation_code}", actor_user_id=actor_user_id,
     )
     await log_audit(
@@ -244,6 +269,12 @@ async def remove_package(db: AsyncSession, *, consolidation_id: uuid.UUID, packa
     if package is None or package.consolidation_id != consolidation.id:
         raise PackageNotFoundError("This package is not part of this consolidation.")
 
+    leg = await db.scalar(select(PackageConsolidationLeg).where(
+        PackageConsolidationLeg.package_id == package.id,
+        PackageConsolidationLeg.consolidation_id == consolidation.id,
+    ))
+    if leg is not None:
+        await db.delete(leg)
     package.consolidation_id = None
     package.status = PackageStatus.READY_FOR_CONSOLIDATION
     await db.flush()
@@ -290,9 +321,15 @@ async def mark_departed(db: AsyncSession, *, consolidation_id: uuid.UUID, actor_
 
     consolidation.status = ConsolidationStatus.DEPARTED
     consolidation.departure_date = datetime.now(UTC)
+    origin = await db.get(Warehouse, consolidation.origin_warehouse_id)
+    origin_name = origin.country.upper() if origin else "Origin hub"
+    destination_name = _destination_country_name(consolidation.destination_country_code)
     for package in consolidation.packages:
         package.status = PackageStatus.IN_TRANSIT
-        await add_event(db, package_id=package.id, label="Departed Vietnam", actor_user_id=actor_user_id)
+        await add_event(
+            db, package_id=package.id, label=f"Departed {origin_name} en route to {destination_name}",
+            location=origin_name, actor_user_id=actor_user_id,
+        )
 
     await log_audit(
         db, user_id=actor_user_id, action="CONSOLIDATION_DEPARTED", entity_type="Consolidation",
@@ -305,9 +342,9 @@ async def mark_departed(db: AsyncSession, *, consolidation_id: uuid.UUID, actor_
     for oid in order_ids:
         await sync_order_status_from_packages(db, oid, actor_user_id=actor_user_id)
 
-    # ── Milestone WhatsApp: "Dispatched from Vietnam" ─────────────────────
+    # The established dispatch notification is specific to the origin leg.
     notified_phones: set[str] = set()
-    for package in consolidation.packages:
+    for package in (consolidation.packages if origin_name == "VN" else []):
         if package.order_id is not None:
             order = await db.get(Order, package.order_id, options=[selectinload(Order.user)])
             if order:
@@ -364,8 +401,11 @@ async def mark_in_transit(
         raise InvalidConsolidationTransitionError(f"Cannot mark in transit from status {consolidation.status.value}.")
 
     country_name = _destination_country_name(consolidation.destination_country_code)
+    origin = await db.get(Warehouse, consolidation.origin_warehouse_id)
     consolidation.status = ConsolidationStatus.IN_TRANSIT
-    consolidation.shipment_code = await generate_shipment_code(db, consolidation.destination_country_code)
+    consolidation.shipment_code = await generate_shipment_code(
+        db, origin.country if origin else "VN", consolidation.destination_country_code
+    )
     consolidation.carrier = carrier
     consolidation.carrier_tracking_reference = carrier_tracking_reference
     consolidation.current_location = current_location
@@ -428,7 +468,7 @@ async def record_transit_update(
     return consolidation
 
 
-async def mark_arrived_kenya(db: AsyncSession, *, consolidation_id: uuid.UUID, actor_user_id: uuid.UUID) -> Consolidation:
+async def mark_arrived_destination(db: AsyncSession, *, consolidation_id: uuid.UUID, actor_user_id: uuid.UUID) -> Consolidation:
     consolidation = await db.get(
         Consolidation,
         consolidation_id,
@@ -445,23 +485,40 @@ async def mark_arrived_kenya(db: AsyncSession, *, consolidation_id: uuid.UUID, a
     consolidation.arrival_date = datetime.now(UTC)
     consolidation.current_location = country_name
 
-    for package in consolidation.packages:
-        package.status = PackageStatus.AT_CUSTOMS_KENYA
-        await add_event(
-            db,
-            package_id=package.id,
-            label=f"Customs in {country_name}",
-            location=country_name,
-            actor_user_id=actor_user_id,
-        )
-
-    # Gives Kenya ops a queue item to work from the moment a batch arrives,
-    # rather than requiring a separate manual "start customs" step - see
-    # docs/VNKE_ROADMAP.md Phase 7.
-    db.add(CustomsDeclaration(consolidation_id=consolidation.id, status=CustomsStatus.PREPARING))
+    await db.refresh(consolidation, attribute_names=["packages"])
+    arrived_packages = list(consolidation.packages)
+    for package in arrived_packages:
+        if consolidation.destination_warehouse_id is not None:
+            package.warehouse_id = consolidation.destination_warehouse_id
+        leg = await db.scalar(select(PackageConsolidationLeg).where(
+            PackageConsolidationLeg.package_id == package.id,
+            PackageConsolidationLeg.consolidation_id == consolidation.id,
+        ))
+        final_country = await _package_destination_country(db, package)
+        handling_mode = leg.handling_mode if leg else "FINAL_IMPORT"
+        if final_country != consolidation.destination_country_code and handling_mode == "TRANSIT":
+            package.status = PackageStatus.AT_TRANSIT_HUB
+            await add_event(
+                db, package_id=package.id, label=f"Arrived at transit hub in {country_name}",
+                location=country_name, actor_user_id=actor_user_id,
+            )
+        else:
+            package.status = PackageStatus.AWAITING_CUSTOMS
+            await add_event(
+                db, package_id=package.id, label=f"Customs processing in {country_name}",
+                location=country_name, actor_user_id=actor_user_id,
+            )
+            db.add(CustomsDeclaration(
+                package_id=package.id,
+                consolidation_id=consolidation.id,
+                country_code=consolidation.destination_country_code,
+                handling_mode=("FINAL_IMPORT" if final_country == consolidation.destination_country_code else handling_mode),
+                notes=f"Consolidation {consolidation.consolidation_code}",
+                status=CustomsStatus.PREPARING,
+            ))
 
     await log_audit(
-        db, user_id=actor_user_id, action="CONSOLIDATION_ARRIVED_KENYA", entity_type="Consolidation",
+        db, user_id=actor_user_id, action="CONSOLIDATION_ARRIVED_DESTINATION", entity_type="Consolidation",
         entity_id=str(consolidation.id), metadata={"packageCount": len(consolidation.packages)},
     )
     await db.commit()
@@ -469,6 +526,11 @@ async def mark_arrived_kenya(db: AsyncSession, *, consolidation_id: uuid.UUID, a
         await sync_order_status_from_packages(db, oid, actor_user_id=actor_user_id)
     await db.refresh(consolidation)
     return consolidation
+
+
+async def mark_arrived_kenya(db: AsyncSession, *, consolidation_id: uuid.UUID, actor_user_id: uuid.UUID) -> Consolidation:
+    """Backward-compatible service alias for pre-existing clients."""
+    return await mark_arrived_destination(db, consolidation_id=consolidation_id, actor_user_id=actor_user_id)
 
 
 async def report_exception(

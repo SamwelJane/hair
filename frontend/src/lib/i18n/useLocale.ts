@@ -13,6 +13,11 @@ export interface LocaleContextValue {
   setCountryCode: (nextCode: string) => Promise<void>;
   formatLocal: (amountUsd: string | number, overrideLocalAmount?: string | number | null) => string;
   fmt: (template: string, vars?: Record<string, string | number>) => string;
+  t: (text: string, vars?: Record<string, string | number>) => string;
+  statusLabel: (status: string) => string;
+  formatDate: (value: string | number | Date) => string;
+  formatDateTime: (value: string | number | Date) => string;
+  formatNumber: (value: number, options?: Intl.NumberFormatOptions) => string;
 }
 
 export function interpolate(template: string, vars?: Record<string, string | number>): string {
@@ -34,6 +39,11 @@ const DEFAULT_CONTEXT_VALUE: LocaleContextValue = {
   async setCountryCode() {},
   formatLocal: (usd, overrideLocal) => formatLocalFromUsd(usd, DEFAULT_COUNTRY, overrideLocal),
   fmt: interpolate,
+  t: (text) => text,
+  statusLabel: (status) => status.replaceAll("_", " "),
+  formatDate: (value) => String(value),
+  formatDateTime: (value) => String(value),
+  formatNumber: (value) => String(value),
 };
 
 export const LocaleContext = createContext<LocaleContextValue>(DEFAULT_CONTEXT_VALUE);

@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@hiar-business/api-client": "file:../packages/api-client",
+    "@hiar-business/i18n": "file:../packages/i18n",
     "@hiar-business/shared-types": "file:../packages/shared-types",
     "@tanstack/react-query": "^5.102.8",
     "react": "^19.2.8",

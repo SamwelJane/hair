@@ -5,7 +5,7 @@ import { useLocale } from "../lib/i18n/useLocale";
 
 export function WarehouseLayout() {
   const { user, logout } = useAuth();
-  const { dict, countries, fmt } = useLocale();
+  const { dict, countries, fmt, t } = useLocale();
 
   const isRep = user?.role === "KENYA_OPS" || user?.role === "COUNTRY_REP";
   const repCountryName =
@@ -59,7 +59,7 @@ export function WarehouseLayout() {
                 ["portal-sidebar__link", isActive ? "portal-sidebar__link--active" : ""].join(" ").trim()
               }
             >
-              {link.label}
+              {t(link.label)}
             </NavLink>
           ))}
         </nav>

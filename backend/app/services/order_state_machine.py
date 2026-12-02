@@ -292,6 +292,8 @@ async def sync_order_status_from_packages(
         PackageStatus.CONSOLIDATED: 0,
         PackageStatus.IN_TRANSIT: 1,
         PackageStatus.AT_CUSTOMS_KENYA: 2,
+        PackageStatus.AT_TRANSIT_HUB: 1,
+        PackageStatus.AWAITING_CUSTOMS: 2,
         PackageStatus.READY_FOR_DELIVERY: 2,
         PackageStatus.DELIVERED: 3,
     }

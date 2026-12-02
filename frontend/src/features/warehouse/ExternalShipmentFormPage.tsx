@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { CountryFlagSvg } from "../../components/CountryFlagSvg";
 import { useLocale } from "../../lib/i18n/useLocale";
 import { getErrorDetail, useCreateExternalShipment } from "./hooks";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 export function ExternalShipmentFormPage() {
   const { countries, activeCountry } = useLocale();
@@ -17,7 +18,7 @@ export function ExternalShipmentFormPage() {
 
   return (
     <div className="page">
-      <h1>New External Shipment</h1>
+      <h1><LocalizedText>{"New External Shipment"}</LocalizedText></h1>
       <p className="muted">
         For customers who bought directly from a Vietnamese supplier outside the platform (WhatsApp, Facebook, etc.) - no
         platform account is required.

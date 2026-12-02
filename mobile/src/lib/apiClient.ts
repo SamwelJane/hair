@@ -1,7 +1,10 @@
 import { createApiClient } from "@hiar-business/api-client";
 import { tokenStore } from "./auth/tokenStore";
+import { localeStore } from "./i18n/localeStore";
 
-export const apiClient = createApiClient(tokenStore.apiBaseUrl, () => tokenStore.getState().accessToken);
+export const apiClient = createApiClient(tokenStore.apiBaseUrl, () => tokenStore.getState().accessToken, () => ({
+  "Accept-Language": localeStore.getSnapshot(),
+}));
 
 // Same refresh-and-retry-once pattern as frontend/src/lib/apiClient.ts - see
 // that file's comment for why this lives outside openapi-fetch's own

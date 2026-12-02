@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CountryFlagSvg } from "../../components/CountryFlagSvg";
 import { apiClient } from "../../lib/apiClient";
 import { useLocale } from "../../lib/i18n/useLocale";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 export function CountryPaymentsPage() {
   const { dict } = useLocale();
@@ -36,7 +37,7 @@ export function CountryPaymentsPage() {
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["warehouse-payments"] }),
   });
 
-  if (isLoading) return <div className="page">Loading...</div>;
+  if (isLoading) return <div className="page"><LocalizedText>{"Loading..."}</LocalizedText></div>;
 
   return (
     <div className="page">
@@ -50,13 +51,13 @@ export function CountryPaymentsPage() {
           <table className="page-table">
             <thead>
               <tr>
-                <th>Country</th>
-                <th>Order</th>
-                <th>Customer</th>
+                <th><LocalizedText>{"Country"}</LocalizedText></th>
+                <th><LocalizedText>{"Order"}</LocalizedText></th>
+                <th><LocalizedText>{"Customer"}</LocalizedText></th>
                 <th>Provider</th>
-                <th>Amount</th>
+                <th><LocalizedText>{"Amount"}</LocalizedText></th>
                 <th>Reference / Proof</th>
-                <th>Actions</th>
+                <th><LocalizedText>{"Actions"}</LocalizedText></th>
               </tr>
             </thead>
             <tbody>
@@ -86,16 +87,14 @@ export function CountryPaymentsPage() {
                       disabled={confirmMutation.isPending}
                       onClick={() => confirmMutation.mutate(p.id)}
                     >
-                      Confirm
-                    </button>
+                      <LocalizedText>{"Confirm"}</LocalizedText></button>
                     <button
                       type="button"
                       className="danger"
                       disabled={rejectMutation.isPending}
                       onClick={() => rejectMutation.mutate(p.id)}
                     >
-                      Reject
-                    </button>
+                      <LocalizedText>{"Reject"}</LocalizedText></button>
                   </td>
                 </tr>
               ))}

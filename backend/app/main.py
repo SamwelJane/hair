@@ -15,6 +15,7 @@ from app.routers import (
     chat,
     countries,
     homepage,
+    guides,
     orders,
     payments,
     pricing,
@@ -27,6 +28,7 @@ from app.routers.admin import analytics as admin_analytics
 from app.routers.admin import audit_logs as admin_audit_logs
 from app.routers.admin import categories as admin_categories
 from app.routers.admin import homepage as admin_homepage
+from app.routers.admin import guides as admin_guides
 from app.routers.admin import orders as admin_orders
 from app.routers.admin import payments as admin_payments
 from app.routers.admin import products as admin_products
@@ -37,6 +39,7 @@ from app.routers.admin import settings as admin_settings
 from app.routers.admin import suppliers as admin_suppliers
 from app.routers.admin import users as admin_users
 from app.routers.supplier import orders as supplier_orders
+from app.routers.supplier import guides as supplier_guides
 from app.routers.supplier import products as supplier_products
 from app.routers.supplier import promotions as supplier_promotions
 from app.routers.warehouse import consolidations as warehouse_consolidations
@@ -46,6 +49,7 @@ from app.routers.warehouse import exceptions as warehouse_exceptions
 from app.routers.warehouse import external_shipments as warehouse_external_shipments
 from app.routers.warehouse import packages as warehouse_packages
 from app.routers.warehouse import payments as warehouse_payments
+from app.routers.warehouse import locations as warehouse_locations
 from app.routers.webhooks import mpesa as webhook_mpesa
 from app.routers.webhooks import whatsapp as webhook_whatsapp
 
@@ -67,7 +71,14 @@ if settings.app_env != "production":
 
 cors_origins = list(settings.cors_origins)
 if settings.app_env != "production":
-    for dev_origin in ("http://127.0.0.1:5173", "http://127.0.0.1:5180", "http://localhost:5173", "http://localhost:5180"):
+    for dev_origin in (
+        "http://127.0.0.1:5173",
+        "http://127.0.0.1:5174",
+        "http://127.0.0.1:5180",
+        "http://localhost:5173",
+        "http://localhost:5174",
+        "http://localhost:5180",
+    ):
         if dev_origin not in cors_origins:
             cors_origins.append(dev_origin)
 
@@ -88,6 +99,7 @@ app.include_router(countries.router)
 app.include_router(chat.router)
 app.include_router(products.router)
 app.include_router(homepage.router)
+app.include_router(guides.router)
 app.include_router(tracking.router)
 app.include_router(addresses.router)
 app.include_router(reviews.router)
@@ -98,6 +110,7 @@ app.include_router(admin_payments.router)
 app.include_router(admin_products.router)
 app.include_router(admin_categories.router)
 app.include_router(admin_homepage.router)
+app.include_router(admin_guides.router)
 app.include_router(admin_suppliers.router)
 app.include_router(admin_returns.router)
 app.include_router(admin_reviews.router)
@@ -106,12 +119,14 @@ app.include_router(admin_users.router)
 app.include_router(admin_audit_logs.router)
 app.include_router(admin_analytics.router)
 app.include_router(supplier_orders.router)
+app.include_router(supplier_guides.router)
 app.include_router(supplier_products.router)
 app.include_router(supplier_promotions.router)
 app.include_router(admin_promotions.router)
 app.include_router(warehouse_external_shipments.router)
 app.include_router(warehouse_packages.router)
 app.include_router(warehouse_payments.router)
+app.include_router(warehouse_locations.router)
 app.include_router(warehouse_consolidations.router)
 app.include_router(warehouse_customs.router)
 app.include_router(warehouse_dashboard.router)

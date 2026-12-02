@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "../../lib/apiClient";
 import { useAdminPlacements, useCreatePlacement, useDeletePlacement, useUpdatePlacement } from "./hooks";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 function useProductSearch(q: string) {
   return useQuery({
@@ -75,48 +76,48 @@ export function AdminHomepageProductPlacementsPage() {
     });
   }
 
-  if (isLoading) return <div className="page">Loading...</div>;
+  if (isLoading) return <div className="page"><LocalizedText>{"Loading..."}</LocalizedText></div>;
 
   const featured = placements?.filter((p) => p.section === "FEATURED") ?? [];
   const deals = placements?.filter((p) => p.section === "DEAL") ?? [];
 
   return (
     <div className="page">
-      <h1>Homepage Products</h1>
-      <p className="muted">Feature products on the landing page, or run time-boxed deals with a sale price.</p>
+      <h1><LocalizedText>{"Homepage Products"}</LocalizedText></h1>
+      <p className="muted"><LocalizedText>{"Feature products on the landing page, or run time-boxed deals with a sale price."}</LocalizedText></p>
 
       <div className="callout">
-        <h2>Featured</h2>
+        <h2><LocalizedText>{"Featured"}</LocalizedText></h2>
         <ul className="order-item-list">
           {featured.map((p) => (
             <li key={p.id}>
-              <span>{p.product_name} {!p.is_active && <span className="badge">Inactive</span>}</span>
+              <span>{p.product_name} {!p.is_active && <span className="badge"><LocalizedText>{"Inactive"}</LocalizedText></span>}</span>
               <span className="link-row">
-                <button type="button" onClick={() => startEdit(p)}>Edit</button>
-                <button type="button" className="danger" onClick={() => void deletePlacement.mutateAsync(p.id)}>Remove</button>
+                <button type="button" onClick={() => startEdit(p)}><LocalizedText>{"Edit"}</LocalizedText></button>
+                <button type="button" className="danger" onClick={() => void deletePlacement.mutateAsync(p.id)}><LocalizedText>{"Remove"}</LocalizedText></button>
               </span>
             </li>
           ))}
-          {featured.length === 0 && <li><span className="muted">None yet.</span></li>}
+          {featured.length === 0 && <li><span className="muted"><LocalizedText>{"None yet."}</LocalizedText></span></li>}
         </ul>
       </div>
 
       <div className="callout">
-        <h2>Deals</h2>
+        <h2><LocalizedText>{"Deals"}</LocalizedText></h2>
         <ul className="order-item-list">
           {deals.map((p) => (
             <li key={p.id}>
               <span>
-                {p.product_name} - ${p.sale_price_usd} {p.ends_at && <span className="muted">until {new Date(p.ends_at).toLocaleString()}</span>}
-                {!p.is_active && <span className="badge">Inactive</span>}
+                {p.product_name} - ${p.sale_price_usd} {p.ends_at && <span className="muted"><LocalizedText>{"until"}</LocalizedText> {new Date(p.ends_at).toLocaleString()}</span>}
+                {!p.is_active && <span className="badge"><LocalizedText>{"Inactive"}</LocalizedText></span>}
               </span>
               <span className="link-row">
-                <button type="button" onClick={() => startEdit(p)}>Edit</button>
-                <button type="button" className="danger" onClick={() => void deletePlacement.mutateAsync(p.id)}>Remove</button>
+                <button type="button" onClick={() => startEdit(p)}><LocalizedText>{"Edit"}</LocalizedText></button>
+                <button type="button" className="danger" onClick={() => void deletePlacement.mutateAsync(p.id)}><LocalizedText>{"Remove"}</LocalizedText></button>
               </span>
             </li>
           ))}
-          {deals.length === 0 && <li><span className="muted">None yet.</span></li>}
+          {deals.length === 0 && <li><span className="muted"><LocalizedText>{"None yet."}</LocalizedText></span></li>}
         </ul>
       </div>
 
@@ -124,8 +125,7 @@ export function AdminHomepageProductPlacementsPage() {
       <form onSubmit={editingId ? handleUpdate : handleCreate} className="checkout-form">
         {!editingId && (
           <label>
-            Search product
-            <input
+            <LocalizedText>{"Search product"}</LocalizedText><input
               placeholder="Type a product name..."
               value={productQuery}
               onChange={(e) => setProductQuery(e.target.value)}
@@ -147,32 +147,29 @@ export function AdminHomepageProductPlacementsPage() {
             ))}
           </ul>
         )}
-        <label>Section
-          <select value={form.section} onChange={(e) => setForm({ ...form, section: e.target.value as "FEATURED" | "DEAL" })}>
-            <option value="FEATURED">Featured</option>
-            <option value="DEAL">Deal</option>
+        <label><LocalizedText>{"Section"}</LocalizedText><select value={form.section} onChange={(e) => setForm({ ...form, section: e.target.value as "FEATURED" | "DEAL" })}>
+            <option value="FEATURED"><LocalizedText>{"Featured"}</LocalizedText></option>
+            <option value="DEAL"><LocalizedText>{"Deal"}</LocalizedText></option>
           </select>
         </label>
         {form.section === "DEAL" && (
           <>
-            <label>Sale price (USD)<input value={form.sale_price_usd} onChange={(e) => setForm({ ...form, sale_price_usd: e.target.value })} /></label>
-            <label>Starts at<input type="datetime-local" value={form.starts_at} onChange={(e) => setForm({ ...form, starts_at: e.target.value })} /></label>
-            <label>Ends at<input type="datetime-local" value={form.ends_at} onChange={(e) => setForm({ ...form, ends_at: e.target.value })} /></label>
+            <label><LocalizedText>{"Sale price (USD)"}</LocalizedText><input value={form.sale_price_usd} onChange={(e) => setForm({ ...form, sale_price_usd: e.target.value })} /></label>
+            <label><LocalizedText>{"Starts at"}</LocalizedText><input type="datetime-local" value={form.starts_at} onChange={(e) => setForm({ ...form, starts_at: e.target.value })} /></label>
+            <label><LocalizedText>{"Ends at"}</LocalizedText><input type="datetime-local" value={form.ends_at} onChange={(e) => setForm({ ...form, ends_at: e.target.value })} /></label>
           </>
         )}
-        <label>Sort order<input type="number" value={form.sort_order} onChange={(e) => setForm({ ...form, sort_order: Number(e.target.value) })} /></label>
+        <label><LocalizedText>{"Sort order"}</LocalizedText><input type="number" value={form.sort_order} onChange={(e) => setForm({ ...form, sort_order: Number(e.target.value) })} /></label>
         <label className="checkbox-label">
           <input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} />
-          Active
-        </label>
+          <LocalizedText>{"Active"}</LocalizedText></label>
         <div className="link-row">
           <button type="submit" disabled={!form.product_id || createPlacement.isPending || updatePlacement.isPending}>
             {editingId ? "Save Changes" : "Add to Homepage"}
           </button>
           {editingId && (
             <button type="button" className="danger" onClick={() => { setEditingId(null); setForm(EMPTY_FORM); }}>
-              Cancel
-            </button>
+              <LocalizedText>{"Cancel"}</LocalizedText></button>
           )}
         </div>
       </form>

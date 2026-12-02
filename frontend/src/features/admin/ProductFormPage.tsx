@@ -2,6 +2,7 @@ import { useNavigate, useParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "../../lib/apiClient";
 import { HairProductForm } from "../../components/HairProductForm";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 function useAdminProduct(productId: string | undefined) {
   return useQuery({
@@ -22,7 +23,7 @@ export function AdminProductFormPage() {
   const navigate = useNavigate();
   const { data: product, isLoading } = useAdminProduct(productId);
 
-  if (productId && isLoading) return <div className="page">Loading product...</div>;
+  if (productId && isLoading) return <div className="page"><LocalizedText>{"Loading product..."}</LocalizedText></div>;
 
   return (
     <HairProductForm

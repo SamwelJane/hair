@@ -599,6 +599,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/guides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Published Guides */
+        get: operations["list_published_guides_guides_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/guides/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Published Guide */
+        get: operations["get_published_guide_guides__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/track/{tracking_number}": {
         parameters: {
             query?: never;
@@ -1052,6 +1086,126 @@ export interface paths {
         head?: never;
         /** Update Placement */
         patch: operations["update_placement_admin_homepage_product_placements__placement_id__patch"];
+        trace?: never;
+    };
+    "/admin/guides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List All Guides */
+        get: operations["list_all_guides_admin_guides_get"];
+        put?: never;
+        /** Create Admin Guide */
+        post: operations["create_admin_guide_admin_guides_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/guides/{guide_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Admin Guide */
+        put: operations["update_admin_guide_admin_guides__guide_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/guides/{guide_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish Admin Guide */
+        post: operations["publish_admin_guide_admin_guides__guide_id__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/guides/{guide_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Supplier Guide */
+        post: operations["approve_supplier_guide_admin_guides__guide_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/guides/{guide_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Supplier Guide */
+        post: operations["reject_supplier_guide_admin_guides__guide_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/guides/{guide_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive Guide */
+        post: operations["archive_guide_admin_guides__guide_id__archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/guides/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload Admin Guide Media */
+        post: operations["upload_admin_guide_media_admin_guides_media_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/admin/suppliers": {
@@ -1563,6 +1717,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/supplier/guides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List My Guides */
+        get: operations["list_my_guides_supplier_guides_get"];
+        put?: never;
+        /** Create My Guide */
+        post: operations["create_my_guide_supplier_guides_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/supplier/guides/{guide_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update My Guide */
+        put: operations["update_my_guide_supplier_guides__guide_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/supplier/guides/{guide_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit My Guide */
+        post: operations["submit_my_guide_supplier_guides__guide_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/supplier/guides/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload My Guide Media */
+        post: operations["upload_my_guide_media_supplier_guides_media_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/supplier/products": {
         parameters: {
             query?: never;
@@ -1993,6 +2216,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/warehouse/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Locations */
+        get: operations["list_locations_warehouse_locations_get"];
+        put?: never;
+        /** Create Location */
+        post: operations["create_location_warehouse_locations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/warehouse/consolidations": {
         parameters: {
             query?: never;
@@ -2124,23 +2365,6 @@ export interface paths {
         put?: never;
         /** Transit Update */
         post: operations["transit_update_warehouse_consolidations__consolidation_id__transit_update_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/warehouse/consolidations/{consolidation_id}/arrive-kenya": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Arrive Kenya */
-        post: operations["arrive_kenya_warehouse_consolidations__consolidation_id__arrive_kenya_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2464,6 +2688,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Root */
+        get: operations["root__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -2504,6 +2745,8 @@ export interface components {
              * Format: uuid
              */
             package_id: string;
+            /** Handling Mode */
+            handling_mode?: string | null;
         };
         /** AddressOut */
         AddressOut: {
@@ -2933,6 +3176,15 @@ export interface components {
             /** Units Sold */
             units_sold: number;
         };
+        /** Body_upload_admin_guide_media_admin_guides_media_post */
+        Body_upload_admin_guide_media_admin_guides_media_post: {
+            /** File */
+            file: string;
+            /** Media Type */
+            media_type: string;
+            /** Duration Seconds */
+            duration_seconds?: number | null;
+        };
         /** Body_upload_banner_image_admin_homepage_banners__banner_id__image_post */
         Body_upload_banner_image_admin_homepage_banners__banner_id__image_post: {
             /** File */
@@ -2949,6 +3201,15 @@ export interface components {
             file: string;
             /** Variant Id */
             variant_id?: string | null;
+        };
+        /** Body_upload_my_guide_media_supplier_guides_media_post */
+        Body_upload_my_guide_media_supplier_guides_media_post: {
+            /** File */
+            file: string;
+            /** Media Type */
+            media_type: string;
+            /** Duration Seconds */
+            duration_seconds?: number | null;
         };
         /** Body_upload_my_image_supplier_products__product_id__images_post */
         Body_upload_my_image_supplier_products__product_id__images_post: {
@@ -3261,6 +3522,11 @@ export interface components {
             /** Consolidation Code */
             consolidation_code: string;
             /**
+             * Origin Country Code
+             * @default VN
+             */
+            origin_country_code: string;
+            /**
              * Destination Country Code
              * @default KE
              */
@@ -3305,6 +3571,11 @@ export interface components {
              * Format: uuid
              */
             origin_warehouse_id: string;
+            /**
+             * Origin Country Code
+             * @default VN
+             */
+            origin_country_code: string;
             /** Destination Warehouse Id */
             destination_warehouse_id: string | null;
             /**
@@ -3581,6 +3852,10 @@ export interface components {
             consolidation_id: string | null;
             /** Package Id */
             package_id: string | null;
+            /** Country Code */
+            country_code?: string | null;
+            /** Handling Mode */
+            handling_mode?: string | null;
             /** Consolidation Code */
             consolidation_code: string | null;
             /** Hs Code */
@@ -3793,6 +4068,47 @@ export interface components {
              * Format: email
              */
             email: string;
+        };
+        /** GuideOut */
+        GuideOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Topic */
+            topic: string;
+            /** Status */
+            status: string;
+            /** Translations */
+            translations: {
+                [key: string]: unknown;
+            };
+            /** Published Translations */
+            published_translations?: {
+                [key: string]: unknown;
+            } | null;
+            /** Rejection Note */
+            rejection_note?: string | null;
+            /** Submitted At */
+            submitted_at?: string | null;
+            /** Published At */
+            published_at?: string | null;
+        };
+        /** GuideWrite */
+        GuideWrite: {
+            /** Slug */
+            slug: string;
+            /** Topic */
+            topic: string;
+            /** Translations */
+            translations: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -4336,7 +4652,7 @@ export interface components {
          * PackageStatus
          * @enum {string}
          */
-        PackageStatus: "EXPECTED" | "RECEIVED" | "READY_FOR_CONSOLIDATION" | "CONSOLIDATED" | "IN_TRANSIT" | "AT_CUSTOMS_KENYA" | "READY_FOR_DELIVERY" | "DELIVERED" | "EXCEPTION";
+        PackageStatus: "EXPECTED" | "RECEIVED" | "READY_FOR_CONSOLIDATION" | "CONSOLIDATED" | "IN_TRANSIT" | "AT_CUSTOMS_KENYA" | "AT_TRANSIT_HUB" | "AWAITING_CUSTOMS" | "READY_FOR_DELIVERY" | "DELIVERED" | "EXCEPTION";
         /**
          * PackageWeighRequest
          * @description Warehouse staff record package weight in grams, with optional box dimensions for volume CBM.
@@ -5103,6 +5419,10 @@ export interface components {
             status: string;
             /** Packages */
             packages: components["schemas"]["TrackingPackageOut"][];
+            /** Destination Country Code */
+            destination_country_code: string;
+            /** Route Legs */
+            route_legs: components["schemas"]["TrackingRouteLegOut"][];
             /** Events */
             events: components["schemas"]["TrackingEventOut"][];
             delivery_estimate: components["schemas"]["DeliveryEstimateOut"] | null;
@@ -5130,6 +5450,11 @@ export interface components {
             password: string;
             /** Phone */
             phone?: string | null;
+        };
+        /** RejectGuideIn */
+        RejectGuideIn: {
+            /** Feedback */
+            feedback: string;
         };
         /** RejectPromotionIn */
         RejectPromotionIn: {
@@ -5850,6 +6175,21 @@ export interface components {
             /** Qc Status */
             qc_status: string;
         };
+        /** TrackingRouteLegOut */
+        TrackingRouteLegOut: {
+            /** Package Code */
+            package_code: string;
+            /** Sequence */
+            sequence: number;
+            /** From Country Code */
+            from_country_code: string;
+            /** To Country Code */
+            to_country_code: string;
+            /** Handling Mode */
+            handling_mode: string;
+            /** Status */
+            status: string;
+        };
         /** TransitUpdateRequest */
         TransitUpdateRequest: {
             /** Current Location */
@@ -6040,6 +6380,21 @@ export interface components {
             /** Weight Override Grams */
             weight_override_grams?: number | null;
         };
+        /** WarehouseCreateRequest */
+        WarehouseCreateRequest: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** @default HUB */
+            type: components["schemas"]["WarehouseType"];
+            /** Country */
+            country: string;
+            /** City */
+            city?: string | null;
+            /** Address */
+            address?: string | null;
+        };
         /** WarehouseDashboardOut */
         WarehouseDashboardOut: {
             /** Received Today */
@@ -6061,6 +6416,37 @@ export interface components {
             /** Damaged */
             damaged: number;
         };
+        /** WarehouseOut */
+        WarehouseOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            type: components["schemas"]["WarehouseType"];
+            /** Country */
+            country: string;
+            /** City */
+            city: string | null;
+            /** Address */
+            address: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * WarehouseType
+         * @enum {string}
+         */
+        WarehouseType: "VN" | "KE" | "HUB";
         /**
          * WeftType
          * @enum {string}
@@ -7437,6 +7823,74 @@ export interface operations {
             };
         };
     };
+    list_published_guides_guides_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Accept-Language"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_published_guide_guides__slug__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Accept-Language"?: string | null;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     track_shipment_track__tracking_number__get: {
         parameters: {
             query?: never;
@@ -8529,6 +8983,266 @@ export interface operations {
             };
         };
     };
+    list_all_guides_admin_guides_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuideOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_admin_guide_admin_guides_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuideWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuideOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_admin_guide_admin_guides__guide_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guide_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuideWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuideOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publish_admin_guide_admin_guides__guide_id__publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guide_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuideOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_supplier_guide_admin_guides__guide_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guide_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuideOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_supplier_guide_admin_guides__guide_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guide_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectGuideIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuideOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_guide_admin_guides__guide_id__archive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guide_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuideOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_admin_guide_media_admin_guides_media_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_admin_guide_media_admin_guides_media_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_suppliers_admin_suppliers_get: {
         parameters: {
             query?: never;
@@ -9443,6 +10157,158 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SupplierOrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_my_guides_supplier_guides_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuideOut"][];
+                };
+            };
+        };
+    };
+    create_my_guide_supplier_guides_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuideWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuideOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_my_guide_supplier_guides__guide_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guide_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuideWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuideOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_my_guide_supplier_guides__guide_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guide_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuideOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_my_guide_media_supplier_guides_media_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_my_guide_media_supplier_guides_media_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -10422,6 +11288,59 @@ export interface operations {
             };
         };
     };
+    list_locations_warehouse_locations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarehouseOut"][];
+                };
+            };
+        };
+    };
+    create_location_warehouse_locations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WarehouseCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarehouseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_consolidations_warehouse_consolidations_get: {
         parameters: {
             query?: {
@@ -10696,37 +11615,6 @@ export interface operations {
                 "application/json": components["schemas"]["TransitUpdateRequest"];
             };
         };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsolidationOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    arrive_kenya_warehouse_consolidations__consolidation_id__arrive_kenya_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                consolidation_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -11340,6 +12228,28 @@ export interface operations {
                 content: {
                     "application/json": {
                         [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    root__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
                     };
                 };
             };

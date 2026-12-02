@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 export function TermsPage() {
   return (
@@ -27,7 +28,7 @@ export function TermsPage() {
         <ul>
           <li><strong>Pending Payment orders:</strong> Can be cancelled anytime with zero fee, or expire automatically after 48 hours if unpaid.</li>
           <li><strong>In-Production / Paid orders:</strong> Orders can be cancelled before physical warehouse receipt/export dispatch subject to platform cancellation fees.</li>
-          <li><strong>Quality Guarantee:</strong> All hair undergoes physical length, weight, and visual inspection in Vietnam before departure. Unused items with intact lace/tags may request a return within 7 days of Nairobi delivery via <Link to="/account/orders">Order History</Link>.</li>
+          <li><strong>Quality Guarantee:</strong> All hair undergoes physical length, weight, and visual inspection in Vietnam before departure. Unused items with intact lace/tags may request a return within 7 days of Nairobi delivery via <Link to="/account/orders"><LocalizedText>{"Order History"}</LocalizedText></Link>.</li>
         </ul>
       </section>
     </div>

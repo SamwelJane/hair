@@ -8,6 +8,7 @@ import { vi } from "./vi";
 import { FALLBACK_COUNTRIES, formatLocalFromUsd, type CountryFXConfig } from "./currency";
 import { localeStore, type SupportedLocale } from "./localeStore";
 import { interpolate, LocaleContext, type LocaleContextValue } from "./useLocale";
+import { formatDate as formatLocalizedDate, formatDateTime, formatNumber, translateStatus, translateUi } from "@hiar-business/i18n";
 
 const DICTS = { en, fr, vi } as const;
 
@@ -66,7 +67,8 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
       await queryClient.invalidateQueries({
         predicate: (q) => {
           const key = String(q.queryKey[0] ?? "");
-          return key === "homepage" || key === "products" || key === "product" || key === "categories" || key.startsWith("chat");
+          return key === "homepage" || key === "products" || key === "product" || key === "categories" ||
+            key === "product-taxonomy" || key === "product-facets" || key.startsWith("chat");
         },
       });
     },
@@ -102,8 +104,13 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     activeCountry,
     setLocale,
     setCountryCode,
-    formatLocal: (usd, overrideLocal) => formatLocalFromUsd(usd, activeCountry, overrideLocal),
+    formatLocal: (usd, overrideLocal) => formatLocalFromUsd(usd, activeCountry, overrideLocal, snap.locale),
     fmt: interpolate,
+    t: (text, vars) => translateUi(dict, text, vars),
+    statusLabel: (status) => translateStatus(dict, status),
+    formatDate: (value) => formatLocalizedDate(snap.locale, value),
+    formatDateTime: (value) => formatDateTime(snap.locale, value),
+    formatNumber: (value, options) => formatNumber(snap.locale, value, options),
   };
 
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;

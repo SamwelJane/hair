@@ -3,8 +3,11 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-nat
 import { useLocalSearchParams } from "expo-router";
 import { apiClient } from "../../lib/apiClient";
 import { colors } from "../../lib/theme";
+import { useLocale } from "../../lib/i18n/useLocale";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 export default function TrackScreen() {
+  const { t, statusLabel, formatDateTime } = useLocale();
   const { trackingNumber } = useLocalSearchParams<{ trackingNumber: string }>();
   const { data: tracking, isLoading, isError } = useQuery({
     queryKey: ["tracking", trackingNumber],
@@ -19,29 +22,28 @@ export default function TrackScreen() {
   });
 
   if (isLoading) return <ActivityIndicator style={{ marginTop: 40 }} />;
-  if (isError || !tracking) return <Text style={styles.muted}>We couldn't find a shipment with that tracking number.</Text>;
+  if (isError || !tracking) return <Text style={styles.muted}>{t("We couldn't find a shipment with this tracking number.")}</Text>;
 
   return (
     <ScrollView style={styles.container}>
       <Text style={styles.title}>Tracking {tracking.tracking_number}</Text>
-      <Text>Status: {tracking.status.replaceAll("_", " ")}</Text>
+      <Text>{t("Status")}: {statusLabel(tracking.status)}</Text>
       {tracking.delivery_estimate && (
         <Text style={styles.muted}>
-          Estimated delivery: {tracking.delivery_estimate.min_days}-{tracking.delivery_estimate.max_days} days from dispatch
-        </Text>
+          Estimated delivery: {tracking.delivery_estimate.min_days}-{tracking.delivery_estimate.max_days} <LocalizedText>{"days from dispatch"}</LocalizedText></Text>
       )}
 
       {tracking.packages.length > 1 && tracking.packages.map((p) => (
         <View key={p.package_code} style={styles.milestone}>
           <Text style={styles.milestoneLabel}>{p.package_code}</Text>
-          <Text style={styles.muted}>{p.status.replaceAll("_", " ")}</Text>
+          <Text style={styles.muted}>{statusLabel(p.status)}</Text>
         </View>
       ))}
 
       {tracking.events.map((e) => (
         <View key={e.id} style={styles.milestone}>
           <Text style={styles.milestoneLabel}>{e.label}</Text>
-          <Text style={styles.muted}>{new Date(e.occurred_at).toLocaleString()} {e.location ?? ""}</Text>
+          <Text style={styles.muted}>{formatDateTime(e.occurred_at)} {e.location ?? ""}</Text>
         </View>
       ))}
       {tracking.events.length === 0 && <Text style={styles.muted}>No updates yet.</Text>}

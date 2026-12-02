@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { apiClient } from "../../lib/apiClient";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -43,15 +44,14 @@ export function ForgotPasswordPage() {
         <form onSubmit={(e) => void handleSubmit(e)} className="auth-form">
           <p className="muted">Enter the email address for your Hiar Business account.</p>
           <label>
-            Email
-            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <LocalizedText>{"Email"}</LocalizedText><input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           </label>
           {error && <p className="error">{error}</p>}
           <button type="submit" disabled={submitting}>
             {submitting ? "Sending..." : "Send Reset Link"}
           </button>
           <p className="muted">
-            Remembered it? <Link to="/login">Sign in</Link>
+            Remembered it? <Link to="/login"><LocalizedText>{"Sign in"}</LocalizedText></Link>
           </p>
         </form>
       )}

@@ -11,6 +11,7 @@ const LINKS = [
   { href: "/admin/exceptions", label: "Exceptions" },
   { href: "/admin/promotions", label: "Promotions" },
   { href: "/admin/products", label: "Products" },
+  { href: "/admin/guides", label: "Guides" },
   { href: "/admin/categories", label: "Categories" },
   { href: "/admin/suppliers", label: "Suppliers" },
   { href: "/admin/homepage/banners", label: "Homepage Banners" },
@@ -23,12 +24,13 @@ const LINKS = [
   { href: "/admin/settings/pricing", label: "Pricing" },
   { href: "/admin/settings/exchange-rate", label: "Exchange Rate" },
   { href: "/admin/settings/shipping-rules", label: "Shipping Rules" },
+  { href: "/admin/settings/hub-locations", label: "Transit Hubs" },
   { href: "/admin/settings/discount-codes", label: "Discount Codes" },
 ];
 
 export function AdminLayout() {
   const { user, logout } = useAuth();
-  const { dict } = useLocale();
+  const { dict, t } = useLocale();
 
   return (
     <div className="portal-shell">
@@ -50,7 +52,7 @@ export function AdminLayout() {
                 ["portal-sidebar__link", isActive ? "portal-sidebar__link--active" : ""].join(" ").trim()
               }
             >
-              {link.label}
+              {t(link.label)}
             </NavLink>
           ))}
         </nav>

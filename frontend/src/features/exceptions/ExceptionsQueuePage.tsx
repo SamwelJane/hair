@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { apiClient } from "../../lib/apiClient";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 type ExceptionStatus = "OPEN" | "IN_REVIEW" | "RESOLVED";
 type RecoveryAction = "NONE" | "REOPEN_PACKAGE" | "APPROVE_WEIGHT" | "CLOSE_ONLY";
@@ -192,9 +193,9 @@ function ExceptionsQueuePage({ portal }: { portal: "warehouse" | "admin" }) {
 
       {data && data.total > data.page_size && (
         <div className="pagination">
-          <button type="button" disabled={page === 1} onClick={() => setPage((p) => p - 1)}>Previous</button>
-          <span>Page {page}</span>
-          <button type="button" disabled={page * data.page_size >= data.total} onClick={() => setPage((p) => p + 1)}>Next</button>
+          <button type="button" disabled={page === 1} onClick={() => setPage((p) => p - 1)}><LocalizedText>{"Previous"}</LocalizedText></button>
+          <span><LocalizedText>{"Page"}</LocalizedText> {page}</span>
+          <button type="button" disabled={page * data.page_size >= data.total} onClick={() => setPage((p) => p + 1)}><LocalizedText>{"Next"}</LocalizedText></button>
         </div>
       )}
     </div>

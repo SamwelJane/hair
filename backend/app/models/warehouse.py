@@ -6,8 +6,7 @@ from app.models.enums import WarehouseType
 
 
 class Warehouse(Base, UUIDPrimaryKeyMixin, CreatedAtMixin):
-    """A physical warehouse location - the Cherubim Vietnam warehouse and any
-    Kenya-side facility. Deliberately minimal for now (a lookup table),
+    """A physical warehouse or transit hub in any operating country. Deliberately minimal for now (a lookup table),
     extensible with capacity/contact fields later without a breaking change."""
 
     __tablename__ = "warehouses"

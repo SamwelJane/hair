@@ -5,11 +5,14 @@ import { AuthRequestError, useAuth } from "../lib/auth/AuthContext";
 import { useMergeGuestCartOnLogin } from "../features/cart/hooks";
 import { getGuestCartToken } from "../lib/cart/guestCartToken";
 import { colors } from "../lib/theme";
+import { useLocale } from "../lib/i18n/useLocale";
+import { LocalePicker } from "../lib/i18n/LocalePicker";
 
 export default function RegisterScreen() {
   const { register } = useAuth();
   const mergeCart = useMergeGuestCartOnLogin();
   const router = useRouter();
+  const { t } = useLocale();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -24,7 +27,7 @@ export default function RegisterScreen() {
       if (await getGuestCartToken()) await mergeCart.mutateAsync().catch(() => undefined);
       router.replace("/account");
     } catch (err) {
-      setError(err instanceof AuthRequestError ? err.message : "Registration failed. Please try again.");
+      setError(err instanceof AuthRequestError ? t(err.message) : t("Something went wrong. Please try again."));
     } finally {
       setSubmitting(false);
     }
@@ -32,17 +35,18 @@ export default function RegisterScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>Name</Text>
+      <LocalePicker />
+      <Text style={styles.label}>{t("Name")}</Text>
       <TextInput style={styles.input} value={name} onChangeText={setName} />
-      <Text style={styles.label}>Email</Text>
+      <Text style={styles.label}>{t("Email")}</Text>
       <TextInput style={styles.input} autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />
-      <Text style={styles.label}>Password</Text>
+      <Text style={styles.label}>{t("Password")}</Text>
       <TextInput style={styles.input} secureTextEntry value={password} onChangeText={setPassword} />
       {error && <Text style={styles.error}>{error}</Text>}
       <Pressable style={styles.button} onPress={() => void handleSubmit()} disabled={submitting}>
-        <Text style={styles.buttonText}>{submitting ? "Creating account..." : "Create account"}</Text>
+        <Text style={styles.buttonText}>{submitting ? t("Creating account...") : t("Create account")}</Text>
       </Pressable>
-      <Link href="/login" style={styles.link}>Already have an account? Log in</Link>
+      <Link href="/login" style={styles.link}>{t("Already have an account?")} {t("Log in")}</Link>
     </View>
   );
 }

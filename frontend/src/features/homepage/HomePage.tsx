@@ -4,6 +4,7 @@ import { CountryFlagSvg } from "../../components/CountryFlagSvg";
 import { useLocale } from "../../lib/i18n/useLocale";
 import { ProductCard } from "../catalog/ProductCard";
 import { useHomepageContent } from "./hooks";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 function HeroCarousel({ banners }: { banners: NonNullable<ReturnType<typeof useHomepageContent>["data"]>["banners"] }) {
   const [active, setActive] = useState(0);
@@ -57,7 +58,7 @@ export function HomePage() {
     navigate(`/track/${encodeURIComponent(trimmed)}`);
   }
 
-  if (isLoading) return <div className="page">Loading...</div>;
+  if (isLoading) return <div className="page"><LocalizedText>{"Loading..."}</LocalizedText></div>;
   if (!data) return null;
 
   const journeySteps = [

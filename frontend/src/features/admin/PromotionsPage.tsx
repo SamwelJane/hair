@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "../../lib/apiClient";
+import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
 /** Admin Promotions Page — /admin/promotions
  *
@@ -154,8 +155,7 @@ export function AdminPromotionsPage() {
                   <input type="datetime-local" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
                 </label>
                 <label className="form-label">
-                  Duration (days)
-                  <input
+                  <LocalizedText>{"Duration (days)"}</LocalizedText><input
                     type="number"
                     min={7}
                     max={90}
@@ -195,8 +195,7 @@ export function AdminPromotionsPage() {
                 {actionType === "approve" ? "Approve & Activate" : "Reject Request"}
               </button>
               <button type="button" className="btn btn--outline" onClick={() => { setActionPromo(null); setActionType(null); }}>
-                Cancel
-              </button>
+                <LocalizedText>{"Cancel"}</LocalizedText></button>
             </div>
           </div>
         </div>
@@ -214,15 +213,15 @@ export function AdminPromotionsPage() {
           <table className="admin-table">
             <thead>
               <tr>
-                <th>Supplier</th>
-                <th>Product</th>
+                <th><LocalizedText>{"Supplier"}</LocalizedText></th>
+                <th><LocalizedText>{"Product"}</LocalizedText></th>
                 <th>Slot</th>
                 <th>Rate</th>
                 <th>Duration</th>
-                <th>Status</th>
+                <th><LocalizedText>{"Status"}</LocalizedText></th>
                 <th>Performance</th>
                 <th>Submitted</th>
-                <th>Actions</th>
+                <th><LocalizedText>{"Actions"}</LocalizedText></th>
               </tr>
             </thead>
             <tbody>
@@ -237,18 +236,15 @@ export function AdminPromotionsPage() {
                     <span className={`promo-status ${STATUS_COLORS[p.status] ?? ""}`}>{p.status}</span>
                   </td>
                   <td className="promo-stats">
-                    {p.impressions_count} imp / {p.clicks_count} clicks / {p.orders_count} orders
-                  </td>
+                    {p.impressions_count} imp / {p.clicks_count} clicks / {p.orders_count} <LocalizedText>{"orders"}</LocalizedText></td>
                   <td>{new Date(p.created_at).toLocaleDateString()}</td>
                   <td className="action-cell">
                     {p.status === "PENDING" && (
                       <>
                         <button type="button" className="btn btn--sm btn--primary" onClick={() => openApprove(p)}>
-                          Approve
-                        </button>
+                          <LocalizedText>{"Approve"}</LocalizedText></button>
                         <button type="button" className="btn btn--sm btn--danger" onClick={() => openReject(p)}>
-                          Reject
-                        </button>
+                          <LocalizedText>{"Reject"}</LocalizedText></button>
                       </>
                     )}
                     {p.admin_notes && <span className="promo-note" title={p.admin_notes}>[Note]</span>}
