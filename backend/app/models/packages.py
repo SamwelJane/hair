@@ -12,10 +12,10 @@ from app.models.enums import PackageCondition, PackageQCStatus, PackageStatus
 
 if TYPE_CHECKING:
     from app.models.consolidation import Consolidation
-    from app.models.package_legs import PackageConsolidationLeg
     from app.models.external_shipments import ExternalShipment
     from app.models.identity import User
     from app.models.orders import Order
+    from app.models.package_legs import PackageConsolidationLeg
     from app.models.payments import SupplierOrder
     from app.models.warehouse import Warehouse
 
@@ -65,6 +65,8 @@ class Package(Base, UUIDPrimaryKeyMixin, CreatedAtMixin):
         Enum(PackageCondition, name="package_condition"), nullable=True
     )
     photo_urls: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
+    photo_public_ids: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
+    qc_checklist_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     location_code: Mapped[str | None] = mapped_column(String, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[PackageStatus] = mapped_column(

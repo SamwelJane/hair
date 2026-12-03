@@ -9,8 +9,8 @@ from app.models.guides import Guide
 from app.models.identity import User
 from app.routers.guide_media import upload_guide_asset
 from app.schemas.guides import GuideOut, GuideWrite
-from app.services.guides import get_owned_guide, guide_out, list_guides, save_guide, submit_guide
 from app.services.audit import log_audit
+from app.services.guides import get_owned_guide, guide_out, list_guides, save_guide, submit_guide
 
 router = APIRouter(prefix="/supplier/guides", tags=["supplier-guides"], dependencies=[Depends(require_supplier)])
 

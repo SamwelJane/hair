@@ -13,6 +13,7 @@ export function ExternalShipmentDetailPage() {
     <div className="page">
       <h1>External Shipment</h1>
       <p className="badge">{shipment.status}</p>
+      {shipment.privacy_restricted && <p className="callout"><LocalizedText>{"Contact details are restricted following a privacy request."}</LocalizedText></p>}
       <p><LocalizedText>{"Tracking number:"}</LocalizedText> <strong>{shipment.tracking_number}</strong></p>
       <p>{shipment.customer_name} · {shipment.customer_phone}{shipment.customer_email ? ` · ${shipment.customer_email}` : ""}</p>
       {shipment.supplier_reference && <p className="muted">Supplier reference: {shipment.supplier_reference}</p>}

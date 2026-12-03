@@ -1,9 +1,9 @@
 from fastapi import File, Form, HTTPException, UploadFile
 
 from app.integrations.cloudinary_client import (
+    MAX_GUIDE_VIDEO_BYTES,
     InvalidImageError,
     InvalidVideoError,
-    MAX_GUIDE_VIDEO_BYTES,
     upload_guide_video,
     upload_image,
 )

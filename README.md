@@ -67,6 +67,10 @@ Each app also has its own path-filtered CI workflow under `.github/workflows/`.
 
 ## Deployment runbook
 
+See [`docs/PRODUCTION_READINESS.md`](docs/PRODUCTION_READINESS.md) for
+production configuration, deployment sequence, country launch gates, and
+remaining operator decisions.
+
 The backend needs **two** long-running processes, not one - it's easy to
 deploy only the API and forget the second:
 

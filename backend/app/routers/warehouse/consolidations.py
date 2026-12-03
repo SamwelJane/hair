@@ -8,8 +8,8 @@ from app.core.deps import get_db
 from app.core.permissions import effective_rep_country, require_permission
 from app.models.consolidation import Consolidation
 from app.models.identity import User
-from app.models.packages import Package
 from app.models.package_legs import PackageConsolidationLeg
+from app.models.packages import Package
 from app.models.warehouse import Warehouse
 from app.schemas.consolidation import (
     AddPackageToConsolidationRequest,
@@ -130,20 +130,24 @@ async def list_consolidations(
     consolidations = (await db.execute(stmt)).scalars().all()
     total = (await db.execute(count_stmt)).scalar_one()
 
-    items = [
-        ConsolidationListItemOut(
-            id=c.id,
-            consolidation_code=c.consolidation_code,
-            origin_country_code=(await db.get(Warehouse, c.origin_warehouse_id)).country.upper(),
-            destination_country_code=c.destination_country_code,
-            status=c.status,
-            total_weight_grams=c.total_weight_grams,
-            total_volume_cbm=c.total_volume_cbm,
-            package_count=await _package_count(db, c.id),
-            created_at=c.created_at,
+    items = []
+    for consolidation in consolidations:
+        origin = await db.get(Warehouse, consolidation.origin_warehouse_id)
+        if origin is None:
+            raise HTTPException(status_code=409, detail="Consolidation origin warehouse is unavailable.")
+        items.append(
+            ConsolidationListItemOut(
+                id=consolidation.id,
+                consolidation_code=consolidation.consolidation_code,
+                origin_country_code=origin.country.upper(),
+                destination_country_code=consolidation.destination_country_code,
+                status=consolidation.status,
+                total_weight_grams=consolidation.total_weight_grams,
+                total_volume_cbm=consolidation.total_volume_cbm,
+                package_count=await _package_count(db, consolidation.id),
+                created_at=consolidation.created_at,
+            )
         )
-        for c in consolidations
-    ]
     return ConsolidationListOut(consolidations=items, total=total, page=page, page_size=PAGE_SIZE)
 
 

@@ -1,13 +1,16 @@
 import uuid
+from datetime import date
 from decimal import Decimal
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import hash_password
 from app.models.catalog import Category, HairCategory, Product, ProductVariant, Supplier
 from app.models.identity import User
-from app.models.pricing import CountryShippingRule, ExchangeRate, PricingSetting
+from app.models.pricing import CountryShippingRule, CountryTariffRule, ExchangeRate, PricingSetting
+from app.services.country_catalog import COUNTRY_DEFAULTS, ensure_country_seed_data
 
 
 @pytest.fixture
@@ -82,6 +85,7 @@ async def checkout_fixtures(db: AsyncSession, admin_user: User) -> dict:
         base_price_usd=Decimal("100.00"),
         base_weight_grams=300,
         hair_category=HairCategory.WIG,
+        customs_hs_code="6704.20",
         status="published",
     )
     db.add(product)
@@ -98,8 +102,27 @@ async def checkout_fixtures(db: AsyncSession, admin_user: User) -> dict:
         customs_rate_pct=Decimal(0),
         estimated_days_min=3,
         estimated_days_max=7,
+        local_hub_name="Nairobi Collection Hub",
+        local_hub_address="Test Hub, Nairobi",
+        local_support_whatsapp="+254700000000",
+        payment_methods=[{"code": "BANK_TRANSFER", "instructions": "Test payment instructions"}],
+        is_market_ready=True,
+        market_verification_reference="TEST-MARKET-APPROVAL",
+        market_verified_by_id=admin_user.id,
     )
     db.add(shipping_rule)
+    db.add(
+        CountryTariffRule(
+            country_code="KE",
+            hs_code="6704.20",
+            duty_rate_pct=Decimal(0),
+            import_vat_rate_pct=Decimal(0),
+            other_levy_rate_pct=Decimal(0),
+            source_reference="Test customs source",
+            valid_from=date(2020, 1, 1),
+            verified_by_id=admin_user.id,
+        )
+    )
 
     db.add(PricingSetting(id="global"))
     db.add(
@@ -115,6 +138,41 @@ async def checkout_fixtures(db: AsyncSession, admin_user: User) -> dict:
     await db.refresh(variant)
 
     return {"category": category, "supplier": supplier, "product": product, "variant": variant, "shipping_rule": shipping_rule}
+
+
+async def activate_test_markets(db: AsyncSession, admin_user_id: uuid.UUID) -> None:
+    """Seed all supported markets with explicit test-only approval data."""
+    await ensure_country_seed_data(db, admin_user_id)
+    for entry in COUNTRY_DEFAULTS:
+        rule = await db.scalar(select(CountryShippingRule).where(CountryShippingRule.country_code == entry["country_code"]))
+        assert rule is not None
+        rule.is_market_ready = True
+        rule.market_verification_reference = f"TEST-{rule.country_code}-APPROVAL"
+        rule.market_verified_by_id = admin_user_id
+        rule.local_hub_address = rule.local_hub_address or f"Test hub, {rule.country_name}"
+        rule.local_support_whatsapp = rule.local_support_whatsapp or "+254700000000"
+        rule.payment_methods = [{"code": "BANK_TRANSFER", "instructions": "Test instructions"}]
+        existing_tariff = await db.scalar(
+            select(CountryTariffRule).where(
+                CountryTariffRule.country_code == rule.country_code,
+                CountryTariffRule.hs_code == "6704.20",
+                CountryTariffRule.valid_from == date(2020, 1, 1),
+            )
+        )
+        if existing_tariff is None:
+            db.add(
+                CountryTariffRule(
+                    country_code=rule.country_code,
+                    hs_code="6704.20",
+                    duty_rate_pct=Decimal(0),
+                    import_vat_rate_pct=Decimal(0),
+                    other_levy_rate_pct=Decimal(0),
+                    source_reference="Test-only tariff approval",
+                    valid_from=date(2020, 1, 1),
+                    verified_by_id=admin_user_id,
+                )
+            )
+    await db.flush()
 
 
 def checkout_payload(product_id: uuid.UUID, variant_id: uuid.UUID, *, quantity: int = 1, email: str = "guest@example.com") -> dict:

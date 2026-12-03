@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
+import type { components } from "@hiar-business/api-client";
 import { Code39BarcodeSvg } from "../../components/QrCodeSvg";
 import { tokenStore } from "../../lib/auth/tokenStore";
 import {
@@ -14,6 +15,18 @@ import {
 } from "./hooks";
 import { LocalizedText } from "../../lib/i18n/LocalizedText";
 
+type HairProductQCChecklist = components["schemas"]["HairProductQCChecklist"];
+const EMPTY_QC_CHECKLIST: HairProductQCChecklist = {
+  product_matches_order: false,
+  hair_length_matches: false,
+  texture_and_color_match: false,
+  weft_or_lace_condition_ok: false,
+  no_excessive_shedding: false,
+  no_strong_odor: false,
+  packaging_intact: false,
+  weight_within_tolerance: false,
+};
+
 export function PackageDetailPage() {
   const { packageId } = useParams<{ packageId: string }>();
   const { data: pkg, isLoading } = usePackage(packageId);
@@ -23,6 +36,17 @@ export function PackageDetailPage() {
   const [qcStatus, setQcStatus] = useState<"PENDING" | "PASSED" | "FAILED">("PASSED");
   const [qcCondition, setQcCondition] = useState<"" | "GOOD" | "DAMAGED">("");
   const [qcNotes, setQcNotes] = useState("");
+  const [qcChecklist, setQcChecklist] = useState<HairProductQCChecklist>(EMPTY_QC_CHECKLIST);
+  const qcChecklistFields = [
+    ["product_matches_order", "Product matches order / supplier manifest"],
+    ["hair_length_matches", "Hair length matches the order"],
+    ["texture_and_color_match", "Texture and color match the order"],
+    ["weft_or_lace_condition_ok", "Weft, lace, or construction has no visible defect"],
+    ["no_excessive_shedding", "No excessive shedding during a gentle check"],
+    ["no_strong_odor", "No strong chemical or musty odor"],
+    ["packaging_intact", "Packaging is intact or damage is documented"],
+    ["weight_within_tolerance", "Measured weight is within the declared tolerance"],
+  ] as const;
 
   const weigh = useWeighPackage(packageId!);
   const [weightGrams, setWeightGrams] = useState("");
@@ -73,6 +97,9 @@ export function PackageDetailPage() {
   }
 
   const labelData = printLabel.data ?? reprintLabel.data;
+  const qcEvidenceComplete = qcChecklistFields.every(([key]) => qcChecklist[key] === true)
+    && Boolean(pkg.weight_grams)
+    && (pkg.photo_urls?.length ?? 0) >= 2;
 
   return (
     <div className="page">
@@ -93,7 +120,7 @@ export function PackageDetailPage() {
         className="link-row no-print"
         onSubmit={(e) => {
           e.preventDefault();
-          qc.mutate({ qcStatus, condition: qcCondition || undefined, notes: qcNotes || undefined });
+          qc.mutate({ qcStatus, condition: qcCondition || undefined, notes: qcNotes || undefined, checklist: qcChecklist });
         }}
       >
         <select value={qcStatus} onChange={(e) => setQcStatus(e.target.value as "PENDING" | "PASSED" | "FAILED")}>
@@ -107,8 +134,13 @@ export function PackageDetailPage() {
           <option value="DAMAGED">Damaged</option>
         </select>
         <input placeholder="QC notes" value={qcNotes} onChange={(e) => setQcNotes(e.target.value)} />
-        <button type="submit" disabled={qc.isPending}>Record QC</button>
+        <button type="submit" disabled={qc.isPending || (qcStatus === "PASSED" && !qcEvidenceComplete)}>Record QC</button>
       </form>
+      {qcStatus === "PASSED" && <fieldset className="no-print"><legend>Hair product inspection checklist</legend><p>Verify the received item against the paid order and supplier manifest.</p>
+        {qcChecklistFields.map(([key, label]) => <label key={key} style={{ display: "block", margin: ".5rem 0" }}><input type="checkbox" checked={qcChecklist[key] === true} onChange={(event) => setQcChecklist((current) => ({ ...current, [key]: event.target.checked }))} /> {label}</label>)}
+        <p>Passing requires all eight checks, a recorded package weight, and two or more clear QC photos.</p>
+      </fieldset>}
+      {pkg.qc_checklist && <p className="muted">Recorded inspection: {Object.entries(pkg.qc_checklist).filter(([, passed]) => passed).length} of {Object.keys(pkg.qc_checklist).length} checks passed.</p>}
       {qc.isError && <p className="error">{getErrorDetail(qc.error) ?? "Could not record QC."}</p>}
 
       <h2>Weighing &amp; Box Dimensions</h2>

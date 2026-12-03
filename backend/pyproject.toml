@@ -24,6 +24,7 @@ dependencies = [
     "twilio>=9.3",
     "python-multipart>=0.0.12",
     "structlog>=24.4",
+    "cryptography>=44.0",
 ]
 
 [project.optional-dependencies]

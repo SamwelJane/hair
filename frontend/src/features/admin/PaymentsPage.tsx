@@ -50,7 +50,7 @@ export function AdminPaymentsPage() {
       <p className="muted">M-Pesa payments confirm automatically via Safaricom callback — shown for reconciliation.</p>
       <div className="table-scroll">
         <table className="page-table">
-          <thead><tr><th><LocalizedText>{"Order"}</LocalizedText></th><th><LocalizedText>{"Customer"}</LocalizedText></th><th><LocalizedText>{"Amount (KES)"}</LocalizedText></th><th><LocalizedText>{"Status"}</LocalizedText></th><th>Receipt</th></tr></thead>
+          <thead><tr><th><LocalizedText>{"Order"}</LocalizedText></th><th><LocalizedText>{"Customer"}</LocalizedText></th><th><LocalizedText>{"Amount (KES)"}</LocalizedText></th><th><LocalizedText>{"Status"}</LocalizedText></th><th>Checkout reference</th><th>Provider receipt</th></tr></thead>
           <tbody>
             {data?.mpesa_payments.map((p) => (
               <tr key={p.id}>
@@ -59,6 +59,7 @@ export function AdminPaymentsPage() {
                 <td>{p.amount_kes}</td>
                 <td><span className="badge">{p.status}</span></td>
                 <td>{p.provider_ref ?? "-"}</td>
+                <td>{p.provider_receipt_number ?? "-"}</td>
               </tr>
             ))}
           </tbody>

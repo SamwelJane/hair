@@ -67,7 +67,7 @@ async def authenticate_user(db: AsyncSession, *, email: str, password: str) -> U
 
 
 async def issue_token_pair(db: AsyncSession, user: User) -> tuple[str, str]:
-    access_token = create_access_token(user.id)
+    access_token = create_access_token(user.id, session_version=user.session_version)
     refresh_token, refresh_hash = generate_refresh_token()
     db.add(
         RefreshToken(
@@ -114,7 +114,7 @@ async def rotate_refresh_token(db: AsyncSession, presented_token: str) -> tuple[
     stored.replaced_by_id = new_record.id
     await db.commit()
 
-    return create_access_token(user.id), new_token, user
+    return create_access_token(user.id, session_version=user.session_version), new_token, user
 
 
 async def revoke_refresh_token(db: AsyncSession, presented_token: str) -> None:

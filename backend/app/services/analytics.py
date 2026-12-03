@@ -394,7 +394,11 @@ async def get_logistics_summary(db: AsyncSession) -> LogisticsSummary:
             )
         )
     ).all()
-    transit_days = [(arrival - departure).total_seconds() / 86400 for departure, arrival in transit_pairs]
+    transit_days = [
+        (arrival - departure).total_seconds() / 86400
+        for departure, arrival in transit_pairs
+        if departure is not None and arrival is not None
+    ]
 
     return LogisticsSummary(
         packages_by_status=[StatusCount(status=s.value, count=c) for s, c in package_rows],

@@ -25,6 +25,9 @@ class PriceLineItem:
     margin_pct: Decimal | None = None
     # Active DEAL placement retail unit price (already includes any margin).
     deal_unit_price_usd: Decimal | None = None
+    customs_duty_rate_pct: Decimal | None = None
+    import_vat_rate_pct: Decimal = Decimal(0)
+    other_levy_rate_pct: Decimal = Decimal(0)
 
 
 @dataclass
@@ -53,6 +56,9 @@ class PriceBreakdown:
     supplier_subtotal_usd: Decimal = Decimal(0)
     platform_margin_usd: Decimal = Decimal(0)
     packaging_fee_usd: Decimal = Decimal(0)
+    customs_duty_estimate_usd: Decimal = Decimal(0)
+    import_vat_estimate_usd: Decimal = Decimal(0)
+    other_levy_estimate_usd: Decimal = Decimal(0)
 
 
 @dataclass
@@ -97,11 +103,39 @@ def calculate_price(input: CalculatePriceInput) -> PriceBreakdown:
     shipping_fee_usd = _round2(base_fee + (per_kg_rate * weight_kg))
     packaging_fee = _round2(input.packaging_fee_usd) if input.packaging_fee_usd is not None else Decimal(0)
 
-    customs_estimate_usd = (
-        _round2(subtotal_usd * (input.shipping_rule.customs_rate_pct / Decimal(100)))
-        if input.shipping_rule is not None
-        else Decimal(0)
-    )
+    duty_total = Decimal(0)
+    vat_total = Decimal(0)
+    levy_total = Decimal(0)
+    for item in input.items:
+        effective_margin = (
+            item.margin_pct
+            if item.margin_pct is not None
+            else (input.commission_pct if input.commission_pct is not None else Decimal(0))
+        )
+        retail_line = (
+            _round2(item.deal_unit_price_usd) * item.quantity
+            if item.deal_unit_price_usd is not None
+            else (
+                compute_retail_price(item.unit_price_usd, effective_margin) * item.quantity
+                if effective_margin
+                else item.unit_price_usd * item.quantity
+            )
+        )
+        duty_rate = (
+            item.customs_duty_rate_pct
+            if item.customs_duty_rate_pct is not None
+            else (input.shipping_rule.customs_rate_pct if input.shipping_rule is not None else Decimal(0))
+        )
+        duty = _round2(retail_line * duty_rate / Decimal(100))
+        vat = _round2((retail_line + duty) * item.import_vat_rate_pct / Decimal(100))
+        levy = _round2(retail_line * item.other_levy_rate_pct / Decimal(100))
+        duty_total += duty
+        vat_total += vat
+        levy_total += levy
+    customs_duty_estimate_usd = _round2(duty_total)
+    import_vat_estimate_usd = _round2(vat_total)
+    other_levy_estimate_usd = _round2(levy_total)
+    customs_estimate_usd = _round2(customs_duty_estimate_usd + import_vat_estimate_usd + other_levy_estimate_usd)
     handling_fee_usd = _round2(input.handling_fee_usd)
 
     discount_usd = Decimal(0)
@@ -133,4 +167,7 @@ def calculate_price(input: CalculatePriceInput) -> PriceBreakdown:
         supplier_subtotal_usd=supplier_subtotal,
         platform_margin_usd=platform_margin_usd,
         packaging_fee_usd=packaging_fee,
+        customs_duty_estimate_usd=customs_duty_estimate_usd,
+        import_vat_estimate_usd=import_vat_estimate_usd,
+        other_levy_estimate_usd=other_levy_estimate_usd,
     )

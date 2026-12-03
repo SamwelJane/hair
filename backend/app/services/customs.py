@@ -18,8 +18,8 @@ from app.models.enums import (
 from app.models.exceptions import OpsException
 from app.models.external_shipments import ExternalShipment
 from app.models.orders import Order
-from app.models.packages import Package
 from app.models.package_legs import PackageConsolidationLeg
+from app.models.packages import Package
 from app.services.audit import log_audit
 from app.services.country_catalog import COUNTRY_DEFAULTS_MAP
 from app.services.notifications.whatsapp import (
@@ -136,7 +136,7 @@ async def _notify_customs_cleared(db: AsyncSession, packages: list[Package]) -> 
         elif package.external_shipment_id is not None and package.external_shipment_id not in notified_shipment_ids:
             notified_shipment_ids.add(package.external_shipment_id)
             shipment = await db.get(ExternalShipment, package.external_shipment_id)
-            if shipment is not None and shipment.customer_phone:
+            if shipment is not None and shipment.customer_phone and not shipment.privacy_restricted:
                 ext_cc = (shipment.destination_country_code or "KE").upper()
                 ext_cfg = COUNTRY_DEFAULTS_MAP.get(ext_cc)
                 await send_whatsapp(

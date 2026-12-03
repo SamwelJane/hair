@@ -37,6 +37,9 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: ruff check .
       - run: mypy app
+      - run: alembic upgrade head
+        env:
+          DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/hiar_business_test
       - run: pytest
         env:
           DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/hiar_business_test

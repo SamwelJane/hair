@@ -107,6 +107,25 @@ async def test_qc_pass_advances_package_to_ready_for_consolidation(client, wareh
     assert resp.json()["qc_status"] == "PASSED"
 
 
+async def test_production_qc_cannot_pass_without_checklist_weight_and_photos(
+    client, warehouse_user, vn_warehouse, checkout_fixtures, monkeypatch
+):
+    monkeypatch.setattr(packages_service.settings, "app_env", "production")
+    tracking_number = await _checkout_and_get_tracking_number(client, checkout_fixtures)
+    token = await _login(client, warehouse_user.email, "warehousepass1")
+    headers = {"Authorization": f"Bearer {token}"}
+    package_id = (
+        await client.post("/warehouse/packages/receive", json={"tracking_number": tracking_number}, headers=headers)
+    ).json()["id"]
+
+    response = await client.post(
+        f"/warehouse/packages/{package_id}/qc", json={"qc_status": "PASSED"}, headers=headers
+    )
+
+    assert response.status_code == 422
+    assert "full hair product QC checklist" in response.json()["detail"]
+
+
 async def test_qc_fail_moves_package_to_exception_and_creates_ops_exception(
     client, db, warehouse_user, vn_warehouse, checkout_fixtures
 ):

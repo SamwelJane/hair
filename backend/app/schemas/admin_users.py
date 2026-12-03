@@ -1,7 +1,7 @@
 import uuid
 from typing import Literal
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 from app.models.enums import UserRole
 
@@ -24,3 +24,16 @@ class AdminUserOut(BaseModel):
     assigned_country_code: str | None = None
     preferred_locale: str = "en"
     preferred_country_code: str = "KE"
+    mfa_enabled: bool = False
+
+
+class ResetMfaRequest(BaseModel):
+    reason: str = Field(min_length=10, max_length=500)
+
+    @field_validator("reason")
+    @classmethod
+    def trim_and_validate_reason(cls, value: str) -> str:
+        normalized = value.strip()
+        if len(normalized) < 10:
+            raise ValueError("Provide at least 10 non-whitespace characters.")
+        return normalized

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router";
 import { CountryFlagSvg } from "../../components/CountryFlagSvg";
 import { apiClient } from "../../lib/apiClient";
@@ -14,6 +15,14 @@ export function AccountPage() {
   const navigate = useNavigate();
   const deactivate = useDeactivateAccount();
   const [confirming, setConfirming] = useState(false);
+  const [confirmingErasure, setConfirmingErasure] = useState(false);
+  const erasureRequest = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await apiClient.POST("/account/erasure-request", {});
+      if (error) throw new Error("Could not submit the account erasure request. Please try again.");
+      return data;
+    },
+  });
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -129,8 +138,20 @@ export function AccountPage() {
       <div className="callout">
         <h2><LocalizedText>{"Your Data & Privacy"}</LocalizedText></h2>
         <p><LocalizedText>{"You can download a copy of your account, order, and review data, or deactivate your account at any time."}</LocalizedText></p>
+        <p><LocalizedText>{"You may submit an account erasure request. An admin will review it and may retain records when a documented obligation applies."}</LocalizedText></p>
+        {erasureRequest.isSuccess && <p role="status" className="success"><LocalizedText>{"Your erasure request is awaiting admin review."}</LocalizedText></p>}
+        {erasureRequest.isError && <p role="alert" className="error">{erasureRequest.error.message}</p>}
         <div className="link-row">
           <button type="button" onClick={() => void downloadAccountExport()}><LocalizedText>{"Export My Data"}</LocalizedText></button>
+          {!confirmingErasure ? (
+            <button type="button" className="danger" disabled={erasureRequest.isPending || erasureRequest.isSuccess} onClick={() => setConfirmingErasure(true)}><LocalizedText>{"Request account erasure"}</LocalizedText></button>
+          ) : (
+            <>
+              <span><LocalizedText>{"This will be reviewed before account data is redacted."}</LocalizedText></span>
+              <button type="button" className="danger" disabled={erasureRequest.isPending} onClick={() => { erasureRequest.mutate(); setConfirmingErasure(false); }}><LocalizedText>{"Submit erasure request"}</LocalizedText></button>
+              <button type="button" onClick={() => setConfirmingErasure(false)}><LocalizedText>{"Cancel"}</LocalizedText></button>
+            </>
+          )}
           {!confirming ? (
             <button type="button" className="danger" onClick={() => setConfirming(true)}><LocalizedText>{"Deactivate My Account"}</LocalizedText></button>
           ) : (

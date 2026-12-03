@@ -7,11 +7,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.deps import get_db
 from app.core.permissions import effective_rep_country, require_permission
 from app.integrations.cloudinary_client import InvalidImageError, upload_image
+from app.models.consolidation import Consolidation
 from app.models.external_shipments import ExternalShipment
 from app.models.identity import User
 from app.models.orders import Order
 from app.models.packages import Package
-from app.models.consolidation import Consolidation
 from app.schemas.warehouse import (
     PackageDeliverRequest,
     PackageLabelOut,
@@ -47,6 +47,7 @@ async def _package_to_out(
         tracking_number=tracking_number or await packages_service.resolve_tracking_number(db, package),
         status=package.status,
         qc_status=package.qc_status,
+        qc_checklist=package.qc_checklist_json,
         condition=package.condition,
         weight_grams=package.weight_grams,
         weight_kg=package.weight_kg,
@@ -170,10 +171,13 @@ async def qc_package(
             qc_status=payload.qc_status,
             condition=payload.condition,
             notes=payload.notes,
+            checklist=payload.checklist.model_dump() if payload.checklist else None,
             actor_user_id=user.id,
         )
     except packages_service.PackageNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except packages_service.InvalidQCChecklistError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     return await _package_to_out(db, package)
 
 
@@ -236,9 +240,9 @@ async def upload_package_photo(
     if not file_bytes:
         raise HTTPException(status_code=400, detail="Empty file")
     try:
-        secure_url, _public_id = upload_image(file_bytes, folder="hiar-business/packages")
+        secure_url, public_id = upload_image(file_bytes, folder="hiar-business/packages")
         package = await packages_service.add_package_photo(
-            db, package_id=package_id, photo_url=secure_url, actor_user_id=user.id
+            db, package_id=package_id, photo_url=secure_url, photo_public_id=public_id, actor_user_id=user.id
         )
     except InvalidImageError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

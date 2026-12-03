@@ -11,6 +11,7 @@ Dual-Engine Conversion Architecture:
 from __future__ import annotations
 
 import time
+from datetime import UTC, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 import httpx
@@ -18,6 +19,7 @@ import structlog
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.models.pricing import ExchangeRate
 
 log = structlog.get_logger(__name__)
@@ -42,6 +44,10 @@ _DEFAULT_SPREAD_PER_DOLLAR_KES = Decimal("4.00")
 
 
 class ExchangeRateNotSetError(Exception):
+    pass
+
+
+class ExchangeRateUnavailableError(Exception):
     pass
 
 
@@ -78,7 +84,13 @@ async def fetch_live_usd_to_currency_rate(target_currency: str = "KES") -> Decim
     if code == "USD":
         return Decimal("1.0000")
     rates = await _fetch_all_live_rates()
-    return rates.get(code, _DEFAULT_FALLBACK_RATES.get(code, Decimal("1.0000")))
+    rate = rates.get(code)
+    if get_settings().app_env == "production":
+        max_age = timedelta(hours=get_settings().exchange_rate_max_stale_hours)
+        if rate is None or not _cached_live_at or (time.time() - _cached_live_at) > max_age.total_seconds():
+            raise ExchangeRateUnavailableError(f"No current live exchange rate is available for {code}.")
+        return rate
+    return rate or _DEFAULT_FALLBACK_RATES.get(code, Decimal("1.0000"))
 
 
 async def fetch_live_usd_to_kes_rate() -> Decimal:
@@ -96,7 +108,16 @@ async def get_admin_usd_to_currency_rate(db: AsyncSession, target_currency: str 
         )
     )
     if rate is None:
+        if get_settings().app_env == "production":
+            raise ExchangeRateUnavailableError(f"No admin exchange rate is configured for {code}.")
         return _DEFAULT_FALLBACK_RATES.get(code, Decimal("1.0000"))
+    if get_settings().app_env == "production":
+        max_age = timedelta(hours=get_settings().exchange_rate_max_stale_hours)
+        updated_at = rate.updated_at
+        if updated_at.tzinfo is None:
+            updated_at = updated_at.replace(tzinfo=UTC)
+        if datetime.now(UTC) - updated_at > max_age:
+            raise ExchangeRateUnavailableError(f"The admin exchange rate for {code} is stale.")
     return Decimal(str(rate.rate))
 
 
@@ -115,8 +136,14 @@ async def get_effective_usd_to_currency_rate(
         one = Decimal("1.0000")
         return one, one, one, "USD_BASE"
 
-    live_market_rate = await fetch_live_usd_to_currency_rate(code)
-    if code == "KES" and (spread_pct is None or spread_pct == 0):
+    live_market_rate: Decimal | None
+    try:
+        live_market_rate = await fetch_live_usd_to_currency_rate(code)
+    except ExchangeRateUnavailableError:
+        live_market_rate = None
+    if live_market_rate is None:
+        live_with_spread = None
+    elif code == "KES" and (spread_pct is None or spread_pct == 0):
         live_with_spread = (live_market_rate + _DEFAULT_SPREAD_PER_DOLLAR_KES).quantize(
             Decimal("0.01"), rounding=ROUND_HALF_UP
         )
@@ -126,11 +153,18 @@ async def get_effective_usd_to_currency_rate(
             Decimal("0.01"), rounding=ROUND_HALF_UP
         )
 
-    admin_rate = await get_admin_usd_to_currency_rate(db, code)
-    if live_with_spread >= admin_rate:
+    try:
+        admin_rate: Decimal | None = await get_admin_usd_to_currency_rate(db, code)
+    except ExchangeRateUnavailableError:
+        admin_rate = None
+    if live_with_spread is None and admin_rate is None:
+        raise ExchangeRateUnavailableError(f"No current exchange rate is available for {code}.")
+    if admin_rate is None or (live_with_spread is not None and live_with_spread >= admin_rate):
+        assert live_with_spread is not None
         effective_rate = live_with_spread
         selected_strategy = "LIVE_API_PLUS_SPREAD"
     else:
+        assert admin_rate is not None
         effective_rate = admin_rate
         selected_strategy = "ADMIN_RATE"
 
@@ -138,11 +172,11 @@ async def get_effective_usd_to_currency_rate(
         "exchange_rate.evaluated",
         currency=code,
         effective=str(effective_rate),
-        live_with_spread=str(live_with_spread),
-        admin_rate=str(admin_rate),
+        live_with_spread=str(live_with_spread) if live_with_spread is not None else None,
+        admin_rate=str(admin_rate) if admin_rate is not None else None,
         strategy=selected_strategy,
     )
-    return effective_rate, live_with_spread, admin_rate, selected_strategy
+    return effective_rate, live_with_spread or effective_rate, admin_rate or effective_rate, selected_strategy
 
 
 async def get_effective_usd_to_kes_rate(

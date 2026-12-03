@@ -20,6 +20,7 @@ const LINKS = [
   { href: "/admin/reviews", label: "Reviews" },
   { href: "/admin/analytics", label: "Analytics" },
   { href: "/admin/users", label: "Users" },
+  { href: "/admin/privacy/requests", label: "Privacy Requests" },
   { href: "/admin/audit-logs", label: "Audit Logs" },
   { href: "/admin/settings/pricing", label: "Pricing" },
   { href: "/admin/settings/exchange-rate", label: "Exchange Rate" },

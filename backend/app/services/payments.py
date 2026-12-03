@@ -133,9 +133,22 @@ async def apply_mpesa_callback(db: AsyncSession, payment: Payment, *, is_success
     if payment.status not in (PaymentStatus.INITIATED, PaymentStatus.PENDING):
         return
 
-    payment.status = PaymentStatus.SUCCESS if is_success else PaymentStatus.FAILED
+    duplicate_receipt = None
     if receipt_number:
-        payment.provider_ref = receipt_number
+        duplicate_receipt = await db.scalar(
+            select(Payment.id).where(
+                Payment.provider == PaymentProviderType.MPESA,
+                Payment.provider_receipt_number == receipt_number,
+                Payment.id != payment.id,
+            )
+        )
+    if duplicate_receipt is not None:
+        is_success = False
+        result_desc = "Duplicate M-Pesa receipt number"
+
+    payment.status = PaymentStatus.SUCCESS if is_success else PaymentStatus.FAILED
+    if receipt_number and duplicate_receipt is None:
+        payment.provider_receipt_number = receipt_number
     payment.raw_callback_payload = raw_payload
 
     if is_success:
@@ -161,7 +174,11 @@ async def apply_mpesa_callback(db: AsyncSession, payment: Payment, *, is_success
         action="MPESA_PAYMENT_SUCCESS" if is_success else "MPESA_PAYMENT_FAILED",
         entity_type="Payment",
         entity_id=str(payment.id),
-        metadata={"resultDesc": result_desc, "orderId": str(payment.order_id)},
+        metadata={
+            "resultDesc": result_desc,
+            "orderId": str(payment.order_id),
+            "providerReceiptNumber": payment.provider_receipt_number,
+        },
     )
     await db.commit()
 

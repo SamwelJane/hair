@@ -52,8 +52,13 @@ from app.schemas.orders import (
 from app.services import cart_breakdown as cart_breakdown_service
 from app.services import order_state_machine
 from app.services.audit import log_audit
-from app.services.country_catalog import COUNTRY_DEFAULTS_MAP
+from app.services.country_catalog import (
+    COUNTRY_DEFAULTS_MAP,
+    MarketNotReadyError,
+    get_checkout_country_rule,
+)
 from app.services.exchange_rate import (
+    ExchangeRateUnavailableError,
     convert_usd_to_currency,
     get_effective_usd_to_currency_rate,
     get_effective_usd_to_kes_rate,
@@ -113,6 +118,11 @@ async def checkout(
         raise HTTPException(status_code=429, detail="Too many checkout attempts. Please wait a few minutes and try again.")
 
     country_code = payload.shipping_address.country_code.strip().upper()
+    try:
+        country_rule = await get_checkout_country_rule(db, country_code)
+    except MarketNotReadyError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     if payload.payment_method == "MPESA" and country_code != "KE":
         raise HTTPException(
             status_code=400,
@@ -150,7 +160,6 @@ async def checkout(
 
     breakdown, resolved_lines, applied_discount = result.breakdown, result.resolved_lines, result.applied_discount
 
-    country_rule = await db.scalar(select(CountryShippingRule).where(CountryShippingRule.country_code == country_code))
     default_cfg = COUNTRY_DEFAULTS_MAP.get(country_code)
     currency_code = country_rule.currency_code if country_rule else str(default_cfg["currency_code"]) if default_cfg else "KES"
     currency_symbol = (
@@ -159,16 +168,22 @@ async def checkout(
     decimal_places = country_rule.decimal_places if country_rule else int(default_cfg["decimal_places"]) if default_cfg else 0
     spread_pct = Decimal(country_rule.fx_spread_pct) if country_rule else Decimal(0)
 
-    exchange_rate, _, _, _ = await get_effective_usd_to_currency_rate(
-        db, currency_code, spread_pct=spread_pct
-    )
+    try:
+        exchange_rate, _, _, _ = await get_effective_usd_to_currency_rate(
+            db, currency_code, spread_pct=spread_pct
+        )
+        if currency_code != "KES":
+            kes_rate, _, _, _ = await get_effective_usd_to_kes_rate(db)
+        else:
+            kes_rate = exchange_rate
+    except ExchangeRateUnavailableError as exc:
+        raise HTTPException(status_code=503, detail="Checkout pricing is temporarily unavailable.") from exc
     total_amount_local = convert_usd_to_currency(
         breakdown.total_amount_usd, exchange_rate, decimal_places=decimal_places
     )
     if currency_code == "KES":
         total_amount_kes = total_amount_local
     else:
-        kes_rate, _, _, _ = await get_effective_usd_to_kes_rate(db)
         total_amount_kes = convert_usd_to_currency(breakdown.total_amount_usd, kes_rate, decimal_places=0)
 
     order_number = generate_order_number(country_code)
@@ -272,11 +287,13 @@ async def checkout(
                 account_reference=str(order.id),
                 transaction_desc=f"Hiar Business order {order.id}",
             )
+            expected_provider_amount = mpesa_daraja.expected_provider_amount_kes(total_amount_kes)
             db.add(
                 Payment(
                     order_id=order.id,
                     provider=PaymentProviderType.MPESA,
                     provider_ref=stk_result.CheckoutRequestID,
+                    provider_amount_kes=expected_provider_amount,
                     amount_kes=total_amount_kes,
                     currency_code=currency_code,
                     amount_local=total_amount_local,

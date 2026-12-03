@@ -3,7 +3,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, Enum, ForeignKey, Integer, Numeric, String, func
+from sqlalchemy import DateTime, Enum, ForeignKey, Integer, Numeric, String, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -18,6 +18,9 @@ if TYPE_CHECKING:
 
 class Payment(Base, UUIDPrimaryKeyMixin, CreatedAtMixin, UpdatedAtMixin):
     __tablename__ = "payments"
+    __table_args__ = (
+        UniqueConstraint("provider", "provider_receipt_number", name="uq_payments_provider_receipt"),
+    )
 
     order_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("orders.id", ondelete="CASCADE"), nullable=False
@@ -26,6 +29,8 @@ class Payment(Base, UUIDPrimaryKeyMixin, CreatedAtMixin, UpdatedAtMixin):
         Enum(PaymentProviderType, name="payment_provider_type"), nullable=False
     )
     provider_ref: Mapped[str | None] = mapped_column(String, nullable=True, index=True)
+    provider_receipt_number: Mapped[str | None] = mapped_column(String, nullable=True)
+    provider_amount_kes: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
     currency_code: Mapped[str] = mapped_column(String(3), default="KES", nullable=False)
     amount_kes: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     amount_local: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)

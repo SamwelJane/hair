@@ -156,6 +156,7 @@ async def upsert_shipping_rule(
     local_hub_name: str | None = None,
     local_hub_address: str | None = None,
     local_support_whatsapp: str | None = None,
+    payment_methods: list[dict] | None = None,
 ) -> CountryShippingRule:
     normalized_code = country_code.strip().upper()
     existing = await db.scalar(select(CountryShippingRule).where(CountryShippingRule.country_code == normalized_code))
@@ -175,8 +176,16 @@ async def upsert_shipping_rule(
         existing.is_active = is_active
         if local_hub_name is not None:
             existing.local_hub_name = local_hub_name
-        existing.local_hub_address = local_hub_address
-        existing.local_support_whatsapp = local_support_whatsapp
+        if local_hub_address is not None:
+            existing.local_hub_address = local_hub_address
+        if local_support_whatsapp is not None:
+            existing.local_support_whatsapp = local_support_whatsapp
+        if payment_methods is not None:
+            existing.payment_methods = payment_methods
+        existing.is_market_ready = False
+        existing.market_verification_reference = None
+        existing.market_verified_at = None
+        existing.market_verified_by_id = None
         rule = existing
     else:
         rule = CountryShippingRule(
@@ -197,6 +206,7 @@ async def upsert_shipping_rule(
             local_hub_name=local_hub_name or f"{country_name} Collection Hub",
             local_hub_address=local_hub_address,
             local_support_whatsapp=local_support_whatsapp,
+            payment_methods=payment_methods or [],
         )
         db.add(rule)
 

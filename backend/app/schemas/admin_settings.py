@@ -71,6 +71,7 @@ class UpsertShippingRuleRequest(BaseModel):
     local_hub_name: str | None = None
     local_hub_address: str | None = None
     local_support_whatsapp: str | None = None
+    payment_methods: list[dict] | None = None
 
 
 class ShippingRuleOut(BaseModel):
@@ -90,3 +91,8 @@ class ShippingRuleOut(BaseModel):
     local_hub_name: str | None = None
     local_hub_address: str | None = None
     local_support_whatsapp: str | None = None
+    payment_methods: list[dict] = Field(default_factory=list)
+    is_market_ready: bool = False
+    market_verification_reference: str | None = None
+    market_verified_at: datetime | None = None
+    market_verified_by_id: uuid.UUID | None = None

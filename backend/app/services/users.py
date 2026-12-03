@@ -1,7 +1,7 @@
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import hash_password
@@ -15,6 +15,10 @@ class UserNotFoundError(Exception):
 
 
 class CannotDeactivateSelfError(Exception):
+    pass
+
+
+class CannotDeactivateLastMfaAdminError(Exception):
     pass
 
 
@@ -68,7 +72,21 @@ async def toggle_user_active(db: AsyncSession, user_id: uuid.UUID, *, actor_user
     if user is None:
         raise UserNotFoundError(f"User {user_id} not found")
 
+    if user.is_active and user.role == UserRole.ADMIN and user.mfa_enabled:
+        active_mfa_admins = await db.scalar(
+            select(func.count()).select_from(User).where(
+                User.role == UserRole.ADMIN,
+                User.is_active.is_(True),
+                User.mfa_enabled.is_(True),
+            )
+        )
+        if (active_mfa_admins or 0) <= 2:
+            raise CannotDeactivateLastMfaAdminError(
+                "Keep at least two active administrators enrolled in MFA. Add and enroll a replacement first."
+            )
+
     user.is_active = not user.is_active
+    user.session_version += 1
     if not user.is_active:
         await db.execute(
             update(RefreshToken)
@@ -94,6 +112,7 @@ async def deactivate_own_account(db: AsyncSession, user: User) -> None:
     is_active either way, but this closes the window before any already
     -issued access token naturally expires."""
     user.is_active = False
+    user.session_version += 1
     await db.execute(
         update(RefreshToken)
         .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))

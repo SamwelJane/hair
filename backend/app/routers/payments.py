@@ -53,11 +53,12 @@ async def reject_bank_transfer(
 @router.post("/mpesa/callback")
 async def mpesa_callback(request: Request, db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
     """Safaricom Daraja STK push result webhook.
-    Validates optional shared secret / IP allowlist, parses payload safely,
-    and checks received Amount matches expected payment amount_kes."""
+    Requires the configured shared token in production and verifies all success metadata."""
     ip = get_client_ip(dict(request.headers), request.client.host if request.client else None)
     if settings.mpesa_allowed_ips and ip not in settings.mpesa_allowed_ips:
         raise HTTPException(status_code=403, detail="Callback source IP not allowed")
+    if settings.app_env == "production" and not settings.mpesa_webhook_secret:
+        raise HTTPException(status_code=503, detail="M-Pesa callback verification is unavailable")
     if settings.mpesa_webhook_secret:
         token = request.query_params.get("token") or request.headers.get("x-mpesa-secret") or ""
         if not hmac.compare_digest(token, settings.mpesa_webhook_secret):
@@ -87,6 +88,8 @@ async def mpesa_callback(request: Request, db: AsyncSession = Depends(get_db)) -
     receipt_number = None
     paid_amount: Decimal | None = None
     for item in (callback.get("CallbackMetadata") or {}).get("Item", []):
+        if not isinstance(item, dict):
+            continue
         if item.get("Name") == "MpesaReceiptNumber":
             receipt_number = item.get("Value")
         elif item.get("Name") == "Amount" and item.get("Value") is not None:
@@ -95,8 +98,16 @@ async def mpesa_callback(request: Request, db: AsyncSession = Depends(get_db)) -
             except (InvalidOperation, ValueError, TypeError):
                 paid_amount = None
 
-    if is_success and paid_amount is not None and paid_amount + Decimal("1.00") < Decimal(payment.amount_kes):
-        is_success = False
+    if is_success:
+        expected_amount = payment.provider_amount_kes
+        is_success = (
+            payment.currency_code == "KES"
+            and paid_amount is not None
+            and expected_amount is not None
+            and paid_amount == Decimal(expected_amount)
+            and receipt_number is not None
+            and bool(str(receipt_number).strip())
+        )
 
     await payments_service.apply_mpesa_callback(
         db,

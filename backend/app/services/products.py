@@ -82,6 +82,7 @@ class ProductInput:
         description: str,
         country_of_origin: str,
         base_price_usd: Decimal,
+        customs_hs_code: str | None = None,
         hair_category: HairCategory,
         hair_length: str | None = None,
         texture: str | None = None,
@@ -121,6 +122,7 @@ class ProductInput:
         self.supplier_id = supplier_id
         self.description = description
         self.country_of_origin = country_of_origin
+        self.customs_hs_code = customs_hs_code.strip() if customs_hs_code else None
         self.base_price_usd = base_price_usd
         self.hair_category = hair_category
         self.hair_length = hair_length
@@ -194,6 +196,7 @@ async def create_product(db: AsyncSession, data: ProductInput, *, actor_user_id:
         quality=data.quality,
         accessory_type=data.accessory_type,
         country_of_origin=data.country_of_origin,
+        customs_hs_code=data.customs_hs_code,
         processing_time_days=data.processing_time_days,
         base_price_usd=data.base_price_usd,
         base_weight_grams=data.base_weight_grams,
@@ -253,6 +256,8 @@ async def update_product(
     product.quality = data.quality
     product.accessory_type = data.accessory_type
     product.country_of_origin = data.country_of_origin
+    if data.customs_hs_code is not None:
+        product.customs_hs_code = data.customs_hs_code
     product.processing_time_days = data.processing_time_days
     product.base_price_usd = data.base_price_usd
     product.base_weight_grams = data.base_weight_grams

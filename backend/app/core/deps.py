@@ -15,11 +15,12 @@ from app.db.session import get_db
 from app.models.catalog import Supplier
 from app.models.enums import UserRole
 from app.models.identity import User
+from app.services.mfa import mfa_required_in_environment
 
 _bearer_scheme = HTTPBearer(auto_error=False)
 
 
-async def _load_active_user(user_id, db: AsyncSession) -> User:
+async def _load_active_user(user_id, db: AsyncSession, *, session_version: int | None = None) -> User:
     """Live DB lookup for role/is_active on every request - see
     core/security.create_access_token for why this isn't trusted from the
     JWT claim alone."""
@@ -28,6 +29,8 @@ async def _load_active_user(user_id, db: AsyncSession) -> User:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
     if not user.is_active:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Account is deactivated")
+    if session_version is not None and session_version != user.session_version:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session has been revoked")
     return user
 
 
@@ -38,10 +41,10 @@ async def get_current_user(
     if credentials is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
     try:
-        user_id = decode_access_token(credentials.credentials)
+        user_id, session_version = decode_access_token(credentials.credentials)
     except jwt.PyJWTError as exc:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token") from exc
-    return await _load_active_user(user_id, db)
+    return await _load_active_user(user_id, db, session_version=session_version)
 
 
 async def get_current_user_optional(
@@ -53,11 +56,11 @@ async def get_current_user_optional(
     if credentials is None:
         return None
     try:
-        user_id = decode_access_token(credentials.credentials)
+        user_id, session_version = decode_access_token(credentials.credentials)
     except jwt.PyJWTError:
         return None
     try:
-        return await _load_active_user(user_id, db)
+        return await _load_active_user(user_id, db, session_version=session_version)
     except HTTPException:
         return None
 
@@ -66,6 +69,7 @@ def require_roles(allowed: Sequence[UserRole]) -> Callable:
     async def _guard(user: User = Depends(get_current_user)) -> User:
         if user.role not in allowed:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient role")
+        _require_mfa(user)
         return user
 
     return _guard
@@ -77,7 +81,13 @@ async def require_strict_admin(user: User = Depends(get_current_user)) -> User:
     mgmt, mirroring isStrictAdmin() in the old app's rbac.ts."""
     if user.role != UserRole.ADMIN:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin role required")
+    _require_mfa(user)
     return user
+
+
+def _require_mfa(user: User) -> None:
+    if mfa_required_in_environment() and user.role != UserRole.CUSTOMER and not user.mfa_enabled:
+        raise HTTPException(status_code=403, detail="MFA enrollment is required before using this portal")
 
 
 # Ready-made guards for the common cases, applied once per-router via

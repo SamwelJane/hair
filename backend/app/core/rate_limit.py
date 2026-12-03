@@ -1,6 +1,8 @@
 import time
 from collections import defaultdict
+from collections.abc import Awaitable
 from functools import lru_cache
+from typing import cast
 
 import redis.asyncio as redis
 
@@ -8,6 +10,11 @@ from app.core.config import get_settings
 
 settings = get_settings()
 _MEMORY_BUCKETS: dict[str, tuple[int, float]] = defaultdict(lambda: (0, 0.0))
+_FIXED_WINDOW_SCRIPT = """
+local count = redis.call('INCR', KEYS[1])
+if count == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
+return count
+"""
 
 
 @lru_cache
@@ -32,17 +39,20 @@ def _memory_rate_limit(key: str, limit: int, window_seconds: int) -> bool:
 
 
 async def rate_limit(key: str, limit: int, window_seconds: int) -> bool:
-    """Fixed-window counter backed by Redis with an in-memory fallback when
-    Redis is unavailable, so brute-force login/checkout/STK protection does
-    not vanish during a Redis outage."""
+    """Redis fixed-window limit; local fallback is development/test only.
+
+    A per-process fallback does not protect multiple production workers, so
+    fail closed when the shared limiter is unavailable in production.
+    """
     try:
         client = _redis_client()
         full_key = f"ratelimit:{key}"
-        count = await client.incr(full_key)
-        if count == 1:
-            await client.expire(full_key, window_seconds)
-        return count <= limit
-    except Exception:  # noqa: BLE001 - fall back to in-process rate limiter
+        result = client.eval(_FIXED_WINDOW_SCRIPT, 1, full_key, str(window_seconds))
+        count = await cast(Awaitable[int], result)
+        return int(count) <= limit
+    except Exception:  # noqa: BLE001 - any shared-limiter failure must not open production actions
+        if settings.app_env == "production":
+            return False
         return _memory_rate_limit(key, limit, window_seconds)
 
 

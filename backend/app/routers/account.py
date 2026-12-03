@@ -1,6 +1,7 @@
 from datetime import UTC, datetime
+from typing import Literal, cast
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,7 +17,9 @@ from app.schemas.account import (
     AccountExportUserOut,
 )
 from app.schemas.addresses import AddressOut
+from app.schemas.privacy import DataSubjectRequestOut
 from app.services import account as account_service
+from app.services import privacy_requests as privacy_service
 from app.services.users import deactivate_own_account
 
 router = APIRouter(prefix="/account", tags=["account"], dependencies=[Depends(get_current_user)])
@@ -90,3 +93,29 @@ async def deactivate_my_account(
     db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
 ) -> None:
     await deactivate_own_account(db, user)
+
+
+@router.post("/erasure-request", response_model=DataSubjectRequestOut, status_code=status.HTTP_201_CREATED)
+async def request_account_erasure(
+    db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
+) -> DataSubjectRequestOut:
+    try:
+        request = await privacy_service.create_erasure_request(db, user)
+    except privacy_service.PrivacyRequestError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    return DataSubjectRequestOut(
+        id=request.id,
+        subject_type="account",
+        user_id=user.id,
+        user_email=user.email,
+        user_name=user.name,
+        external_shipment_tracking_number=None,
+        status=cast(Literal["PENDING", "RETAINED", "FULFILLED"], request.status),
+        requested_at=request.requested_at,
+        verified_at=request.verified_at,
+        reviewed_at=request.reviewed_at,
+        resolution_note=request.resolution_note,
+        review_again_at=request.review_again_at,
+        media_cleanup_pending=request.media_cleanup_pending,
+        processor_cleanup_pending=request.processor_cleanup_pending,
+    )

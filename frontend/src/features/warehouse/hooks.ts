@@ -1,5 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { components } from "@hiar-business/api-client";
 import { apiClient } from "../../lib/apiClient";
+
+type HairProductQCChecklist = components["schemas"]["HairProductQCChecklist"];
 
 // Spec section 48 wants the backend's specific error text ("Tracking number
 // not found.", "This package has already been received.") shown to
@@ -77,10 +80,10 @@ export function useReceivePackage() {
 export function useQCPackage(packageId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (payload: { qcStatus: "PENDING" | "PASSED" | "FAILED"; condition?: "GOOD" | "DAMAGED"; notes?: string }) => {
+    mutationFn: async (payload: { qcStatus: "PENDING" | "PASSED" | "FAILED"; condition?: "GOOD" | "DAMAGED"; notes?: string; checklist?: HairProductQCChecklist }) => {
       const { data, error } = await apiClient.POST("/warehouse/packages/{package_id}/qc", {
         params: { path: { package_id: packageId } },
-        body: { qc_status: payload.qcStatus, condition: payload.condition, notes: payload.notes },
+        body: { qc_status: payload.qcStatus, condition: payload.condition, notes: payload.notes, checklist: payload.checklist },
       });
       if (error) throw error;
       return data;

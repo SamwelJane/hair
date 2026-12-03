@@ -9,7 +9,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.deps import get_db, require_admin, require_strict_admin
 from app.models.identity import User
-from app.models.pricing import CountryShippingRule, DiscountCode, ExchangeRate
+from app.models.pricing import CountryShippingRule, CountryTariffRule, DiscountCode, ExchangeRate
 from app.schemas.admin_settings import (
     CreateDiscountCodeRequest,
     DiscountCodeOut,
@@ -20,6 +20,8 @@ from app.schemas.admin_settings import (
     UpdatePricingSettingsRequest,
     UpsertShippingRuleRequest,
 )
+from app.schemas.market_settings import CountryTariffOut, CountryTariffUpsert, MarketReadinessUpdate
+from app.services import market_settings as market_settings_service
 from app.services import settings as settings_service
 from app.services.pricing_settings import get_pricing_settings
 
@@ -186,6 +188,11 @@ def _shipping_rule_to_out(r: CountryShippingRule) -> ShippingRuleOut:
         local_hub_name=r.local_hub_name,
         local_hub_address=r.local_hub_address,
         local_support_whatsapp=r.local_support_whatsapp,
+        payment_methods=list(r.payment_methods or []),
+        is_market_ready=r.is_market_ready,
+        market_verification_reference=r.market_verification_reference,
+        market_verified_at=r.market_verified_at,
+        market_verified_by_id=r.market_verified_by_id,
     )
 
 
@@ -219,9 +226,83 @@ async def upsert_shipping_rule(
         local_hub_name=payload.local_hub_name,
         local_hub_address=payload.local_hub_address,
         local_support_whatsapp=payload.local_support_whatsapp,
+        payment_methods=payload.payment_methods,
         actor_user_id=admin.id,
     )
     return _shipping_rule_to_out(rule)
+
+
+@router.put("/shipping-rules/{country_code}/readiness", response_model=ShippingRuleOut)
+async def update_market_readiness(
+    country_code: str,
+    payload: MarketReadinessUpdate,
+    db: AsyncSession = Depends(get_db),
+    admin: User = Depends(require_admin),
+) -> ShippingRuleOut:
+    try:
+        rule = await market_settings_service.set_market_readiness(
+            db,
+            country_code=country_code,
+            ready=payload.ready,
+            verification_reference=payload.verification_reference,
+            actor_user_id=admin.id,
+        )
+    except market_settings_service.MarketReadinessError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return _shipping_rule_to_out(rule)
+
+
+def _tariff_to_out(tariff: CountryTariffRule) -> CountryTariffOut:
+    return CountryTariffOut(
+        id=str(tariff.id),
+        country_code=tariff.country_code,
+        hs_code=tariff.hs_code,
+        duty_rate_pct=tariff.duty_rate_pct,
+        import_vat_rate_pct=tariff.import_vat_rate_pct,
+        other_levy_rate_pct=tariff.other_levy_rate_pct,
+        source_reference=tariff.source_reference,
+        valid_from=tariff.valid_from,
+        valid_until=tariff.valid_until,
+        verified_by_id=str(tariff.verified_by_id),
+        updated_at=tariff.updated_at,
+    )
+
+
+@router.get("/tariff-rules", response_model=list[CountryTariffOut])
+async def list_tariff_rules(
+    country_code: str | None = None, db: AsyncSession = Depends(get_db)
+) -> list[CountryTariffOut]:
+    stmt = select(CountryTariffRule).order_by(
+        CountryTariffRule.country_code, CountryTariffRule.hs_code, CountryTariffRule.valid_from.desc()
+    )
+    if country_code:
+        stmt = stmt.where(CountryTariffRule.country_code == country_code.strip().upper())
+    rows = (await db.execute(stmt)).scalars().all()
+    return [_tariff_to_out(row) for row in rows]
+
+
+@router.put("/tariff-rules", response_model=CountryTariffOut)
+async def upsert_tariff_rule(
+    payload: CountryTariffUpsert,
+    db: AsyncSession = Depends(get_db),
+    admin: User = Depends(require_admin),
+) -> CountryTariffOut:
+    try:
+        tariff = await market_settings_service.upsert_country_tariff(
+            db,
+            country_code=payload.country_code,
+            hs_code=payload.hs_code,
+            duty_rate_pct=payload.duty_rate_pct,
+            import_vat_rate_pct=payload.import_vat_rate_pct,
+            other_levy_rate_pct=payload.other_levy_rate_pct,
+            source_reference=payload.source_reference,
+            valid_from=payload.valid_from,
+            valid_until=payload.valid_until,
+            actor_user_id=admin.id,
+        )
+    except market_settings_service.MarketReadinessError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return _tariff_to_out(tariff)
 
 
 @router.delete("/shipping-rules/{country_code}", status_code=204)

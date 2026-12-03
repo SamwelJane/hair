@@ -52,6 +52,7 @@ export interface SharedProductRecord {
   supplier_id?: string;
   description: string;
   country_of_origin?: string;
+  customs_hs_code?: string | null;
   base_price_usd: string;
   base_weight_grams: number;
   hair_category: string;
@@ -148,6 +149,7 @@ function HairProductFormBody({
   const [supplierId, setSupplierId] = useState(product?.supplier_id ?? "");
   const [description, setDescription] = useState(product?.description ?? "");
   const [countryOfOrigin, setCountryOfOrigin] = useState(product?.country_of_origin ?? "VN");
+  const [customsHsCode, setCustomsHsCode] = useState(product?.customs_hs_code ?? "");
   const [hairCategory, setHairCategory] = useState(product?.hair_category ?? "WIG");
   const [stockType, setStockType] = useState(product?.stock_type ?? "MADE_TO_ORDER");
   const [basePriceUsd, setBasePriceUsd] = useState(product?.base_price_usd ?? "");
@@ -244,7 +246,12 @@ function HairProductFormBody({
 
     try {
       if (mode === "admin") {
-        const body = { ...commonFields, supplier_id: supplierId, country_of_origin: countryOfOrigin };
+        const body = {
+          ...commonFields,
+          supplier_id: supplierId,
+          country_of_origin: countryOfOrigin,
+          customs_hs_code: customsHsCode.trim() || null,
+        };
         if (isEdit) {
           const { error: err } = await apiClient.PATCH("/admin/products/{product_id}", {
             params: { path: { product_id: productId! } },
@@ -333,6 +340,12 @@ function HairProductFormBody({
           Description *
           <textarea required rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
         </label>
+
+        {mode === "admin" && <label>
+          Customs HS code
+          <input maxLength={24} placeholder="Broker-verified code, e.g. 6704.20" value={customsHsCode} onChange={(e) => setCustomsHsCode(e.target.value.trim())} />
+          <small>Use the classification confirmed for this product by the customs broker.</small>
+        </label>}
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "0.75rem" }}>
           <label>

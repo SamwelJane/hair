@@ -15,8 +15,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     accessToken: state.accessToken,
     initializing: state.initializing,
     isAuthenticated: state.accessToken !== null,
-    async login(email, password) {
-      const { data, error } = await apiClient.POST("/auth/login", { body: { email, password } });
+    async login(email, password, mfaCode) {
+      const { data, error } = await apiClient.POST("/auth/login", {
+        body: { email, password, ...(mfaCode ? { mfa_code: mfaCode } : {}) },
+      });
       if (error) throw new AuthRequestError(error);
       tokenStore.applyTokenPair(data);
       return data.user;

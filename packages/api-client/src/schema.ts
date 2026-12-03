@@ -38,6 +38,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/mfa/enroll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Begin Mfa Enrollment */
+        post: operations["begin_mfa_enrollment_auth_mfa_enroll_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/mfa/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Mfa Enrollment */
+        post: operations["confirm_mfa_enrollment_auth_mfa_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/refresh": {
         parameters: {
             query?: never;
@@ -359,8 +393,7 @@ export interface paths {
         /**
          * Mpesa Callback
          * @description Safaricom Daraja STK push result webhook.
-         *     Validates optional shared secret / IP allowlist, parses payload safely,
-         *     and checks received Amount matches expected payment amount_kes.
+         *     Requires the configured shared token in production and verifies all success metadata.
          */
         post: operations["mpesa_callback_payments_mpesa_callback_post"];
         delete?: never;
@@ -770,6 +803,97 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/account/erasure-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request Account Erasure */
+        post: operations["request_account_erasure_account_erasure_request_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/privacy/external-shipment-erasure/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start External Shipment Erasure */
+        post: operations["start_external_shipment_erasure_privacy_external_shipment_erasure_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/privacy/external-shipment-erasure/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify External Shipment Erasure */
+        post: operations["verify_external_shipment_erasure_privacy_external_shipment_erasure_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/health/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Liveness
+         * @description Process liveness; intentionally independent from downstream services.
+         */
+        get: operations["liveness_health_live_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/health/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Readiness
+         * @description Readiness for traffic: DB and the shared Redis queue/limiter must respond.
+         */
+        get: operations["readiness_health_ready_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/orders": {
         parameters: {
             query?: never;
@@ -815,6 +939,74 @@ export interface paths {
         put?: never;
         /** Update Order Status */
         post: operations["update_order_status_admin_orders__order_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/privacy/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Requests */
+        get: operations["list_requests_admin_privacy_requests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/privacy/requests/{request_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve Request */
+        post: operations["resolve_request_admin_privacy_requests__request_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/privacy/requests/{request_id}/processor-cleanup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Processor Cleanup */
+        post: operations["confirm_processor_cleanup_admin_privacy_requests__request_id__processor_cleanup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/privacy/requests/{request_id}/media-cleanup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry Media Cleanup */
+        post: operations["retry_media_cleanup_admin_privacy_requests__request_id__media_cleanup_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1438,6 +1630,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/settings/shipping-rules/{country_code}/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Market Readiness */
+        put: operations["update_market_readiness_admin_settings_shipping_rules__country_code__readiness_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/settings/tariff-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Tariff Rules */
+        get: operations["list_tariff_rules_admin_settings_tariff_rules_get"];
+        /** Upsert Tariff Rule */
+        put: operations["upsert_tariff_rule_admin_settings_tariff_rules_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/settings/shipping-rules/{country_code}": {
         parameters: {
             query?: never;
@@ -1484,6 +1711,23 @@ export interface paths {
         put?: never;
         /** Toggle Active */
         post: operations["toggle_active_admin_users__user_id__toggle_active_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/users/{user_id}/mfa/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset User Mfa */
+        post: operations["reset_user_mfa_admin_users__user_id__mfa_reset_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2923,6 +3167,8 @@ export interface components {
             amount_local?: string | null;
             /** Provider Ref */
             provider_ref: string | null;
+            /** Provider Receipt Number */
+            provider_receipt_number?: string | null;
             /** Proof Of Payment Url */
             proof_of_payment_url?: string | null;
             /** Confirmed By Name */
@@ -3076,6 +3322,11 @@ export interface components {
              * @default KE
              */
             preferred_country_code: string;
+            /**
+             * Mfa Enabled
+             * @default false
+             */
+            mfa_enabled: boolean;
         };
         /** ApprovePromotionIn */
         ApprovePromotionIn: {
@@ -3496,6 +3747,11 @@ export interface components {
             /** Discount Code */
             discount_code?: string | null;
         };
+        /** CompleteProcessorCleanup */
+        CompleteProcessorCleanup: {
+            /** Note */
+            note: string;
+        };
         /** ConsolidationCreateRequest */
         ConsolidationCreateRequest: {
             /** Origin Warehouse Id */
@@ -3697,6 +3953,62 @@ export interface components {
             country: string;
             /** Revenue Usd */
             revenue_usd: string;
+        };
+        /** CountryTariffOut */
+        CountryTariffOut: {
+            /** Id */
+            id: string;
+            /** Country Code */
+            country_code: string;
+            /** Hs Code */
+            hs_code: string;
+            /** Duty Rate Pct */
+            duty_rate_pct: string;
+            /** Import Vat Rate Pct */
+            import_vat_rate_pct: string;
+            /** Other Levy Rate Pct */
+            other_levy_rate_pct: string;
+            /** Source Reference */
+            source_reference: string;
+            /**
+             * Valid From
+             * Format: date
+             */
+            valid_from: string;
+            /** Valid Until */
+            valid_until: string | null;
+            /** Verified By Id */
+            verified_by_id: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** CountryTariffUpsert */
+        CountryTariffUpsert: {
+            /** Country Code */
+            country_code: string;
+            /** Hs Code */
+            hs_code: string;
+            /** Duty Rate Pct */
+            duty_rate_pct: number | string;
+            /** Import Vat Rate Pct */
+            import_vat_rate_pct: number | string;
+            /**
+             * Other Levy Rate Pct
+             * @default 0
+             */
+            other_levy_rate_pct: number | string;
+            /** Source Reference */
+            source_reference: string;
+            /**
+             * Valid From
+             * Format: date
+             */
+            valid_from: string;
+            /** Valid Until */
+            valid_until?: string | null;
         };
         /** CreateAddressRequest */
         CreateAddressRequest: {
@@ -3904,6 +4216,49 @@ export interface components {
             /** Low Stock Variants */
             low_stock_variants: number;
         };
+        /** DataSubjectRequestOut */
+        DataSubjectRequestOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Subject Type
+             * @enum {string}
+             */
+            subject_type: "account" | "external_shipment";
+            /** User Id */
+            user_id: string | null;
+            /** User Email */
+            user_email: string | null;
+            /** User Name */
+            user_name: string | null;
+            /** External Shipment Tracking Number */
+            external_shipment_tracking_number: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "PENDING" | "RETAINED" | "FULFILLED";
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /** Verified At */
+            verified_at: string | null;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Resolution Note */
+            resolution_note: string | null;
+            /** Review Again At */
+            review_again_at: string | null;
+            /** Media Cleanup Pending */
+            media_cleanup_pending: boolean;
+            /** Processor Cleanup Pending */
+            processor_cleanup_pending: boolean;
+        };
         /** DeclareCustomsRequest */
         DeclareCustomsRequest: {
             /** Hs Code */
@@ -4005,6 +4360,38 @@ export interface components {
             /** Height Cm */
             height_cm?: number | string | null;
         };
+        /** ExternalShipmentErasureStart */
+        ExternalShipmentErasureStart: {
+            /** Tracking Number */
+            tracking_number: string;
+            /** Contact */
+            contact: string;
+        };
+        /** ExternalShipmentErasureStartOut */
+        ExternalShipmentErasureStartOut: {
+            /**
+             * Verification Id
+             * Format: uuid
+             */
+            verification_id: string;
+            /** Message */
+            message: string;
+        };
+        /** ExternalShipmentErasureVerify */
+        ExternalShipmentErasureVerify: {
+            /**
+             * Verification Id
+             * Format: uuid
+             */
+            verification_id: string;
+            /** Code */
+            code: string;
+        };
+        /** ExternalShipmentErasureVerifyOut */
+        ExternalShipmentErasureVerifyOut: {
+            /** Message */
+            message: string;
+        };
         /** ExternalShipmentListOut */
         ExternalShipmentListOut: {
             /** External Shipments */
@@ -4040,6 +4427,11 @@ export interface components {
             supplier_reference: string | null;
             /** Notes */
             notes: string | null;
+            /**
+             * Privacy Restricted
+             * @default false
+             */
+            privacy_restricted: boolean;
             status: components["schemas"]["ExternalShipmentStatus"];
             /**
              * Created At
@@ -4139,6 +4531,25 @@ export interface components {
             /** Cm */
             cm: number;
         };
+        /** HairProductQCChecklist */
+        HairProductQCChecklist: {
+            /** Product Matches Order */
+            product_matches_order: boolean;
+            /** Hair Length Matches */
+            hair_length_matches: boolean;
+            /** Texture And Color Match */
+            texture_and_color_match: boolean;
+            /** Weft Or Lace Condition Ok */
+            weft_or_lace_condition_ok: boolean;
+            /** No Excessive Shedding */
+            no_excessive_shedding: boolean;
+            /** No Strong Odor */
+            no_strong_odor: boolean;
+            /** Packaging Intact */
+            packaging_intact: boolean;
+            /** Weight Within Tolerance */
+            weight_within_tolerance: boolean;
+        };
         /** HomepageContentOut */
         HomepageContentOut: {
             /** Banners */
@@ -4198,6 +4609,8 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+            /** Mfa Code */
+            mfa_code?: string | null;
         };
         /** LogisticsSummaryOut */
         LogisticsSummaryOut: {
@@ -4221,10 +4634,36 @@ export interface components {
             /** Current Location */
             current_location?: string | null;
         };
+        /** MarketReadinessUpdate */
+        MarketReadinessUpdate: {
+            /** Ready */
+            ready: boolean;
+            /** Verification Reference */
+            verification_reference?: string | null;
+        };
         /** MergeGuestCartRequest */
         MergeGuestCartRequest: {
             /** Guest Token */
             guest_token: string;
+        };
+        /** MfaConfirmOut */
+        MfaConfirmOut: {
+            /** Mfa Enabled */
+            mfa_enabled: boolean;
+            /** Recovery Codes */
+            recovery_codes: string[];
+        };
+        /** MfaConfirmRequest */
+        MfaConfirmRequest: {
+            /** Code */
+            code: string;
+        };
+        /** MfaEnrollmentOut */
+        MfaEnrollmentOut: {
+            /** Secret */
+            secret: string;
+            /** Otpauth Uri */
+            otpauth_uri: string;
         };
         /** ModerateReviewRequest */
         ModerateReviewRequest: {
@@ -4588,6 +5027,10 @@ export interface components {
             tracking_number: string;
             status: components["schemas"]["PackageStatus"];
             qc_status: components["schemas"]["PackageQCStatus"];
+            /** Qc Checklist */
+            qc_checklist?: {
+                [key: string]: boolean;
+            } | null;
             condition: components["schemas"]["PackageCondition"] | null;
             /** Weight Grams */
             weight_grams: number | null;
@@ -4630,6 +5073,7 @@ export interface components {
             condition?: components["schemas"]["PackageCondition"] | null;
             /** Notes */
             notes?: string | null;
+            checklist?: components["schemas"]["HairProductQCChecklist"] | null;
         };
         /**
          * PackageQCStatus
@@ -4750,6 +5194,21 @@ export interface components {
             handling_fee_usd: string;
             /** Customs Estimate Usd */
             customs_estimate_usd: string;
+            /**
+             * Customs Duty Estimate Usd
+             * @default 0
+             */
+            customs_duty_estimate_usd: string;
+            /**
+             * Import Vat Estimate Usd
+             * @default 0
+             */
+            import_vat_estimate_usd: string;
+            /**
+             * Other Levy Estimate Usd
+             * @default 0
+             */
+            other_levy_estimate_usd: string;
             /** Discount Usd */
             discount_usd: string;
             /** Total Amount Usd */
@@ -5022,6 +5481,8 @@ export interface components {
             description: string;
             /** Country Of Origin */
             country_of_origin: string;
+            /** Customs Hs Code */
+            customs_hs_code?: string | null;
             /** Base Price Usd */
             base_price_usd: string;
             hair_category: components["schemas"]["HairCategory"];
@@ -5193,6 +5654,8 @@ export interface components {
             description: string;
             /** Country Of Origin */
             country_of_origin: string;
+            /** Customs Hs Code */
+            customs_hs_code?: string | null;
             /** Base Price Usd */
             base_price_usd: number | string;
             /** @default BULK_HAIR */
@@ -5469,12 +5932,29 @@ export interface components {
             /** Description */
             description?: string | null;
         };
+        /** ResetMfaRequest */
+        ResetMfaRequest: {
+            /** Reason */
+            reason: string;
+        };
         /** ResetPasswordRequest */
         ResetPasswordRequest: {
             /** Token */
             token: string;
             /** Password */
             password: string;
+        };
+        /** ResolveDataSubjectRequest */
+        ResolveDataSubjectRequest: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "retain" | "fulfill";
+            /** Resolution Note */
+            resolution_note: string;
+            /** Review Again At */
+            review_again_at?: string | null;
         };
         /** ResolveExceptionRequest */
         ResolveExceptionRequest: {
@@ -5672,6 +6152,21 @@ export interface components {
             local_hub_address?: string | null;
             /** Local Support Whatsapp */
             local_support_whatsapp?: string | null;
+            /** Payment Methods */
+            payment_methods?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Is Market Ready
+             * @default false
+             */
+            is_market_ready: boolean;
+            /** Market Verification Reference */
+            market_verification_reference?: string | null;
+            /** Market Verified At */
+            market_verified_at?: string | null;
+            /** Market Verified By Id */
+            market_verified_by_id?: string | null;
         };
         /** StatusCountOut */
         StatusCountOut: {
@@ -6300,6 +6795,10 @@ export interface components {
             local_hub_address?: string | null;
             /** Local Support Whatsapp */
             local_support_whatsapp?: string | null;
+            /** Payment Methods */
+            payment_methods?: {
+                [key: string]: unknown;
+            }[] | null;
         };
         /** UserOut */
         UserOut: {
@@ -6327,6 +6826,11 @@ export interface components {
             preferred_country_code: string;
             /** Assigned Country Code */
             assigned_country_code?: string | null;
+            /**
+             * Mfa Enabled
+             * @default false
+             */
+            mfa_enabled: boolean;
         };
         /**
          * UserRole
@@ -6656,6 +7160,17 @@ export interface operations {
                     "application/json": components["schemas"]["TokenPair"];
                 };
             };
+            /** @description Invalid credentials or MFA code */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -6663,6 +7178,114 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Login rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    begin_mfa_enrollment_auth_mfa_enroll_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaEnrollmentOut"];
+                };
+            };
+            /** @description MFA enrollment is unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description MFA enrollment rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    confirm_mfa_enrollment_auth_mfa_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaConfirmOut"];
+                };
+            };
+            /** @description MFA code is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description MFA confirmation rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
                 };
             };
         };
@@ -8139,6 +8762,136 @@ export interface operations {
             };
         };
     };
+    request_account_erasure_account_erasure_request_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataSubjectRequestOut"];
+                };
+            };
+        };
+    };
+    start_external_shipment_erasure_privacy_external_shipment_erasure_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExternalShipmentErasureStart"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalShipmentErasureStartOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_external_shipment_erasure_privacy_external_shipment_erasure_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExternalShipmentErasureVerify"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalShipmentErasureVerifyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    liveness_health_live_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    readiness_health_ready_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
     list_orders_admin_orders_get: {
         parameters: {
             query?: {
@@ -8227,6 +8980,138 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminOrderDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_requests_admin_privacy_requests_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataSubjectRequestOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_request_admin_privacy_requests__request_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveDataSubjectRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataSubjectRequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_processor_cleanup_admin_privacy_requests__request_id__processor_cleanup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteProcessorCleanup"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataSubjectRequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_media_cleanup_admin_privacy_requests__request_id__media_cleanup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataSubjectRequestOut"];
                 };
             };
             /** @description Validation Error */
@@ -9742,6 +10627,105 @@ export interface operations {
             };
         };
     };
+    update_market_readiness_admin_settings_shipping_rules__country_code__readiness_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                country_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketReadinessUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShippingRuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tariff_rules_admin_settings_tariff_rules_get: {
+        parameters: {
+            query?: {
+                country_code?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CountryTariffOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upsert_tariff_rule_admin_settings_tariff_rules_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CountryTariffUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CountryTariffOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     delete_shipping_rule_admin_settings_shipping_rules__country_code__delete: {
         parameters: {
             query?: never;
@@ -9842,6 +10826,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminUserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_user_mfa_admin_users__user_id__mfa_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetMfaRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserOut"];
+                };
+            };
+            /** @description MFA reset is not allowed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description User was not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description The account has no MFA enrollment */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
                 };
             };
             /** @description Validation Error */

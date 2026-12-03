@@ -30,6 +30,9 @@ class PriceBreakdownOut(BaseModel):
     packaging_fee_usd: Decimal = Decimal(0)
     handling_fee_usd: Decimal
     customs_estimate_usd: Decimal
+    customs_duty_estimate_usd: Decimal = Decimal(0)
+    import_vat_estimate_usd: Decimal = Decimal(0)
+    other_levy_estimate_usd: Decimal = Decimal(0)
     discount_usd: Decimal
     total_amount_usd: Decimal
     total_weight_grams: int

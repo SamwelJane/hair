@@ -2,9 +2,9 @@ name: web
 
 on:
   push:
-    paths: ["frontend/**", "packages/**", ".github/workflows/web.yml"]
+    paths: ["frontend/**", "packages/**", "backend/**", ".github/workflows/web.yml"]
   pull_request:
-    paths: ["frontend/**", "packages/**", ".github/workflows/web.yml"]
+    paths: ["frontend/**", "packages/**", "backend/**", ".github/workflows/web.yml"]
 
 defaults:
   run:
@@ -20,6 +20,23 @@ jobs:
           node-version: "22"
           cache: "npm"
           cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ../backend
+      - name: Regenerate and check API client
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd ../backend && APP_ENV=test python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 > /tmp/hiar-api.log 2>&1 & echo $! > /tmp/hiar-api.pid)
+          trap 'kill "$(cat /tmp/hiar-api.pid)" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8000/openapi.json >/dev/null; then break; fi
+            sleep 1
+          done
+          npm ci --prefix ../packages/api-client
+          npm run generate --prefix ../packages/api-client
+          git diff --exit-code -- ../packages/api-client/src/schema.ts
       - run: npm ci
       - run: npm run lint
       - run: npm run build

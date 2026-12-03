@@ -2,7 +2,7 @@ from collections.abc import Callable
 
 from fastapi import Depends, HTTPException, status
 
-from app.core.deps import get_current_user
+from app.core.deps import _require_mfa, get_current_user
 from app.models.enums import UserRole
 from app.models.identity import User
 
@@ -58,6 +58,7 @@ def require_permission(permission: str) -> Callable:
     async def _guard(user: User = Depends(get_current_user)) -> User:
         if permission not in ROLE_PERMISSIONS.get(user.role, frozenset()):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permission")
+        _require_mfa(user)
         return user
 
     return _guard

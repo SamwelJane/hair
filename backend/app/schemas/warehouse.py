@@ -34,6 +34,7 @@ class ExternalShipmentOut(BaseModel):
     destination_country_code: str = "KE"
     supplier_reference: str | None
     notes: str | None
+    privacy_restricted: bool = False
     status: ExternalShipmentStatus
     created_at: datetime
 
@@ -53,10 +54,22 @@ class PackageReceiveRequest(BaseModel):
     notes: str | None = None
 
 
+class HairProductQCChecklist(BaseModel):
+    product_matches_order: bool
+    hair_length_matches: bool
+    texture_and_color_match: bool
+    weft_or_lace_condition_ok: bool
+    no_excessive_shedding: bool
+    no_strong_odor: bool
+    packaging_intact: bool
+    weight_within_tolerance: bool
+
+
 class PackageQCRequest(BaseModel):
     qc_status: PackageQCStatus
     condition: PackageCondition | None = None
     notes: str | None = None
+    checklist: HairProductQCChecklist | None = None
 
 
 class PackageWeighRequest(BaseModel):
@@ -83,6 +96,7 @@ class PackageOut(BaseModel):
     tracking_number: str
     status: PackageStatus
     qc_status: PackageQCStatus
+    qc_checklist: dict[str, bool] | None = None
     condition: PackageCondition | None
     weight_grams: int | None
     weight_kg: Decimal | None

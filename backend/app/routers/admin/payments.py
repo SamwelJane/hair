@@ -22,6 +22,7 @@ def _to_out(payment: Payment) -> AdminPaymentListItemOut:
         currency_code=payment.currency_code,
         amount_local=payment.amount_local,
         provider_ref=payment.provider_ref,
+        provider_receipt_number=payment.provider_receipt_number,
         proof_of_payment_url=payment.proof_of_payment_url,
         confirmed_by_name=payment.confirmed_by.name if payment.confirmed_by else None,
         created_at=payment.created_at,

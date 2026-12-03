@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import HTTPException
 from sqlalchemy import select
@@ -110,7 +110,7 @@ async def save_guide(
 async def submit_guide(db: AsyncSession, guide: Guide, user: User) -> None:
     validate_publish_content(guide.content_json)
     guide.status = "PENDING_REVIEW"
-    guide.submitted_at = datetime.now(timezone.utc)
+    guide.submitted_at = datetime.now(UTC)
     guide.rejection_note = None
     await log_audit(db, user_id=user.id, action="guide_submitted", entity_type="guide", entity_id=str(guide.id))
 

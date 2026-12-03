@@ -28,6 +28,7 @@ export function LoginPage() {
   const [searchParams] = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [mfaCode, setMfaCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -36,15 +37,15 @@ export function LoginPage() {
     if (callbackUrl) return callbackUrl;
     if (role === "ADMIN" || role === "STAFF") return "/admin";
     if (role === "SUPPLIER") return "/supplier";
-    if (role === "WAREHOUSE" || role === "KENYA_OPS") return "/warehouse";
+    if (role === "WAREHOUSE" || role === "KENYA_OPS" || role === "COUNTRY_REP") return "/warehouse";
     return "/account";
   }
 
-  async function performLogin(targetEmail: string, targetPass: string) {
+  async function performLogin(targetEmail: string, targetPass: string, targetMfaCode = mfaCode) {
     setError(null);
     setSubmitting(true);
     try {
-      const loggedInUser = await login(targetEmail, targetPass);
+      const loggedInUser = await login(targetEmail, targetPass, targetMfaCode.trim() || undefined);
       if (getGuestCartToken()) await mergeCart.mutateAsync().catch(() => undefined);
       navigate(getDestinationForRole(loggedInUser.role));
     } catch (err) {
@@ -111,6 +112,18 @@ export function LoginPage() {
       <form onSubmit={handleSubmit} className="auth-form">
         <label>{t("Email")}<input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
         <label>{t("Password")}<input required type="password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+        <label>
+          {t("Authenticator or recovery code")}
+          <input
+            type="text"
+            inputMode="text"
+            autoComplete="one-time-code"
+            value={mfaCode}
+            onChange={(e) => setMfaCode(e.target.value)}
+            aria-describedby="mfa-login-help"
+          />
+        </label>
+        <p id="mfa-login-help" className="muted">{t("Leave this blank if multi-factor authentication is not enabled for your account.")}</p>
         {error && <p className="error">{error}</p>}
         <button type="submit" disabled={submitting}>{submitting ? t("Signing in...") : t("Log in")}</button>
       </form>

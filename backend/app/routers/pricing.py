@@ -8,8 +8,13 @@ from app.db.session import get_db
 from app.models.pricing import CountryShippingRule
 from app.schemas.pricing import CheckoutSummaryRequest, PriceBreakdownOut, PriceCalculateRequest
 from app.services import cart_breakdown as cart_breakdown_service
-from app.services.country_catalog import COUNTRY_DEFAULTS_MAP
+from app.services.country_catalog import (
+    COUNTRY_DEFAULTS_MAP,
+    MarketNotReadyError,
+    get_checkout_country_rule,
+)
 from app.services.exchange_rate import (
+    ExchangeRateUnavailableError,
     convert_usd_to_currency,
     get_effective_usd_to_currency_rate,
     get_effective_usd_to_kes_rate,
@@ -45,6 +50,9 @@ async def _build_breakdown_out(db: AsyncSession, country_code: str, breakdown) -
         packaging_fee_usd=breakdown.packaging_fee_usd,
         handling_fee_usd=breakdown.handling_fee_usd,
         customs_estimate_usd=breakdown.customs_estimate_usd,
+        customs_duty_estimate_usd=breakdown.customs_duty_estimate_usd,
+        import_vat_estimate_usd=breakdown.import_vat_estimate_usd,
+        other_levy_estimate_usd=breakdown.other_levy_estimate_usd,
         discount_usd=breakdown.discount_usd,
         total_amount_usd=breakdown.total_amount_usd,
         total_weight_grams=breakdown.total_weight_grams,
@@ -59,6 +67,10 @@ async def _build_breakdown_out(db: AsyncSession, country_code: str, breakdown) -
 
 @router.post("/checkout/summary", response_model=PriceBreakdownOut)
 async def checkout_summary(payload: CheckoutSummaryRequest, db: AsyncSession = Depends(get_db)) -> PriceBreakdownOut:
+    try:
+        await get_checkout_country_rule(db, payload.country_code)
+    except MarketNotReadyError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     try:
         result = await cart_breakdown_service.calculate_cart_breakdown(
             db,
@@ -78,7 +90,10 @@ async def checkout_summary(payload: CheckoutSummaryRequest, db: AsyncSession = D
     ) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    return await _build_breakdown_out(db, payload.country_code, result.breakdown)
+    try:
+        return await _build_breakdown_out(db, payload.country_code, result.breakdown)
+    except ExchangeRateUnavailableError as exc:
+        raise HTTPException(status_code=503, detail="Checkout pricing is temporarily unavailable.") from exc
 
 
 @router.post("/pricing/calculate", response_model=PriceBreakdownOut)
@@ -86,6 +101,10 @@ async def calculate_single_product_price(
     payload: PriceCalculateRequest, db: AsyncSession = Depends(get_db)
 ) -> PriceBreakdownOut:
     """Single product/variant landed-cost preview - shares canonical cart breakdown logic."""
+    try:
+        await get_checkout_country_rule(db, payload.country_code)
+    except MarketNotReadyError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     try:
         result = await cart_breakdown_service.calculate_cart_breakdown(
             db,
@@ -105,4 +124,7 @@ async def calculate_single_product_price(
     ) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    return await _build_breakdown_out(db, payload.country_code, result.breakdown)
+    try:
+        return await _build_breakdown_out(db, payload.country_code, result.breakdown)
+    except ExchangeRateUnavailableError as exc:
+        raise HTTPException(status_code=503, detail="Checkout pricing is temporarily unavailable.") from exc

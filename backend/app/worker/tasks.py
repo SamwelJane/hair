@@ -2,7 +2,7 @@ import logging
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import selectinload
 
 from app.core.config import get_settings
@@ -11,6 +11,7 @@ from app.models.enums import OrderStatus, PaymentProviderType
 from app.models.identity import User
 from app.models.orders import Order, OrderItem
 from app.models.payments import SupplierOrder
+from app.models.privacy import ExternalShipmentErasureChallenge
 from app.services import order_state_machine
 from app.services.notifications.email import (
     send_email,
@@ -156,3 +157,19 @@ async def expire_unpaid_orders(ctx: dict[str, Any]) -> int:
                 )
                 cancelled_count += 1
     return cancelled_count
+
+
+async def expire_external_erasure_challenges(ctx: dict[str, Any]) -> int:
+    """Remove used and expired verification codes without retaining challenge history."""
+    now = datetime.now(UTC)
+    async with async_session_factory() as db:
+        result = await db.execute(
+            delete(ExternalShipmentErasureChallenge).where(
+                or_(
+                    ExternalShipmentErasureChallenge.used_at.is_not(None),
+                    ExternalShipmentErasureChallenge.expires_at <= now,
+                )
+            )
+        )
+        await db.commit()
+        return result.rowcount or 0

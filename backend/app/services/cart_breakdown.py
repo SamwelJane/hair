@@ -10,7 +10,7 @@ from sqlalchemy.orm import selectinload
 from app.models.catalog import Product, ProductVariant, Supplier
 from app.models.enums import HomepagePlacementSection, ProductStatus, StockType
 from app.models.homepage import HomepageProductPlacement
-from app.models.pricing import CountryShippingRule, DiscountCode
+from app.models.pricing import CountryShippingRule, CountryTariffRule, DiscountCode
 from app.services.pricing_engine import (
     CalculatePriceInput,
     DiscountCodeInput,
@@ -55,6 +55,10 @@ class ResolvedCartLine:
     deal_unit_price_usd: Decimal | None = None
     variant_id: uuid.UUID | None = None
     stock_type: StockType = StockType.MADE_TO_ORDER
+    customs_hs_code: str | None = None
+    customs_duty_rate_pct: Decimal | None = None
+    import_vat_rate_pct: Decimal = Decimal(0)
+    other_levy_rate_pct: Decimal = Decimal(0)
 
 
 @dataclass
@@ -190,6 +194,7 @@ async def resolve_cart_lines(
                 margin_pct=margin_pct,
                 deal_unit_price_usd=deal_unit,
                 stock_type=product.stock_type or StockType.MADE_TO_ORDER,
+                customs_hs_code=product.customs_hs_code,
             )
         )
 
@@ -213,6 +218,35 @@ async def calculate_cart_breakdown(
     discount = await find_active_discount_code(db, discount_code) if discount_code else None
     resolved_lines = await resolve_cart_lines(db, items, Decimal(settings.commission_pct))
 
+    if shipping_rule.is_market_ready:
+        hs_codes = {line.customs_hs_code for line in resolved_lines if line.customs_hs_code}
+        today = datetime.now(UTC).date()
+        tariff_rows: list[CountryTariffRule] = []
+        if hs_codes:
+            tariff_result = await db.execute(
+                select(CountryTariffRule)
+                .where(
+                    CountryTariffRule.country_code == country_code.upper(),
+                    CountryTariffRule.hs_code.in_(hs_codes),
+                    CountryTariffRule.valid_from <= today,
+                    or_(CountryTariffRule.valid_until.is_(None), CountryTariffRule.valid_until >= today),
+                )
+                .order_by(CountryTariffRule.valid_from.desc())
+            )
+            tariff_rows = list(tariff_result.scalars().all())
+        tariffs_by_hs: dict[str, CountryTariffRule] = {}
+        for tariff_row in tariff_rows:
+            tariffs_by_hs.setdefault(tariff_row.hs_code, tariff_row)
+        for line in resolved_lines:
+            selected_tariff = tariffs_by_hs.get(line.customs_hs_code or "")
+            if selected_tariff is None:
+                raise CartValidationError(
+                    f"No current approved customs tariff is available for {line.customs_hs_code or 'this product'} in {country_code.upper()}."
+                )
+            line.customs_duty_rate_pct = Decimal(selected_tariff.duty_rate_pct)
+            line.import_vat_rate_pct = Decimal(selected_tariff.import_vat_rate_pct)
+            line.other_levy_rate_pct = Decimal(selected_tariff.other_levy_rate_pct)
+
     effective_per_kg = (
         Decimal(shipping_rule.per_kg_fee_usd)
         if Decimal(shipping_rule.per_kg_fee_usd) > 0
@@ -227,6 +261,9 @@ async def calculate_cart_breakdown(
                     quantity=line.quantity,
                     margin_pct=line.margin_pct,
                     deal_unit_price_usd=line.deal_unit_price_usd,
+                    customs_duty_rate_pct=line.customs_duty_rate_pct,
+                    import_vat_rate_pct=line.import_vat_rate_pct,
+                    other_levy_rate_pct=line.other_levy_rate_pct,
                 )
                 for line in resolved_lines
             ],

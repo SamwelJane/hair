@@ -1,3 +1,5 @@
+import uuid
+
 from sqlalchemy import select
 
 from app.core.security import create_access_token, hash_password
@@ -6,10 +8,27 @@ from app.models.homepage import HomepageBanner
 from app.models.identity import User
 from app.models.payments import Payment
 from app.services.country_catalog import ensure_country_seed_data
+from tests.integration.conftest import activate_test_markets
+
+
+async def test_unverified_market_is_hidden_and_checkout_is_blocked(client, db, admin_user):
+    await ensure_country_seed_data(db, admin_user.id)
+    await db.commit()
+
+    countries = await client.get("/countries")
+    assert countries.status_code == 200
+    assert countries.json() == []
+
+    summary = await client.post(
+        "/checkout/summary",
+        json={"items": [{"product_id": str(uuid.uuid4()), "quantity": 1}], "country_code": "CM"},
+    )
+    assert summary.status_code == 400
+    assert "not available" in summary.json()["detail"]
 
 
 async def test_countries_catalog_lists_all_ten_corridors(client, db, admin_user):
-    await ensure_country_seed_data(db, admin_user.id)
+    await activate_test_markets(db, admin_user.id)
     await db.commit()
 
     resp = await client.get("/countries")
@@ -26,7 +45,7 @@ async def test_countries_catalog_lists_all_ten_corridors(client, db, admin_user)
 
 
 async def test_cameroon_checkout_creates_vncm_tracking_and_xaf_total(client, db, checkout_fixtures, admin_user):
-    await ensure_country_seed_data(db, admin_user.id)
+    await activate_test_markets(db, admin_user.id)
     await db.commit()
 
     product = checkout_fixtures["product"]
@@ -71,7 +90,7 @@ async def test_cameroon_checkout_creates_vncm_tracking_and_xaf_total(client, db,
 async def test_external_shipment_ghana_and_cross_country_consolidation_guard(
     client, db, warehouse_user, vn_warehouse, checkout_fixtures, admin_user
 ):
-    await ensure_country_seed_data(db, admin_user.id)
+    await activate_test_markets(db, admin_user.id)
     await db.commit()
 
     headers = {"Authorization": f"Bearer {create_access_token(warehouse_user.id)}"}
@@ -119,7 +138,7 @@ async def test_external_shipment_ghana_and_cross_country_consolidation_guard(
 
 
 async def test_country_rep_is_scoped_to_assigned_country_only(client, db, checkout_fixtures, admin_user):
-    await ensure_country_seed_data(db, admin_user.id)
+    await activate_test_markets(db, admin_user.id)
     rep_cm = User(
         email="rep-cm@example.com",
         name="Cameroon Rep",
@@ -193,7 +212,7 @@ async def test_country_rep_is_scoped_to_assigned_country_only(client, db, checko
 
 
 async def test_localized_catalog_banners_and_preferences(client, db, checkout_fixtures, admin_user):
-    await ensure_country_seed_data(db, admin_user.id)
+    await activate_test_markets(db, admin_user.id)
     product = checkout_fixtures["product"]
     product.translations = {
         "fr": {"name": "Perruque Ondulée Luxe", "description": "Cheveux vietnamiens 100% bruts"},

@@ -23,7 +23,7 @@ def verify_password(password: str, password_hash: str) -> bool:
     return _pwd_context.verify(password, password_hash)
 
 
-def create_access_token(user_id: uuid.UUID) -> str:
+def create_access_token(user_id: uuid.UUID, *, session_version: int = 0) -> str:
     """Identity-only claim. Role/is_active are NOT trusted from this token -
     core/deps.get_current_user re-reads them live from the DB on every
     request, so deactivating a user takes effect immediately rather than
@@ -31,6 +31,7 @@ def create_access_token(user_id: uuid.UUID) -> str:
     now = datetime.now(UTC)
     payload = {
         "sub": str(user_id),
+        "sv": session_version,
         "iat": now,
         "exp": now + timedelta(minutes=settings.jwt_access_ttl_minutes),
         "type": "access",
@@ -38,11 +39,14 @@ def create_access_token(user_id: uuid.UUID) -> str:
     return jwt.encode(payload, settings.jwt_secret, algorithm=JWT_ALGORITHM)
 
 
-def decode_access_token(token: str) -> uuid.UUID:
+def decode_access_token(token: str) -> tuple[uuid.UUID, int]:
     payload = jwt.decode(token, settings.jwt_secret, algorithms=[JWT_ALGORITHM])
     if payload.get("type") != "access":
         raise jwt.InvalidTokenError("not an access token")
-    return uuid.UUID(payload["sub"])
+    session_version = payload.get("sv", 0)
+    if not isinstance(session_version, int) or session_version < 0:
+        raise jwt.InvalidTokenError("invalid session version")
+    return uuid.UUID(payload["sub"]), session_version
 
 
 def generate_refresh_token() -> tuple[str, str]:

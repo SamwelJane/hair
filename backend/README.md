@@ -27,6 +27,8 @@ arq app.worker.worker.WorkerSettings
 
 See the root [`README.md`](../README.md#deployment-runbook) for the full
 production deployment runbook.
+The provider-neutral launch gate checklist is in
+[`docs/PRODUCTION_READINESS.md`](../docs/PRODUCTION_READINESS.md).
 
 ## Tests
 

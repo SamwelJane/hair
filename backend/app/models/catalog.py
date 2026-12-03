@@ -75,6 +75,7 @@ class Product(Base, UUIDPrimaryKeyMixin, CreatedAtMixin, UpdatedAtMixin):
     quality: Mapped[str | None] = mapped_column(String, nullable=True)
     accessory_type: Mapped[str | None] = mapped_column(String, nullable=True)
     country_of_origin: Mapped[str] = mapped_column(String, nullable=False)
+    customs_hs_code: Mapped[str | None] = mapped_column(String(24), nullable=True)
     processing_time_days: Mapped[int] = mapped_column(Integer, default=7, nullable=False)
     base_price_usd: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     min_price_usd: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)

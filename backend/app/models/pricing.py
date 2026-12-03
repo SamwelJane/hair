@@ -1,16 +1,19 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
+    Date,
     DateTime,
     Enum,
     ForeignKey,
     Integer,
     Numeric,
     String,
+    Text,
     UniqueConstraint,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
@@ -61,6 +64,35 @@ class CountryShippingRule(Base, UUIDPrimaryKeyMixin):
     local_hub_address: Mapped[str | None] = mapped_column(String, nullable=True)
     local_support_whatsapp: Mapped[str | None] = mapped_column(String, nullable=True)
     payment_methods: Mapped[list[dict]] = mapped_column(JSONB, default=list, nullable=False)
+    is_market_ready: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    market_verification_reference: Mapped[str | None] = mapped_column(String, nullable=True)
+    market_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    market_verified_by_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
+
+
+class CountryTariffRule(Base, UUIDPrimaryKeyMixin, UpdatedAtMixin):
+    """Broker-verified customs rates for one destination and product HS code."""
+
+    __tablename__ = "country_tariff_rules"
+    __table_args__ = (
+        UniqueConstraint("country_code", "hs_code", "valid_from", name="uq_country_tariff_effective_date"),
+        CheckConstraint("duty_rate_pct BETWEEN 0 AND 100", name="ck_country_tariff_duty_rate"),
+        CheckConstraint("import_vat_rate_pct BETWEEN 0 AND 100", name="ck_country_tariff_vat_rate"),
+        CheckConstraint("other_levy_rate_pct BETWEEN 0 AND 100", name="ck_country_tariff_other_levy_rate"),
+        CheckConstraint("valid_until IS NULL OR valid_until >= valid_from", name="ck_country_tariff_validity"),
+    )
+
+    country_code: Mapped[str] = mapped_column(
+        String(2), ForeignKey("country_shipping_rules.country_code", ondelete="CASCADE"), nullable=False, index=True
+    )
+    hs_code: Mapped[str] = mapped_column(String(24), nullable=False, index=True)
+    duty_rate_pct: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False)
+    import_vat_rate_pct: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False)
+    other_levy_rate_pct: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=0, nullable=False)
+    source_reference: Mapped[str] = mapped_column(Text, nullable=False)
+    valid_from: Mapped[date] = mapped_column(Date, nullable=False)
+    valid_until: Mapped[date | None] = mapped_column(Date, nullable=True)
+    verified_by_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
 
 
 class PricingSetting(Base, UpdatedAtMixin):

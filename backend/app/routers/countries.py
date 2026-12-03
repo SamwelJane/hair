@@ -1,11 +1,14 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_db
 from app.models.pricing import CountryShippingRule
 from app.schemas.countries import CountryOut
-from app.services.exchange_rate import get_effective_usd_to_currency_rate
+from app.services.exchange_rate import (
+    ExchangeRateUnavailableError,
+    get_effective_usd_to_currency_rate,
+)
 
 router = APIRouter(tags=["countries"])
 
@@ -18,15 +21,19 @@ async def list_active_countries(db: AsyncSession = Depends(get_db)) -> list[Coun
         await db.execute(
             select(CountryShippingRule)
             .where(CountryShippingRule.is_active.is_(True))
+            .where(CountryShippingRule.is_market_ready.is_(True))
             .order_by(CountryShippingRule.country_name)
         )
     ).scalars().all()
 
     results: list[CountryOut] = []
     for r in rules:
-        rate, _, _, _ = await get_effective_usd_to_currency_rate(
-            db, r.currency_code, spread_pct=r.fx_spread_pct
-        )
+        try:
+            rate, _, _, _ = await get_effective_usd_to_currency_rate(
+                db, r.currency_code, spread_pct=r.fx_spread_pct
+            )
+        except ExchangeRateUnavailableError as exc:
+            raise HTTPException(status_code=503, detail="Destination pricing is temporarily unavailable.") from exc
         results.append(
             CountryOut(
                 country_code=r.country_code,

@@ -33,6 +33,7 @@ class ProductRequest(BaseModel):
     supplier_id: uuid.UUID
     description: str = Field(min_length=1)
     country_of_origin: str = Field(min_length=1)
+    customs_hs_code: str | None = Field(default=None, min_length=4, max_length=24)
     base_price_usd: Decimal = Field(gt=0)
     hair_category: HairCategory = HairCategory.BULK_HAIR
     hair_length: str | None = None
@@ -119,6 +120,7 @@ class ProductOut(BaseModel):
     supplier_id: uuid.UUID
     description: str
     country_of_origin: str
+    customs_hs_code: str | None = None
     base_price_usd: Decimal
     hair_category: HairCategory
     hair_length: str | None

@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -67,7 +67,7 @@ async def publish_admin_guide(
     validate_publish_content(guide.content_json)
     guide.published_content_json = guide.content_json
     guide.status = "PUBLISHED"
-    guide.published_at = datetime.now(timezone.utc)
+    guide.published_at = datetime.now(UTC)
     guide.rejection_note = None
     await log_audit(db, user_id=user.id, action="admin_guide_published", entity_type="guide", entity_id=str(guide.id))
     await db.commit()
@@ -87,7 +87,7 @@ async def approve_supplier_guide(
     validate_publish_content(guide.content_json)
     guide.published_content_json = guide.content_json
     guide.status = "PUBLISHED"
-    guide.published_at = datetime.now(timezone.utc)
+    guide.published_at = datetime.now(UTC)
     guide.rejection_note = None
     await log_audit(db, user_id=user.id, action="supplier_guide_approved", entity_type="guide", entity_id=str(guide.id))
     await db.commit()

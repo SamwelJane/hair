@@ -253,14 +253,14 @@ async def chat_websocket(
     lang: str | None = Query(default=None),
 ) -> None:
     try:
-        user_id = decode_access_token(token)
+        user_id, session_version = decode_access_token(token)
     except jwt.PyJWTError:
         await websocket.close(code=4001)
         return
 
     async with async_session_factory() as db:
         user = await db.get(User, user_id)
-        if user is None or not user.is_active:
+        if user is None or not user.is_active or user.session_version != session_version:
             await websocket.close(code=4001)
             return
         try:
@@ -274,6 +274,15 @@ async def chat_websocket(
     try:
         while True:
             raw = await websocket.receive_text()
+            async with async_session_factory() as db:
+                current_user = await db.get(User, user_id)
+                if (
+                    current_user is None
+                    or not current_user.is_active
+                    or current_user.session_version != session_version
+                ):
+                    await websocket.close(code=4001)
+                    return
             try:
                 data = json.loads(raw)
                 body = str(data.get("body", "")).strip()
@@ -284,8 +293,9 @@ async def chat_websocket(
                 continue
             async with async_session_factory() as db:
                 db_user = await db.get(User, user_id)
-                if db_user is None or not db_user.is_active:
-                    break
+                if db_user is None or not db_user.is_active or db_user.session_version != session_version:
+                    await websocket.close(code=4001)
+                    return
                 thread, msg = await chat_service.add_message(
                     db,
                     thread_id=thread_id,

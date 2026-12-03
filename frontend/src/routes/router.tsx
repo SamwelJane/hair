@@ -21,6 +21,7 @@ const CheckoutPage = lazyNamed(() => import("../features/checkout/CheckoutPage")
 const ConfirmationPage = lazyNamed(() => import("../features/checkout/ConfirmationPage"), "ConfirmationPage");
 const TrackingPage = lazyNamed(() => import("../features/tracking/TrackingPage"), "TrackingPage");
 const LoginPage = lazyNamed(() => import("../features/auth/LoginPage"), "LoginPage");
+const MfaSetupPage = lazyNamed(() => import("../features/auth/MfaSetupPage"), "MfaSetupPage");
 const RegisterPage = lazyNamed(() => import("../features/auth/RegisterPage"), "RegisterPage");
 const ForgotPasswordPage = lazyNamed(() => import("../features/auth/ForgotPasswordPage"), "ForgotPasswordPage");
 const ResetPasswordPage = lazyNamed(() => import("../features/auth/ResetPasswordPage"), "ResetPasswordPage");
@@ -58,6 +59,7 @@ const AdminReturnsPage = lazyNamed(() => import("../features/admin/ReturnsPage")
 const AdminReviewsPage = lazyNamed(() => import("../features/admin/ReviewsPage"), "AdminReviewsPage");
 const AdminPaymentsPage = lazyNamed(() => import("../features/admin/PaymentsPage"), "AdminPaymentsPage");
 const AdminUsersPage = lazyNamed(() => import("../features/admin/UsersPage"), "AdminUsersPage");
+const AdminPrivacyRequestsPage = lazyNamed(() => import("../features/admin/PrivacyRequestsPage"), "AdminPrivacyRequestsPage");
 const AdminAnalyticsPage = lazyNamed(() => import("../features/admin/AnalyticsPage"), "AdminAnalyticsPage");
 const AdminAuditLogsPage = lazyNamed(() => import("../features/admin/AuditLogsPage"), "AdminAuditLogsPage");
 const AdminExchangeRatePage = lazyNamed(() => import("../features/admin/settings/ExchangeRatePage"), "AdminExchangeRatePage");
@@ -90,6 +92,10 @@ const ADMIN_ROLES = ["ADMIN", "STAFF"] as const;
 const WAREHOUSE_PORTAL_ROLES = ["WAREHOUSE", "KENYA_OPS", "COUNTRY_REP"] as const;
 
 export const router = createBrowserRouter([
+  {
+    path: "mfa-setup",
+    element: <RequireAuth>{withSuspense(<MfaSetupPage />)}</RequireAuth>,
+  },
   {
     element: <StorefrontLayout />,
     children: [
@@ -157,6 +163,7 @@ export const router = createBrowserRouter([
       { path: "payments", element: withSuspense(<AdminPaymentsPage />) },
       { path: "messages", element: withSuspense(<MessagesInboxPage />) },
       { path: "users", element: withSuspense(<AdminUsersPage />) },
+      { path: "privacy/requests", element: withSuspense(<AdminPrivacyRequestsPage />) },
       { path: "analytics", element: withSuspense(<AdminAnalyticsPage />) },
       { path: "audit-logs", element: withSuspense(<AdminAuditLogsPage />) },
       { path: "settings/exchange-rate", element: withSuspense(<AdminExchangeRatePage />) },

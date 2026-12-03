@@ -541,6 +541,21 @@ export function useToggleUserActive() {
   });
 }
 
+export function useResetUserMfa() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ userId, reason }: { userId: string; reason: string }) => {
+      const { data, error } = await apiClient.POST("/admin/users/{user_id}/mfa/reset", {
+        params: { path: { user_id: userId } },
+        body: { reason },
+      });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["admin-users"] }),
+  });
+}
+
 // ---------- Audit logs ----------
 
 export function useAuditLogs(filters: { action?: string; entity_type?: string; from?: string; to?: string; page?: number }) {

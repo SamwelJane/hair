@@ -1,3 +1,8 @@
+from sqlalchemy import select
+
+from app.core.security import create_access_token
+from app.models.identity import User
+from app.models.orders import Order
 from tests.integration.conftest import checkout_payload
 
 
@@ -48,3 +53,44 @@ async def test_deactivate_own_account_locks_out_subsequent_requests(client):
 
     me_resp = await client.get("/auth/me", headers=headers)
     assert me_resp.status_code == 401
+
+
+async def test_account_erasure_request_requires_admin_review_and_redacts_account(
+    client, db, admin_user, checkout_fixtures
+):
+    customer_token = await _register(client, "erase-me@example.com")
+    customer_headers = {"Authorization": f"Bearer {customer_token}"}
+    order_response = await client.post(
+        "/orders",
+        headers=customer_headers,
+        json=checkout_payload(checkout_fixtures["product"].id, checkout_fixtures["variant"].id),
+    )
+    assert order_response.status_code == 201
+    order = (await db.execute(select(Order).where(Order.order_number == order_response.json()["order_number"]))).scalar_one()
+    requested = await client.post("/account/erasure-request", headers=customer_headers)
+    assert requested.status_code == 201
+    request_id = requested.json()["id"]
+
+    duplicate = await client.post("/account/erasure-request", headers=customer_headers)
+    assert duplicate.status_code == 409
+
+    admin_headers = {"Authorization": f"Bearer {create_access_token(admin_user.id)}"}
+    queue = await client.get("/admin/privacy/requests?status=PENDING", headers=admin_headers)
+    assert queue.status_code == 200
+    assert any(row["id"] == request_id for row in queue.json())
+
+    customer = (await db.execute(select(User).where(User.email == "erase-me@example.com"))).scalar_one()
+    fulfillment = await client.post(
+        f"/admin/privacy/requests/{request_id}/resolve",
+        headers=admin_headers,
+        json={"decision": "fulfill", "resolution_note": "No active legal retention hold; request fulfilled."},
+    )
+    assert fulfillment.status_code == 200
+    assert fulfillment.json()["status"] == "FULFILLED"
+    await db.refresh(customer)
+    await db.refresh(order)
+    assert customer.email.endswith("@privacy.invalid")
+    assert customer.is_active is False
+    assert order.shipping_address.get("address_redacted") is True
+    assert "email" not in order.shipping_address
+    assert (await client.get("/auth/me", headers=customer_headers)).status_code == 401

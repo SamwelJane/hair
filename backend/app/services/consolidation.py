@@ -19,8 +19,8 @@ from app.models.enums import (
 from app.models.exceptions import OpsException
 from app.models.external_shipments import ExternalShipment
 from app.models.orders import Order, OrderItem
-from app.models.packages import Package
 from app.models.package_legs import PackageConsolidationLeg
+from app.models.packages import Package
 from app.models.warehouse import Warehouse
 from app.services.audit import log_audit
 from app.services.country_catalog import COUNTRY_DEFAULTS_MAP
@@ -217,7 +217,7 @@ async def add_package(
     origin = await db.get(Warehouse, consolidation.origin_warehouse_id)
     if origin is None:
         raise WarehouseNotFoundError(f"Origin warehouse {consolidation.origin_warehouse_id} not found.")
-    if is_onward_leg and previous.destination_country_code != origin.country.upper():
+    if is_onward_leg and previous is not None and previous.destination_country_code != origin.country.upper():
         raise PackageNotEligibleError("The next leg must start at the previous leg's destination country hub.")
     if not is_onward_leg and package.warehouse_id is not None:
         parcel_warehouse = await db.get(Warehouse, package.warehouse_id)
@@ -364,7 +364,12 @@ async def mark_departed(db: AsyncSession, *, consolidation_id: uuid.UUID, actor_
                     )
         elif package.external_shipment_id is not None:
             shipment = await db.get(ExternalShipment, package.external_shipment_id)
-            if shipment and shipment.customer_phone and shipment.customer_phone not in notified_phones:
+            if (
+                shipment
+                and shipment.customer_phone
+                and not shipment.privacy_restricted
+                and shipment.customer_phone not in notified_phones
+            ):
                 notified_phones.add(shipment.customer_phone)
                 ext_cc = shipment.destination_country_code or "KE"
                 ext_cfg = COUNTRY_DEFAULTS_MAP.get(ext_cc.upper())

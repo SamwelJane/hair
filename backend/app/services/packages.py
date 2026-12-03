@@ -62,6 +62,10 @@ class InvalidPackageStateError(Exception):
     pass
 
 
+class InvalidQCChecklistError(Exception):
+    pass
+
+
 async def create_expected_package_for_supplier_order(
     db: AsyncSession, supplier_order: SupplierOrder
 ) -> Package:
@@ -405,13 +409,34 @@ async def run_qc(
     qc_status: PackageQCStatus,
     condition: PackageCondition | None,
     notes: str | None,
+    checklist: dict[str, bool] | None,
     actor_user_id: uuid.UUID,
 ) -> Package:
     package = await db.get(Package, package_id)
     if package is None:
         raise PackageNotFoundError(f"Package {package_id} not found.")
 
+    if qc_status == PackageQCStatus.PASSED and settings.app_env == "production":
+        required_checks = {
+            "product_matches_order",
+            "hair_length_matches",
+            "texture_and_color_match",
+            "weft_or_lace_condition_ok",
+            "no_excessive_shedding",
+            "no_strong_odor",
+            "packaging_intact",
+            "weight_within_tolerance",
+        }
+        if checklist is None or set(checklist) != required_checks:
+            raise InvalidQCChecklistError("Complete the full hair product QC checklist before passing this package.")
+        if not all(checklist.values()):
+            raise InvalidQCChecklistError("A failed checklist item cannot be marked as passed; record QC as failed.")
+        if not package.weight_grams or len(package.photo_urls or []) < 2:
+            raise InvalidQCChecklistError("Record package weight and upload at least two QC photos before passing.")
+
     package.qc_status = qc_status
+    if checklist is not None:
+        package.qc_checklist_json = checklist
     if condition is not None:
         package.condition = condition
     if notes is not None:
@@ -541,12 +566,20 @@ async def deliver_package(
     return package
 
 
-async def add_package_photo(db: AsyncSession, *, package_id: uuid.UUID, photo_url: str, actor_user_id: uuid.UUID) -> Package:
+async def add_package_photo(
+    db: AsyncSession,
+    *,
+    package_id: uuid.UUID,
+    photo_url: str,
+    photo_public_id: str,
+    actor_user_id: uuid.UUID,
+) -> Package:
     package = await db.get(Package, package_id)
     if package is None:
         raise PackageNotFoundError(f"Package {package_id} not found.")
 
     package.photo_urls = [*(package.photo_urls or []), photo_url]
+    package.photo_public_ids = [*(package.photo_public_ids or []), photo_public_id]
 
     await log_audit(
         db, user_id=actor_user_id, action="PACKAGE_PHOTO_ADDED", entity_type="Package", entity_id=str(package.id), metadata={}
@@ -568,7 +601,8 @@ async def _resolve_label_context(db: AsyncSession, package: Package) -> tuple[st
 
     shipment = await db.get(ExternalShipment, package.external_shipment_id)
     assert shipment is not None
-    return shipment.tracking_number, mask_customer_name(shipment.customer_name), "Kenya"
+    masked_name = "[restricted]" if shipment.privacy_restricted else mask_customer_name(shipment.customer_name)
+    return shipment.tracking_number, masked_name, "Kenya"
 
 
 async def build_label(db: AsyncSession, package: Package) -> dict:

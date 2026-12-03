@@ -31,7 +31,13 @@ COUNTRY_DEFAULTS: list[dict[str, Any]] = [
         "local_support_whatsapp": "+254712197226",
         "default_fx_rate": Decimal("130.0000"),
         "payment_methods": [
-            {"code": "MPESA", "label": "M-Pesa STK Push", "label_fr": "M-Pesa STK Push", "label_vi": "M-Pesa STK Push"},
+            {
+                "code": "MPESA",
+                "label": "M-Pesa STK Push",
+                "label_fr": "M-Pesa STK Push",
+                "label_vi": "M-Pesa STK Push",
+                "instructions": "Enter your M-Pesa number at checkout and approve the payment prompt on your phone.",
+            },
             {
                 "code": "BANK_TRANSFER",
                 "label": "Equity Bank Paybill (247247)",
@@ -367,6 +373,20 @@ COUNTRY_DEFAULTS_MAP: dict[str, dict[str, Any]] = {
 }
 
 
+class MarketNotReadyError(Exception):
+    pass
+
+
+async def get_checkout_country_rule(db: AsyncSession, country_code: str) -> CountryShippingRule:
+    code = country_code.strip().upper()
+    rule = await db.scalar(select(CountryShippingRule).where(CountryShippingRule.country_code == code))
+    if rule is None:
+        raise MarketNotReadyError(f"No shipping rule configured for country {code}")
+    if not rule.is_active or not rule.is_market_ready:
+        raise MarketNotReadyError(f"Checkout is not available for {code} yet.")
+    return rule
+
+
 async def ensure_country_seed_data(db: AsyncSession, admin_user_id: uuid.UUID | None = None) -> None:
     """Idempotently creates or updates all 10 African launch corridor rules & FX rows."""
     for entry in COUNTRY_DEFAULTS:
@@ -383,6 +403,7 @@ async def ensure_country_seed_data(db: AsyncSession, admin_user_id: uuid.UUID | 
                 decimal_places=entry["decimal_places"],
                 default_locale=entry["default_locale"],
                 is_active=True,
+                is_market_ready=False,
                 base_fee_usd=entry["base_fee_usd"],
                 per_kg_fee_usd=entry["per_kg_fee_usd"],
                 customs_rate_pct=entry["customs_rate_pct"],

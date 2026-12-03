@@ -9,7 +9,7 @@ export interface AuthContextValue {
   accessToken: string | null;
   initializing: boolean;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<UserOut>;
+  login: (email: string, password: string, mfaCode?: string) => Promise<UserOut>;
   register: (name: string, email: string, password: string) => Promise<UserOut>;
   logout: () => Promise<void>;
 }

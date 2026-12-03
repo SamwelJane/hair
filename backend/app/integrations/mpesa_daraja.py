@@ -41,7 +41,16 @@ def is_mpesa_configured() -> bool:
         and settings.mpesa_passkey
         and settings.mpesa_passkey.strip()
         and settings.mpesa_passkey.strip() not in ("your-passkey", "placeholder", "none")
+        and settings.mpesa_shortcode
+        and settings.mpesa_shortcode.strip()
+        and settings.mpesa_callback_url
+        and settings.mpesa_callback_url.strip()
     )
+
+
+def expected_provider_amount_kes(amount_kes: Decimal) -> Decimal:
+    """Return the whole-shilling amount sent to Daraja for this checkout."""
+    return Decimal(ceil(amount_kes))
 
 
 def _base_url() -> str:
@@ -76,10 +85,12 @@ def _build_timestamp() -> str:
 
 
 async def stk_push(*, phone: str, amount_kes: Decimal, account_reference: str, transaction_desc: str) -> StkPushResponse:
-    """Initiate M-Pesa STK push. Supports both live Daraja API and mock fallback."""
+    """Initiate M-Pesa STK push; simulated responses are development-only."""
     normalized_phone = normalize_kenyan_phone(phone)
 
     if not is_mpesa_configured():
+        if settings.app_env == "production":
+            raise RuntimeError("Daraja is not configured; refusing to simulate a production payment.")
         logger.warning(
             "Daraja credentials not configured in settings. Returning simulated STK push success for %s (Amount KES: %s)",
             normalized_phone,
@@ -105,7 +116,7 @@ async def stk_push(*, phone: str, amount_kes: Decimal, account_reference: str, t
         "Password": password,
         "Timestamp": timestamp,
         "TransactionType": "CustomerPayBillOnline",
-        "Amount": ceil(amount_kes),
+        "Amount": int(expected_provider_amount_kes(amount_kes)),
         "PartyA": normalized_phone,
         "PartyB": shortcode,
         "PhoneNumber": normalized_phone,

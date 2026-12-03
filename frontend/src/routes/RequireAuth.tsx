@@ -19,5 +19,15 @@ export function RequireAuth({ children, roles }: { children: ReactNode; roles?: 
   if (roles && (!user || !roles.includes(user.role as UserRole))) {
     return <Navigate to="/" replace />;
   }
+  if (
+    import.meta.env.PROD &&
+    user &&
+    user.role !== "CUSTOMER" &&
+    !user.mfa_enabled &&
+    location.pathname !== "/mfa-setup"
+  ) {
+    const callbackUrl = encodeURIComponent(location.pathname + location.search);
+    return <Navigate to={`/mfa-setup?callbackUrl=${callbackUrl}`} replace />;
+  }
   return <>{children}</>;
 }

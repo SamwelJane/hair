@@ -3,14 +3,14 @@ from sqlalchemy import ColumnElement, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_db
+from app.models.consolidation import Consolidation
 from app.models.enums import OrderStatus, PackageStatus
 from app.models.external_shipments import ExternalShipment
 from app.models.orders import Order, OrderStatusHistory
-from app.models.packages import Package
 from app.models.package_legs import PackageConsolidationLeg
-from app.models.consolidation import Consolidation
-from app.models.warehouse import Warehouse
+from app.models.packages import Package
 from app.models.tracking_events import TrackingEvent
+from app.models.warehouse import Warehouse
 from app.schemas.tracking import (
     DeliveryEstimateOut,
     PublicTrackingOut,
