@@ -53,7 +53,7 @@ from app.services.country_catalog import ensure_country_seed_data
 from app.services.exchange_rate import convert_usd_to_currency, get_admin_usd_to_currency_rate
 
 DEMO_PASSWORD = "DemoHair123!"
-SAMPLE_PRODUCT_VIDEO_URL = (
+LEGACY_SAMPLE_PRODUCT_VIDEO_URL = (
     "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"
 )
 
@@ -481,7 +481,6 @@ async def upsert_product(
         "status": ProductStatus.PUBLISHED,
         "stock_type": StockType.MADE_TO_ORDER,
         "hair_category": spec["hair_category"],
-        "video_url": SAMPLE_PRODUCT_VIDEO_URL,
     }
     product = await db.scalar(select(Product).where(Product.slug == spec["slug"]))
     if product is None:
@@ -490,6 +489,8 @@ async def upsert_product(
         await db.flush()
     else:
         _set_fields(product, fields)
+        if product.video_url == LEGACY_SAMPLE_PRODUCT_VIDEO_URL:
+            product.video_url = None
     await db.flush()
 
     for sku, length, length_inches, price_delta, stock_qty, weight_grams in spec["variants"]:

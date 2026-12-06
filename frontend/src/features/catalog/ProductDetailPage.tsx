@@ -22,6 +22,80 @@ function VariantSwatchLabel({ label, hex }: { label: string; hex?: string | null
   );
 }
 
+function getEmbeddedVideoUrl(videoUrl: string): string | null {
+  try {
+    const url = new URL(videoUrl);
+    const host = url.hostname.toLowerCase().replace(/^www\./, "");
+
+    if (host === "youtu.be" || host === "youtube.com" || host === "youtube-nocookie.com") {
+      const segments = url.pathname.split("/").filter(Boolean);
+      const videoId = host === "youtu.be"
+        ? segments[0]
+        : url.searchParams.get("v") ?? (segments[0] === "watch" ? null : segments[1]);
+      return videoId
+        ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?autoplay=1&mute=1&playsinline=1&controls=1`
+        : null;
+    }
+
+    if (host === "vimeo.com" || host === "player.vimeo.com") {
+      const videoId = url.pathname.split("/").filter(Boolean).find((segment) => /^\d+$/.test(segment));
+      return videoId
+        ? `https://player.vimeo.com/video/${videoId}?autoplay=1&muted=1&playsinline=1&controls=1`
+        : null;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function ProductVideoPlayer({ videoUrl, productName }: { videoUrl: string; productName: string }) {
+  const source = videoUrl.startsWith("/uploads/")
+    ? `${tokenStore.apiBaseUrl}${videoUrl}`
+    : videoUrl;
+  const embedUrl = getEmbeddedVideoUrl(videoUrl);
+
+  return (
+    <div className="product-gallery-video-wrap">
+      {embedUrl ? (
+        <iframe
+          className="product-gallery-embed"
+          src={embedUrl}
+          title={`${productName} product video`}
+          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+          allowFullScreen
+        />
+      ) : (
+        <video
+          className="product-gallery-video"
+          src={source}
+          controls
+          autoPlay
+          muted
+          playsInline
+          preload="auto"
+          aria-label={`${productName} product video`}
+        />
+      )}
+      <a className="product-gallery-video-link" href={source} target="_blank" rel="noreferrer">
+        Open video in a new tab ↗
+      </a>
+    </div>
+  );
+}
+
+function AnimatedPhotoPreview({ imageUrl, productName }: { imageUrl: string; productName: string }) {
+  return (
+    <div className="product-photo-motion">
+      <img src={imageUrl} alt="" aria-hidden="true" />
+      <div className="product-photo-motion-caption">
+        <span>Animated photo preview</span>
+        <strong>{productName}</strong>
+      </div>
+    </div>
+  );
+}
+
 export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const { dict, activeCountry, formatLocal, fmt } = useLocale();
@@ -30,10 +104,18 @@ export function ProductDetailPage() {
   const addItem = useAddCartItem();
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
   const [quantityOverride, setQuantityOverride] = useState<number | null>(null);
-  const [activeImage, setActiveImage] = useState(0);
+  const [gallerySelection, setGallerySelection] = useState<{ productId: string | null; index: number }>({
+    productId: null,
+    index: 0,
+  });
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
   const { data: relatedData } = useProducts({ category: product?.category.slug });
+
+  const activeImage = product?.id === gallerySelection.productId ? gallerySelection.index : 0;
+  function setActiveImage(index: number) {
+    setGallerySelection({ productId: product?.id ?? null, index });
+  }
 
   const estimateMutation = useMutation({
     mutationFn: async (payload: { product_id: string; variant_id?: string | null; quantity: number }) => {
@@ -49,9 +131,22 @@ export function ProductDetailPage() {
   if (isError || !product) return <div className="page">Product not found.</div>;
 
   const images = product.images ?? [];
+  // The demo seed's old flower clip was only a media placeholder, not a product demo.
+  const productVideoUrl =
+    product.video_url === "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"
+      ? null
+      : product.video_url;
+  const media = [
+    ...(productVideoUrl ? [{ type: "video" as const, key: "product-video", url: productVideoUrl }] : []),
+    ...(!productVideoUrl && images[0]
+      ? [{ type: "preview" as const, key: "photo-preview", url: images[0].url }]
+      : []),
+    ...images.map((img) => ({ type: "image" as const, key: img.id, url: img.url })),
+  ];
   const variants = product.variants ?? [];
   const reviews = product.reviews ?? [];
-  const mainImage = images[activeImage] ?? images[0];
+  const activeMedia = media[activeImage] ?? media[0];
+  const activeImageMedia = activeMedia?.type === "image" ? activeMedia : null;
   const moq = product.moq ?? 1;
   const quantity = Math.max(moq, quantityOverride ?? moq);
 
@@ -142,40 +237,45 @@ export function ProductDetailPage() {
         <div>
           <div
             className="product-detail-image"
-            style={{ cursor: mainImage ? "zoom-in" : "default" }}
-            onClick={() => mainImage && setLightboxOpen(true)}
+            style={{ cursor: activeImageMedia ? "zoom-in" : "default" }}
+            onClick={() => activeImageMedia && setLightboxOpen(true)}
           >
-            {mainImage ? <img src={mainImage.url} alt={product.name} /> : <div className="placeholder" />}
+            {activeMedia?.type === "video" ? (
+              <ProductVideoPlayer videoUrl={activeMedia.url} productName={product.name} />
+            ) : activeMedia?.type === "preview" ? (
+              <AnimatedPhotoPreview imageUrl={activeMedia.url} productName={product.name} />
+            ) : activeImageMedia ? (
+              <img src={activeImageMedia.url} alt={product.name} />
+            ) : (
+              <div className="placeholder" />
+            )}
           </div>
-          {images.length > 1 && (
+          {media.length > 1 && (
             <div className="gallery-thumbs">
-              {images.map((img, i) => (
+              {media.map((item, i) => (
                 <button
-                  key={img.id}
+                  key={item.key}
                   type="button"
                   className={`gallery-thumb${i === activeImage ? " active" : ""}`}
                   onClick={() => setActiveImage(i)}
+                  aria-label={
+                    item.type === "video"
+                      ? `Play ${product.name} video`
+                      : item.type === "preview"
+                        ? `View ${product.name} animated photo preview`
+                        : `View ${product.name} photo ${media.slice(0, i + 1).filter((entry) => entry.type === "image").length}`
+                  }
                 >
-                  <img src={img.url} alt="" />
+                  {item.type === "video" ? (
+                    <span className="gallery-video-thumb" aria-hidden="true">▶ Video</span>
+                  ) : item.type === "preview" ? (
+                    <span className="gallery-video-thumb" aria-hidden="true">▶ Preview</span>
+                  ) : (
+                    <img src={item.url} alt="" />
+                  )}
                 </button>
               ))}
             </div>
-          )}
-          {product.video_url && product.video_is_uploaded && (
-            <video
-              src={product.video_url.startsWith("/uploads/") ? `${tokenStore.apiBaseUrl}${product.video_url}` : product.video_url}
-              controls
-              playsInline
-              preload="metadata"
-              style={{ display: "block", width: "100%", maxWidth: 480, maxHeight: 360, marginTop: "0.75rem" }}
-            />
-          )}
-          {product.video_url && !product.video_is_uploaded && (
-            <p style={{ marginTop: "0.75rem" }}>
-              <a href={product.video_url} target="_blank" rel="noreferrer">
-                Watch Texture &amp; Luster Video ↗
-              </a>
-            </p>
           )}
         </div>
 
@@ -489,14 +589,14 @@ export function ProductDetailPage() {
         </section>
       )}
 
-      {lightboxOpen && mainImage && (
+      {lightboxOpen && activeImageMedia && (
         <div
           className="lightbox-overlay"
           role="dialog"
           aria-modal="true"
           onClick={() => setLightboxOpen(false)}
         >
-          <img src={mainImage.url} alt={product.name} onClick={(e) => e.stopPropagation()} />
+          <img src={activeImageMedia.url} alt={product.name} onClick={(e) => e.stopPropagation()} />
         </div>
       )}
     </div>
