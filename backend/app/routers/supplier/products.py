@@ -6,7 +6,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.deps import get_current_supplier, get_db, require_supplier
-from app.integrations.cloudinary_client import InvalidImageError
+from app.integrations.cloudinary_client import (
+    MAX_PRODUCT_VIDEO_BYTES,
+    MAX_SUPPLIER_PRODUCT_IMAGES,
+    InvalidImageError,
+    InvalidVideoError,
+)
 from app.models.catalog import Product, Supplier
 from app.models.enums import ProductStatus
 from app.models.identity import User
@@ -20,7 +25,11 @@ from app.schemas.supplier_products import (
 from app.schemas.supplier_products import SupplierProductRequest as ProductRequestSchema
 from app.services import products as products_service
 
-router = APIRouter(prefix="/supplier/products", tags=["supplier-products"], dependencies=[Depends(require_supplier)])
+router = APIRouter(
+    prefix="/supplier/products",
+    tags=["supplier-products"],
+    dependencies=[Depends(require_supplier)],
+)
 
 
 def _to_out(product: Product) -> SupplierProductOut:
@@ -64,18 +73,30 @@ def _to_out(product: Product) -> SupplierProductOut:
         baby_hair=product.baby_hair,
         glueless_elastic_band=product.glueless_elastic_band,
         video_url=product.video_url,
+        video_is_uploaded=bool(product.video_public_id),
         translations=product.translations,
         variants=[
             SupplierProductVariantOut(
-                id=v.id, sku=v.sku, length=v.length, length_inches=v.length_inches, density=v.density,
-                texture=v.texture, color=v.color, price_delta_usd=v.price_delta_usd, stock_qty=v.stock_qty,
+                id=v.id,
+                sku=v.sku,
+                length=v.length,
+                length_inches=v.length_inches,
+                density=v.density,
+                texture=v.texture,
+                color=v.color,
+                price_delta_usd=v.price_delta_usd,
+                stock_qty=v.stock_qty,
                 weight_override_grams=v.weight_override_grams,
             )
             for v in product.variants
         ],
         images=[
             SupplierProductImageOut(
-                id=i.id, variant_id=i.variant_id, url=i.url, alt_text=i.alt_text, sort_order=i.sort_order
+                id=i.id,
+                variant_id=i.variant_id,
+                url=i.url,
+                alt_text=i.alt_text,
+                sort_order=i.sort_order,
             )
             for i in product.images
         ],
@@ -123,7 +144,9 @@ def _to_input(
         parting_style=payload.parting_style,
         pieces_per_pack=payload.pieces_per_pack,
         moq=payload.moq,
-        wholesale_tiers=[t.model_dump(mode="json") for t in payload.wholesale_tiers] if payload.wholesale_tiers else None,
+        wholesale_tiers=[t.model_dump(mode="json") for t in payload.wholesale_tiers]
+        if payload.wholesale_tiers
+        else None,
         pre_plucked=payload.pre_plucked,
         bleached_knots=payload.bleached_knots,
         baby_hair=payload.baby_hair,
@@ -133,13 +156,17 @@ def _to_input(
     )
 
 
-async def _load_own_product(db: AsyncSession, product_id: uuid.UUID, supplier_id: uuid.UUID) -> Product:
+async def _load_own_product(
+    db: AsyncSession, product_id: uuid.UUID, supplier_id: uuid.UUID
+) -> Product:
     """404 (not 403) whether the product doesn't exist or belongs to another
     supplier - collapsing both into one response, same as the old app's
     assertOwnsProduct, avoids confirming to a caller that a given product id
     exists at all."""
     product = await db.get(
-        Product, product_id, populate_existing=True,
+        Product,
+        product_id,
+        populate_existing=True,
         options=[selectinload(Product.variants), selectinload(Product.images)],
     )
     if product is None or product.supplier_id != supplier_id:
@@ -176,7 +203,12 @@ async def create_my_product(
 ) -> SupplierProductOut:
     product = await products_service.create_product(
         db,
-        _to_input(payload, supplier=supplier, country_of_origin=supplier.country, status_override=ProductStatus.DRAFT),
+        _to_input(
+            payload,
+            supplier=supplier,
+            country_of_origin=supplier.country,
+            status_override=ProductStatus.DRAFT,
+        ),
         actor_user_id=user.id,
     )
     product = await _load_own_product(db, product.id, supplier.id)
@@ -203,7 +235,9 @@ async def update_my_product(
 ) -> SupplierProductOut:
     existing = await _load_own_product(db, product_id, supplier.id)
     await products_service.update_product(
-        db, product_id, _to_input(payload, supplier=supplier, country_of_origin=existing.country_of_origin),
+        db,
+        product_id,
+        _to_input(payload, supplier=supplier, country_of_origin=existing.country_of_origin),
         actor_user_id=user.id,
     )
     product = await _load_own_product(db, product_id, supplier.id)
@@ -221,10 +255,16 @@ async def create_my_variant(
     await _load_own_product(db, product_id, supplier.id)
     try:
         await products_service.create_variant(
-            db, product_id,
+            db,
+            product_id,
             products_service.VariantInput(
-                sku=payload.sku, length=payload.length, density=payload.density, texture=payload.texture,
-                color=payload.color, price_delta_usd=payload.price_delta_usd, stock_qty=payload.stock_qty,
+                sku=payload.sku,
+                length=payload.length,
+                density=payload.density,
+                texture=payload.texture,
+                color=payload.color,
+                price_delta_usd=payload.price_delta_usd,
+                stock_qty=payload.stock_qty,
                 weight_override_grams=payload.weight_override_grams,
             ),
             actor_user_id=user.id,
@@ -252,10 +292,16 @@ async def update_my_variant(
 
     try:
         await products_service.update_variant(
-            db, variant_id,
+            db,
+            variant_id,
             products_service.VariantInput(
-                sku=payload.sku, length=payload.length, density=payload.density, texture=payload.texture,
-                color=payload.color, price_delta_usd=payload.price_delta_usd, stock_qty=payload.stock_qty,
+                sku=payload.sku,
+                length=payload.length,
+                density=payload.density,
+                texture=payload.texture,
+                color=payload.color,
+                price_delta_usd=payload.price_delta_usd,
+                stock_qty=payload.stock_qty,
                 weight_override_grams=payload.weight_override_grams,
             ),
             actor_user_id=user.id,
@@ -304,13 +350,55 @@ async def upload_my_image(
 
     try:
         await products_service.upload_product_image(
-            db, product_id, file_bytes, variant_id=variant_id, actor_user_id=user.id
+            db,
+            product_id,
+            file_bytes,
+            variant_id=variant_id,
+            actor_user_id=user.id,
+            max_images=MAX_SUPPLIER_PRODUCT_IMAGES,
         )
     except (products_service.TooManyImagesError, InvalidImageError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
+    product = await _load_own_product(db, product_id, supplier.id)
+    return _to_out(product)
+
+
+@router.post("/{product_id}/video", response_model=SupplierProductOut, status_code=200)
+async def upload_my_video(
+    product_id: uuid.UUID,
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_supplier),
+    supplier: Supplier = Depends(get_current_supplier),
+) -> SupplierProductOut:
+    await _load_own_product(db, product_id, supplier.id)
+    file_bytes = await file.read(MAX_PRODUCT_VIDEO_BYTES + 1)
+
+    try:
+        await products_service.upload_product_video(
+            db, product_id, file_bytes, actor_user_id=user.id
+        )
+    except InvalidVideoError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    product = await _load_own_product(db, product_id, supplier.id)
+    return _to_out(product)
+
+
+@router.delete("/{product_id}/video", response_model=SupplierProductOut)
+async def delete_my_video(
+    product_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_supplier),
+    supplier: Supplier = Depends(get_current_supplier),
+) -> SupplierProductOut:
+    await _load_own_product(db, product_id, supplier.id)
+    await products_service.delete_product_video(db, product_id, actor_user_id=user.id)
     product = await _load_own_product(db, product_id, supplier.id)
     return _to_out(product)
 

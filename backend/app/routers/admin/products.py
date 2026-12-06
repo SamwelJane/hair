@@ -21,7 +21,9 @@ from app.schemas.admin_products import (
 )
 from app.services import products as products_service
 
-router = APIRouter(prefix="/admin/products", tags=["admin-products"], dependencies=[Depends(require_admin)])
+router = APIRouter(
+    prefix="/admin/products", tags=["admin-products"], dependencies=[Depends(require_admin)]
+)
 
 PAGE_SIZE = 20
 
@@ -69,6 +71,7 @@ def _product_to_out(product: Product) -> ProductOut:
         baby_hair=product.baby_hair,
         glueless_elastic_band=product.glueless_elastic_band,
         video_url=product.video_url,
+        video_is_uploaded=bool(product.video_public_id),
         translations=product.translations,
         variants=[
             ProductVariantOut(
@@ -86,7 +89,13 @@ def _product_to_out(product: Product) -> ProductOut:
             for v in product.variants
         ],
         images=[
-            ProductImageOut(id=i.id, variant_id=i.variant_id, url=i.url, alt_text=i.alt_text, sort_order=i.sort_order)
+            ProductImageOut(
+                id=i.id,
+                variant_id=i.variant_id,
+                url=i.url,
+                alt_text=i.alt_text,
+                sort_order=i.sort_order,
+            )
             for i in product.images
         ],
     )
@@ -127,7 +136,9 @@ def _to_input(payload: ProductRequest) -> products_service.ProductInput:
         parting_style=payload.parting_style,
         pieces_per_pack=payload.pieces_per_pack,
         moq=payload.moq,
-        wholesale_tiers=[t.model_dump(mode="json") for t in payload.wholesale_tiers] if payload.wholesale_tiers else None,
+        wholesale_tiers=[t.model_dump(mode="json") for t in payload.wholesale_tiers]
+        if payload.wholesale_tiers
+        else None,
         pre_plucked=payload.pre_plucked,
         bleached_knots=payload.bleached_knots,
         baby_hair=payload.baby_hair,
@@ -156,12 +167,19 @@ async def list_products(
     page: int = Query(default=1, ge=1),
     db: AsyncSession = Depends(get_db),
 ) -> AdminProductListOut:
-    products, total = await products_service.list_products_admin(db, q=q, status=status, page=page, page_size=PAGE_SIZE)
+    products, total = await products_service.list_products_admin(
+        db, q=q, status=status, page=page, page_size=PAGE_SIZE
+    )
     return AdminProductListOut(
         items=[
             AdminProductListItemOut(
-                id=p.id, name=p.name, category_name=p.category.name, supplier_name=p.supplier.name,
-                base_price_usd=p.base_price_usd, variant_count=len(p.variants), status=p.status,
+                id=p.id,
+                name=p.name,
+                category_name=p.category.name,
+                supplier_name=p.supplier.name,
+                base_price_usd=p.base_price_usd,
+                variant_count=len(p.variants),
+                status=p.status,
             )
             for p in products
         ],
@@ -173,7 +191,9 @@ async def list_products(
 
 @router.post("", response_model=ProductOut, status_code=201)
 async def create_product(
-    payload: ProductRequest, db: AsyncSession = Depends(get_db), admin: User = Depends(require_admin)
+    payload: ProductRequest,
+    db: AsyncSession = Depends(get_db),
+    admin: User = Depends(require_admin),
 ) -> ProductOut:
     product = await products_service.create_product(db, _to_input(payload), actor_user_id=admin.id)
     product = await _load_product(db, product.id)
@@ -194,7 +214,9 @@ async def update_product(
     admin: User = Depends(require_admin),
 ) -> ProductOut:
     try:
-        await products_service.update_product(db, product_id, _to_input(payload), actor_user_id=admin.id)
+        await products_service.update_product(
+            db, product_id, _to_input(payload), actor_user_id=admin.id
+        )
     except products_service.ProductNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     product = await _load_product(db, product_id)

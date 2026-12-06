@@ -52,9 +52,13 @@ def _list_item(
     locale: str = "en",
 ) -> ProductListItemOut:
     average_rating, review_count = rating
-    margin_pct = cart_breakdown_service.effective_margin_pct(product.supplier, default_commission_pct)
+    margin_pct = cart_breakdown_service.effective_margin_pct(
+        product.supplier, default_commission_pct
+    )
     retail_base = compute_retail_price(Decimal(product.base_price_usd), margin_pct)
-    localized_name = pick_localized_text(product.name, product.translations, locale, "name") or product.name
+    localized_name = (
+        pick_localized_text(product.name, product.translations, locale, "name") or product.name
+    )
     return ProductListItemOut(
         id=product.id,
         slug=product.slug,
@@ -142,8 +146,16 @@ async def get_product_facets(db: AsyncSession = Depends(get_db)) -> VariantFacet
 
 @router.get("/products/taxonomy", response_model=TaxonomyOptionsOut)
 async def get_product_taxonomy(db: AsyncSession = Depends(get_db)) -> TaxonomyOptionsOut:
-    db_colors = (await db.execute(select(HairColor).order_by(HairColor.sort_order, HairColor.name))).scalars().all()
-    db_lengths = (await db.execute(select(HairLength).order_by(HairLength.sort_order, HairLength.inches))).scalars().all()
+    db_colors = (
+        (await db.execute(select(HairColor).order_by(HairColor.sort_order, HairColor.name)))
+        .scalars()
+        .all()
+    )
+    db_lengths = (
+        (await db.execute(select(HairLength).order_by(HairLength.sort_order, HairLength.inches)))
+        .scalars()
+        .all()
+    )
 
     hair_colors = (
         [HairColorRefOut(name=c.name, hex_swatch=c.hex_swatch) for c in db_colors]
@@ -183,16 +195,25 @@ async def get_product(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     settings = await get_pricing_settings(db)
-    margin_pct = cart_breakdown_service.effective_margin_pct(product.supplier, Decimal(settings.commission_pct))
+    margin_pct = cart_breakdown_service.effective_margin_pct(
+        product.supplier, Decimal(settings.commission_pct)
+    )
     deal = await homepage_service.get_active_deal_for_product(db, product.id)
 
-    localized_name = pick_localized_text(product.name, product.translations, locale, "name") or product.name
+    localized_name = (
+        pick_localized_text(product.name, product.translations, locale, "name") or product.name
+    )
     localized_description = (
-        pick_localized_text(product.description, product.translations, locale, "description") or product.description
+        pick_localized_text(product.description, product.translations, locale, "description")
+        or product.description
     )
     localized_cat_name = (
         pick_localized_text(
-            product.category.name, product.category.translations, locale, "name", fallback_category=True
+            product.category.name,
+            product.category.translations,
+            locale,
+            "name",
+            fallback_category=True,
         )
         or product.category.name
     )
@@ -203,10 +224,15 @@ async def get_product(
         name=localized_name,
         description=localized_description,
         category=CategoryOut(
-            id=product.category.id, name=localized_cat_name, slug=product.category.slug,
-            parent_id=product.category.parent_id, image_url=product.category.image_url,
+            id=product.category.id,
+            name=localized_cat_name,
+            slug=product.category.slug,
+            parent_id=product.category.parent_id,
+            image_url=product.category.image_url,
         ),
-        supplier=SupplierPublicOut(id=product.supplier.id, name=product.supplier.name, country=product.supplier.country),
+        supplier=SupplierPublicOut(
+            id=product.supplier.id, name=product.supplier.name, country=product.supplier.country
+        ),
         country_of_origin=product.country_of_origin,
         base_price_usd=compute_retail_price(Decimal(product.base_price_usd), margin_pct),
         hair_category=product.hair_category,
@@ -240,6 +266,7 @@ async def get_product(
         baby_hair=product.baby_hair,
         glueless_elastic_band=product.glueless_elastic_band,
         video_url=product.video_url,
+        video_is_uploaded=bool(product.video_public_id),
         variants=[
             ProductVariantPublicOut(
                 id=v.id,
@@ -259,12 +286,22 @@ async def get_product(
         ],
         images=[
             ProductImagePublicOut(
-                id=i.id, variant_id=i.variant_id, url=i.url, alt_text=i.alt_text, sort_order=i.sort_order
+                id=i.id,
+                variant_id=i.variant_id,
+                url=i.url,
+                alt_text=i.alt_text,
+                sort_order=i.sort_order,
             )
             for i in sorted(product.images, key=lambda i: i.sort_order)
         ],
         reviews=[
-            ReviewPublicOut(id=r.id, rating=r.rating, body=r.body, user_name=r.user.name, created_at=r.created_at)
+            ReviewPublicOut(
+                id=r.id,
+                rating=r.rating,
+                body=r.body,
+                user_name=r.user.name,
+                created_at=r.created_at,
+            )
             for r in reviews
         ],
         average_rating=product_catalog.average_rating(reviews),
@@ -285,7 +322,8 @@ async def list_categories(
     return [
         CategoryOut(
             id=c.id,
-            name=pick_localized_text(c.name, c.translations, locale, "name", fallback_category=True) or c.name,
+            name=pick_localized_text(c.name, c.translations, locale, "name", fallback_category=True)
+            or c.name,
             slug=c.slug,
             parent_id=c.parent_id,
             image_url=c.image_url,

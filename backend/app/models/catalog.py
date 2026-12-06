@@ -40,7 +40,9 @@ class Category(Base, UUIDPrimaryKeyMixin):
     sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     translations: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
-    parent: Mapped["Category | None"] = relationship(remote_side="Category.id", back_populates="children")
+    parent: Mapped["Category | None"] = relationship(
+        remote_side="Category.id", back_populates="children"
+    )
     children: Mapped[list["Category"]] = relationship(back_populates="parent")
 
 
@@ -58,7 +60,9 @@ class Supplier(Base, UUIDPrimaryKeyMixin, CreatedAtMixin):
     email: Mapped[str] = mapped_column(String, unique=True, nullable=False)
     whatsapp_number: Mapped[str] = mapped_column(String, nullable=False)
     default_margin_pct: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=0, nullable=False)
-    status: Mapped[str] = mapped_column(String, default="active", nullable=False)  # active | inactive
+    status: Mapped[str] = mapped_column(
+        String, default="active", nullable=False
+    )  # active | inactive
 
 
 class Product(Base, UUIDPrimaryKeyMixin, CreatedAtMixin, UpdatedAtMixin):
@@ -66,8 +70,12 @@ class Product(Base, UUIDPrimaryKeyMixin, CreatedAtMixin, UpdatedAtMixin):
 
     name: Mapped[str] = mapped_column(String, nullable=False)
     slug: Mapped[str] = mapped_column(String, unique=True, nullable=False, index=True)
-    category_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("categories.id"), nullable=False)
-    supplier_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("suppliers.id"), nullable=False)
+    category_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("categories.id"), nullable=False
+    )
+    supplier_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("suppliers.id"), nullable=False
+    )
     description: Mapped[str] = mapped_column(Text, nullable=False)
     hair_length: Mapped[str | None] = mapped_column(String, nullable=True)
     texture: Mapped[str | None] = mapped_column(String, nullable=True)
@@ -94,7 +102,9 @@ class Product(Base, UUIDPrimaryKeyMixin, CreatedAtMixin, UpdatedAtMixin):
     hair_category: Mapped[HairCategory] = mapped_column(
         Enum(HairCategory, name="hair_category"), default=HairCategory.BULK_HAIR, nullable=False
     )
-    drawn_type: Mapped[DrawnType | None] = mapped_column(Enum(DrawnType, name="drawn_type"), nullable=True)
+    drawn_type: Mapped[DrawnType | None] = mapped_column(
+        Enum(DrawnType, name="drawn_type"), nullable=True
+    )
     texture_category: Mapped[TextureCategory | None] = mapped_column(
         Enum(TextureCategory, name="texture_category"), nullable=True
     )
@@ -107,12 +117,20 @@ class Product(Base, UUIDPrimaryKeyMixin, CreatedAtMixin, UpdatedAtMixin):
     )
     wig_cap_size: Mapped[str | None] = mapped_column(String, nullable=True)
     wig_features: Mapped[list[str]] = mapped_column(ARRAY(String), default=list, nullable=False)
-    hair_grade: Mapped[HairGrade | None] = mapped_column(Enum(HairGrade, name="hair_grade"), nullable=True)
+    hair_grade: Mapped[HairGrade | None] = mapped_column(
+        Enum(HairGrade, name="hair_grade"), nullable=True
+    )
     texture_pattern: Mapped[str | None] = mapped_column(String, nullable=True)
-    lace_type: Mapped[LaceType | None] = mapped_column(Enum(LaceType, name="lace_type"), nullable=True)
-    lace_size: Mapped[LaceSize | None] = mapped_column(Enum(LaceSize, name="lace_size"), nullable=True)
+    lace_type: Mapped[LaceType | None] = mapped_column(
+        Enum(LaceType, name="lace_type"), nullable=True
+    )
+    lace_size: Mapped[LaceSize | None] = mapped_column(
+        Enum(LaceSize, name="lace_size"), nullable=True
+    )
     cap_size: Mapped[CapSize | None] = mapped_column(Enum(CapSize, name="cap_size"), nullable=True)
-    weft_type: Mapped[WeftType | None] = mapped_column(Enum(WeftType, name="weft_type"), nullable=True)
+    weft_type: Mapped[WeftType | None] = mapped_column(
+        Enum(WeftType, name="weft_type"), nullable=True
+    )
     parting_style: Mapped[str | None] = mapped_column(String, nullable=True)
     pieces_per_pack: Mapped[int | None] = mapped_column(Integer, nullable=True)
     moq: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
@@ -122,12 +140,17 @@ class Product(Base, UUIDPrimaryKeyMixin, CreatedAtMixin, UpdatedAtMixin):
     baby_hair: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     glueless_elastic_band: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     video_url: Mapped[str | None] = mapped_column(String, nullable=True)
+    video_public_id: Mapped[str | None] = mapped_column(String, nullable=True)
     translations: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
     category: Mapped[Category] = relationship()
     supplier: Mapped[Supplier] = relationship()
-    variants: Mapped[list["ProductVariant"]] = relationship(back_populates="product", cascade="all, delete-orphan")
-    images: Mapped[list["ProductImage"]] = relationship(back_populates="product", cascade="all, delete-orphan")
+    variants: Mapped[list["ProductVariant"]] = relationship(
+        back_populates="product", cascade="all, delete-orphan"
+    )
+    images: Mapped[list["ProductImage"]] = relationship(
+        back_populates="product", cascade="all, delete-orphan"
+    )
 
 
 class ProductVariant(Base, UUIDPrimaryKeyMixin):

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
 import { apiClient } from "../../lib/apiClient";
+import { tokenStore } from "../../lib/auth/tokenStore";
 import { useLocale } from "../../lib/i18n/useLocale";
 import { useAddCartItem } from "../cart/hooks";
 import { ProductCard } from "./ProductCard";
@@ -160,7 +161,16 @@ export function ProductDetailPage() {
               ))}
             </div>
           )}
-          {product.video_url && (
+          {product.video_url && product.video_is_uploaded && (
+            <video
+              src={product.video_url.startsWith("/uploads/") ? `${tokenStore.apiBaseUrl}${product.video_url}` : product.video_url}
+              controls
+              playsInline
+              preload="metadata"
+              style={{ display: "block", width: "100%", maxWidth: 480, maxHeight: 360, marginTop: "0.75rem" }}
+            />
+          )}
+          {product.video_url && !product.video_is_uploaded && (
             <p style={{ marginTop: "0.75rem" }}>
               <a href={product.video_url} target="_blank" rel="noreferrer">
                 Watch Texture &amp; Luster Video ↗

@@ -2118,6 +2118,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/supplier/products/{product_id}/video": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload My Video */
+        post: operations["upload_my_video_supplier_products__product_id__video_post"];
+        /** Delete My Video */
+        delete: operations["delete_my_video_supplier_products__product_id__video_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/supplier/products/{product_id}/images/{image_id}": {
         parameters: {
             query?: never;
@@ -3468,6 +3486,11 @@ export interface components {
             file: string;
             /** Variant Id */
             variant_id?: string | null;
+        };
+        /** Body_upload_my_video_supplier_products__product_id__video_post */
+        Body_upload_my_video_supplier_products__product_id__video_post: {
+            /** File */
+            file: string;
         };
         /** Body_upload_package_photo_warehouse_packages__package_id__photos_post */
         Body_upload_package_photo_warehouse_packages__package_id__photos_post: {
@@ -5349,6 +5372,11 @@ export interface components {
             glueless_elastic_band: boolean;
             /** Video Url */
             video_url?: string | null;
+            /**
+             * Video Is Uploaded
+             * @default false
+             */
+            video_is_uploaded: boolean;
             /** Variants */
             variants?: components["schemas"]["ProductVariantPublicOut"][];
             /** Images */
@@ -5552,6 +5580,11 @@ export interface components {
             glueless_elastic_band: boolean;
             /** Video Url */
             video_url?: string | null;
+            /**
+             * Video Is Uploaded
+             * @default false
+             */
+            video_is_uploaded: boolean;
             /** Translations */
             translations?: {
                 [key: string]: {
@@ -6418,6 +6451,11 @@ export interface components {
             glueless_elastic_band: boolean;
             /** Video Url */
             video_url?: string | null;
+            /**
+             * Video Is Uploaded
+             * @default false
+             */
+            video_is_uploaded: boolean;
             /** Translations */
             translations?: {
                 [key: string]: {
@@ -11613,6 +11651,72 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierProductOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_my_video_supplier_products__product_id__video_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_my_video_supplier_products__product_id__video_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierProductOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_my_video_supplier_products__product_id__video_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

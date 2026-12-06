@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "../lib/apiClient";
 import { tokenStore } from "../lib/auth/tokenStore";
@@ -85,6 +85,7 @@ export interface SharedProductRecord {
   baby_hair?: boolean;
   glueless_elastic_band?: boolean;
   video_url?: string | null;
+  video_is_uploaded?: boolean;
   variants?: SharedVariantItem[];
   images?: SharedImageItem[];
 }
@@ -178,6 +179,7 @@ function HairProductFormBody({
   const [piecesPerPack, setPiecesPerPack] = useState(product?.pieces_per_pack ? String(product.pieces_per_pack) : "");
   const [moq, setMoq] = useState(product?.moq ?? 1);
   const [videoUrl, setVideoUrl] = useState(product?.video_url ?? "");
+  const [videoUploaded, setVideoUploaded] = useState(Boolean(product?.video_is_uploaded));
   const [prePlucked, setPrePlucked] = useState(Boolean(product?.pre_plucked));
   const [bleachedKnots, setBleachedKnots] = useState(Boolean(product?.bleached_knots));
   const [babyHair, setBabyHair] = useState(Boolean(product?.baby_hair));
@@ -523,10 +525,20 @@ function HairProductFormBody({
           </label>
         )}
 
-        <label>
-          Texture Demo Video URL (Optional)
-          <input type="url" placeholder="https://..." value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} />
-        </label>
+        {!(mode === "supplier" && videoUploaded) && (
+          <label>
+            Texture Demo Video URL (Optional)
+            <input
+              type={videoUrl.startsWith("/uploads/") ? "text" : "url"}
+              placeholder="https://..."
+              value={videoUrl}
+              onChange={(e) => setVideoUrl(e.target.value)}
+            />
+          </label>
+        )}
+        {mode === "supplier" && videoUploaded && (
+          <p className="muted">An uploaded product video is active. Manage it in Product Media below.</p>
+        )}
 
         {/* Wholesale Volume Tiers */}
         <div className="callout">
@@ -568,7 +580,19 @@ function HairProductFormBody({
         </button>
       </form>
 
-      {isEdit && product && <VariantsAndImagesSection mode={mode} productId={productId!} product={product} />}
+      {isEdit && product && (
+        <VariantsAndImagesSection
+          mode={mode}
+          productId={productId!}
+          product={product}
+          videoUrl={videoUrl}
+          videoUploaded={videoUploaded}
+          onVideoChanged={(url, uploaded) => {
+            setVideoUrl(url ?? "");
+            setVideoUploaded(uploaded);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -577,10 +601,16 @@ function VariantsAndImagesSection({
   mode,
   productId,
   product,
+  videoUrl,
+  videoUploaded,
+  onVideoChanged,
 }: {
   mode: "admin" | "supplier";
   productId: string;
   product: SharedProductRecord;
+  videoUrl: string;
+  videoUploaded: boolean;
+  onVideoChanged: (url: string | null, uploaded: boolean) => void;
 }) {
   const queryClient = useQueryClient();
   const [sku, setSku] = useState("");
@@ -593,12 +623,20 @@ function VariantsAndImagesSection({
   const [weightOverride, setWeightOverride] = useState("");
   const [variantError, setVariantError] = useState<string | null>(null);
 
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
+  const imageInputRef = useRef<HTMLInputElement>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
+  const [videoFile, setVideoFile] = useState<File | null>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
+  const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [videoError, setVideoError] = useState<string | null>(null);
+  const [deletingVideo, setDeletingVideo] = useState(false);
 
   const cacheKey = mode === "admin" ? ["admin-product", productId] : ["supplier-product", productId];
   const baseApiPath = mode === "admin" ? "/admin/products" : "/supplier/products";
+  const imageLimit = mode === "supplier" ? 4 : 8;
+  const imageCount = product.images?.length ?? 0;
 
   function invalidate() {
     void queryClient.invalidateQueries({ queryKey: cacheKey });
@@ -686,26 +724,47 @@ function VariantsAndImagesSection({
 
   async function uploadImage(e: React.FormEvent) {
     e.preventDefault();
-    if (!file) return;
+    if (!files.length) return;
+    if (files.some((selected) => selected.size > 5 * 1024 * 1024)) {
+      setImageError("Each image must be 5 MB or smaller.");
+      return;
+    }
+    if (imageCount + files.length > imageLimit) {
+      setImageError(`You can upload ${Math.max(0, imageLimit - imageCount)} more image(s).`);
+      return;
+    }
     setUploadingImage(true);
     setImageError(null);
+    let uploadedCount = 0;
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      const token = tokenStore.getState().accessToken;
-      const res = await fetch(`${tokenStore.apiBaseUrl}${baseApiPath}/${productId}/images`, {
-        method: "POST",
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-        body: formData,
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        throw new Error(body?.detail ?? "Image upload failed.");
+      for (const selected of files) {
+        const formData = new FormData();
+        formData.append("file", selected);
+        const token = tokenStore.getState().accessToken;
+        const res = await fetch(`${tokenStore.apiBaseUrl}${baseApiPath}/${productId}/images`, {
+          method: "POST",
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          body: formData,
+        });
+        if (!res.ok) {
+          const body = await res.json().catch(() => null);
+          throw new Error(body?.detail ?? "Image upload failed.");
+        }
+        uploadedCount += 1;
       }
-      setFile(null);
+      setFiles([]);
+      if (imageInputRef.current) imageInputRef.current.value = "";
       invalidate();
     } catch (err) {
-      setImageError(extractApiError(err, "Image upload failed."));
+      const detail = extractApiError(err, "Image upload failed.");
+      setFiles(files.slice(uploadedCount));
+      if (imageInputRef.current) imageInputRef.current.value = "";
+      if (uploadedCount > 0) invalidate();
+      setImageError(
+        uploadedCount > 0
+          ? `${uploadedCount} image(s) uploaded; the remaining upload failed: ${detail}`
+          : detail,
+      );
     } finally {
       setUploadingImage(false);
     }
@@ -728,10 +787,56 @@ function VariantsAndImagesSection({
     invalidate();
   }
 
+  async function uploadVideo(e: React.FormEvent) {
+    e.preventDefault();
+    if (!videoFile) return;
+    if (videoFile.size > 100 * 1024 * 1024) {
+      setVideoError("The video must be 100 MB or smaller.");
+      return;
+    }
+    setUploadingVideo(true);
+    setVideoError(null);
+    try {
+      const formData = new FormData();
+      formData.append("file", videoFile);
+      const token = tokenStore.getState().accessToken;
+      const res = await fetch(`${tokenStore.apiBaseUrl}/supplier/products/${productId}/video`, {
+        method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: formData,
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(body?.detail ?? "Video upload failed.");
+      onVideoChanged(body.video_url ?? null, Boolean(body.video_is_uploaded));
+      setVideoFile(null);
+      if (videoInputRef.current) videoInputRef.current.value = "";
+      invalidate();
+    } catch (err) {
+      setVideoError(extractApiError(err, "Video upload failed."));
+    } finally {
+      setUploadingVideo(false);
+    }
+  }
+
+  async function deleteVideo() {
+    setDeletingVideo(true);
+    setVideoError(null);
+    const { error } = await apiClient.DELETE("/supplier/products/{product_id}/video", {
+      params: { path: { product_id: productId } },
+    });
+    setDeletingVideo(false);
+    if (error) {
+      setVideoError(extractApiError(error, "Could not remove product video."));
+      return;
+    }
+    onVideoChanged(null, false);
+    invalidate();
+  }
+
   return (
     <>
       <div className="callout">
-        <h2>Images ({product.images?.length ?? 0} / 8)</h2>
+        <h2>Images ({imageCount} / {imageLimit})</h2>
         <div className="link-row" style={{ flexWrap: "wrap" }}>
           {product.images?.map((img) => (
             <div key={img.id} style={{ display: "flex", flexDirection: "column", gap: "0.35rem", alignItems: "center" }}>
@@ -741,13 +846,65 @@ function VariantsAndImagesSection({
           ))}
         </div>
         <form onSubmit={(e) => void uploadImage(e)} className="link-row" style={{ marginTop: "0.75rem" }}>
-          <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-          <button type="submit" disabled={!file || uploadingImage}>
-            {uploadingImage ? "Uploading..." : "Upload Image"}
+          <input
+            ref={imageInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            multiple
+            disabled={imageCount >= imageLimit || uploadingImage}
+            onChange={(e) => {
+              const selected = Array.from(e.target.files ?? []);
+              setImageError(null);
+              setFiles(selected);
+              if (imageCount + selected.length > imageLimit) {
+                setImageError(`You can upload ${Math.max(0, imageLimit - imageCount)} more image(s).`);
+              }
+            }}
+          />
+          <button type="submit" disabled={!files.length || imageCount >= imageLimit || uploadingImage}>
+            {uploadingImage ? "Uploading..." : "Upload Images"}
           </button>
         </form>
+        <p className="muted">JPEG, PNG, WebP, or GIF. Up to 5 MB each.</p>
         {imageError && <p className="error">{imageError}</p>}
       </div>
+
+      {mode === "supplier" && (
+        <div className="callout">
+          <h2>Product Video (one clip, up to 6 seconds)</h2>
+          {videoUploaded && videoUrl && (
+            <video
+              src={videoUrl.startsWith("/uploads/") ? `${tokenStore.apiBaseUrl}${videoUrl}` : videoUrl}
+              controls
+              playsInline
+              preload="metadata"
+              style={{ display: "block", width: "min(100%, 480px)", maxHeight: 320, marginBottom: "0.75rem" }}
+            />
+          )}
+          {!videoUploaded && videoUrl && (
+            <p>External video URL is active. Uploading a clip will replace it.</p>
+          )}
+          <form onSubmit={(e) => void uploadVideo(e)} className="link-row" style={{ flexWrap: "wrap" }}>
+            <input
+              ref={videoInputRef}
+              type="file"
+              accept="video/mp4,video/webm,.mp4,.webm"
+              onChange={(e) => setVideoFile(e.target.files?.[0] ?? null)}
+            />
+            {videoFile && <span>{videoFile.name}</span>}
+            <button type="submit" disabled={!videoFile || uploadingVideo}>
+              {uploadingVideo ? "Trimming and uploading..." : videoUrl ? "Replace Video" : "Upload Video"}
+            </button>
+            {videoUrl && (
+              <button type="button" className="danger" disabled={deletingVideo} onClick={() => void deleteVideo()}>
+                {deletingVideo ? "Removing..." : "Remove Video"}
+              </button>
+            )}
+          </form>
+          <p className="muted">Upload MP4 or WebM, up to 100 MB. Longer clips are trimmed to their first 6 seconds.</p>
+          {videoError && <p className="error">{videoError}</p>}
+        </div>
+      )}
 
       <div className="callout">
         <h2>Variants ({product.variants?.length ?? 0})</h2>

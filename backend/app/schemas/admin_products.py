@@ -74,6 +74,8 @@ class ProductRequest(BaseModel):
     def validate_video_url(cls, v: str | None) -> str | None:
         if v is not None and v.strip():
             cleaned = v.strip()
+            if cleaned.startswith("/uploads/") and ".." not in cleaned.split("/"):
+                return cleaned
             if not cleaned.startswith(("http://", "https://")):
                 raise ValueError("Video URL must start with http:// or https://")
             return cleaned
@@ -154,6 +156,7 @@ class ProductOut(BaseModel):
     baby_hair: bool = False
     glueless_elastic_band: bool = False
     video_url: str | None = None
+    video_is_uploaded: bool = False
     translations: dict[str, dict[str, str]] | None = None
     variants: list[ProductVariantOut] = Field(default_factory=list)
     images: list[ProductImageOut] = Field(default_factory=list)

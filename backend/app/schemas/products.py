@@ -143,6 +143,7 @@ class ProductDetailOut(BaseModel):
     baby_hair: bool = False
     glueless_elastic_band: bool = False
     video_url: str | None = None
+    video_is_uploaded: bool = False
     variants: list[ProductVariantPublicOut] = Field(default_factory=list)
     images: list[ProductImagePublicOut] = Field(default_factory=list)
     reviews: list[ReviewPublicOut] = Field(default_factory=list)

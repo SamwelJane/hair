@@ -6,7 +6,15 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.integrations.cloudinary_client import MAX_PRODUCT_IMAGES, delete_image, upload_image
+from app.integrations.cloudinary_client import (
+    MAX_PRODUCT_IMAGES,
+    delete_image,
+    delete_video,
+    upload_image,
+)
+from app.integrations.cloudinary_client import (
+    upload_product_video as store_product_video,
+)
 from app.models.catalog import (
     Category,
     HairColor,
@@ -55,7 +63,9 @@ class InvalidProductDataError(Exception):
     pass
 
 
-async def _unique_product_slug(db: AsyncSession, name: str, *, exclude_id: uuid.UUID | None = None) -> str:
+async def _unique_product_slug(
+    db: AsyncSession, name: str, *, exclude_id: uuid.UUID | None = None
+) -> str:
     base = slugify(name) or f"product-{uuid.uuid4().hex[:6]}"
     candidate = base
     suffix = 2
@@ -166,7 +176,11 @@ async def list_products_admin(
     filtered to PUBLISHED only (drafts must be visible/editable here), and
     exposes supplier/category by name for the admin table, matching the old
     app's src/app/admin/products/page.tsx."""
-    stmt = select(Product).options(selectinload(Product.supplier), selectinload(Product.category), selectinload(Product.variants))
+    stmt = select(Product).options(
+        selectinload(Product.supplier),
+        selectinload(Product.category),
+        selectinload(Product.variants),
+    )
     count_stmt = select(func.count()).select_from(Product)
 
     if q:
@@ -183,7 +197,9 @@ async def list_products_admin(
     return products, total
 
 
-async def create_product(db: AsyncSession, data: ProductInput, *, actor_user_id: uuid.UUID) -> Product:
+async def create_product(
+    db: AsyncSession, data: ProductInput, *, actor_user_id: uuid.UUID
+) -> Product:
     product = Product(
         name=data.name,
         slug=await _unique_product_slug(db, data.name),
@@ -231,7 +247,11 @@ async def create_product(db: AsyncSession, data: ProductInput, *, actor_user_id:
     await db.flush()
 
     await log_audit(
-        db, user_id=actor_user_id, action="CREATE_PRODUCT", entity_type="Product", entity_id=str(product.id),
+        db,
+        user_id=actor_user_id,
+        action="CREATE_PRODUCT",
+        entity_type="Product",
+        entity_id=str(product.id),
         metadata={"name": product.name},
     )
     await db.commit()
@@ -245,6 +265,8 @@ async def update_product(
     product = await db.get(Product, product_id)
     if product is None:
         raise ProductNotFoundError(f"Product {product_id} not found")
+
+    old_video_public_id = product.video_public_id if data.video_url != product.video_url else None
 
     product.name = data.name
     product.category_id = data.category_id
@@ -286,14 +308,22 @@ async def update_product(
     product.baby_hair = data.baby_hair
     product.glueless_elastic_band = data.glueless_elastic_band
     product.video_url = data.video_url
+    if old_video_public_id:
+        product.video_public_id = None
     product.translations = data.translations
 
     await log_audit(
-        db, user_id=actor_user_id, action="UPDATE_PRODUCT", entity_type="Product", entity_id=str(product_id),
+        db,
+        user_id=actor_user_id,
+        action="UPDATE_PRODUCT",
+        entity_type="Product",
+        entity_id=str(product_id),
         metadata={"name": data.name},
     )
     await db.commit()
     await db.refresh(product)
+    if old_video_public_id:
+        delete_video(old_video_public_id)
     return product
 
 
@@ -327,7 +357,9 @@ async def create_variant(
     if product is None:
         raise ProductNotFoundError(f"Product {product_id} not found")
     if Decimal(product.base_price_usd) + Decimal(data.price_delta_usd) <= 0:
-        raise InvalidProductDataError("Final variant price (base price + price delta) must be greater than $0.00.")
+        raise InvalidProductDataError(
+            "Final variant price (base price + price delta) must be greater than $0.00."
+        )
 
     variant = ProductVariant(
         product_id=product_id,
@@ -349,8 +381,12 @@ async def create_variant(
         raise DuplicateSkuError(f"SKU '{data.sku}' is already in use.") from exc
 
     await log_audit(
-        db, user_id=actor_user_id, action="CREATE_PRODUCT_VARIANT", entity_type="ProductVariant",
-        entity_id=str(variant.id), metadata={"productId": str(product_id), "sku": variant.sku},
+        db,
+        user_id=actor_user_id,
+        action="CREATE_PRODUCT_VARIANT",
+        entity_type="ProductVariant",
+        entity_id=str(variant.id),
+        metadata={"productId": str(product_id), "sku": variant.sku},
     )
     await db.commit()
     await db.refresh(variant)
@@ -360,11 +396,15 @@ async def create_variant(
 async def update_variant(
     db: AsyncSession, variant_id: uuid.UUID, data: VariantInput, *, actor_user_id: uuid.UUID
 ) -> ProductVariant:
-    variant = await db.get(ProductVariant, variant_id, options=[selectinload(ProductVariant.product)])
+    variant = await db.get(
+        ProductVariant, variant_id, options=[selectinload(ProductVariant.product)]
+    )
     if variant is None:
         raise VariantNotFoundError(f"Variant {variant_id} not found")
     if Decimal(variant.product.base_price_usd) + Decimal(data.price_delta_usd) <= 0:
-        raise InvalidProductDataError("Final variant price (base price + price delta) must be greater than $0.00.")
+        raise InvalidProductDataError(
+            "Final variant price (base price + price delta) must be greater than $0.00."
+        )
 
     variant.sku = data.sku.strip()
     variant.length = data.length
@@ -383,15 +423,21 @@ async def update_variant(
         raise DuplicateSkuError(f"SKU '{data.sku}' is already in use.") from exc
 
     await log_audit(
-        db, user_id=actor_user_id, action="UPDATE_PRODUCT_VARIANT", entity_type="ProductVariant",
-        entity_id=str(variant_id), metadata={"productId": str(variant.product_id), "sku": variant.sku},
+        db,
+        user_id=actor_user_id,
+        action="UPDATE_PRODUCT_VARIANT",
+        entity_type="ProductVariant",
+        entity_id=str(variant_id),
+        metadata={"productId": str(variant.product_id), "sku": variant.sku},
     )
     await db.commit()
     await db.refresh(variant)
     return variant
 
 
-async def delete_variant(db: AsyncSession, variant_id: uuid.UUID, *, actor_user_id: uuid.UUID) -> None:
+async def delete_variant(
+    db: AsyncSession, variant_id: uuid.UUID, *, actor_user_id: uuid.UUID
+) -> None:
     variant = await db.get(ProductVariant, variant_id)
     if variant is None:
         raise VariantNotFoundError(f"Variant {variant_id} not found")
@@ -399,8 +445,12 @@ async def delete_variant(db: AsyncSession, variant_id: uuid.UUID, *, actor_user_
     product_id = variant.product_id
     await db.delete(variant)
     await log_audit(
-        db, user_id=actor_user_id, action="DELETE_PRODUCT_VARIANT", entity_type="ProductVariant",
-        entity_id=str(variant_id), metadata={"productId": str(product_id)},
+        db,
+        user_id=actor_user_id,
+        action="DELETE_PRODUCT_VARIANT",
+        entity_type="ProductVariant",
+        entity_id=str(variant_id),
+        metadata={"productId": str(product_id)},
     )
     await db.commit()
 
@@ -412,13 +462,14 @@ async def upload_product_image(
     *,
     variant_id: uuid.UUID | None,
     actor_user_id: uuid.UUID,
+    max_images: int = MAX_PRODUCT_IMAGES,
 ) -> ProductImage:
     existing_count = await db.scalar(
         select(func.count()).select_from(ProductImage).where(ProductImage.product_id == product_id)
     )
-    if (existing_count or 0) >= MAX_PRODUCT_IMAGES:
+    if (existing_count or 0) >= max_images:
         raise TooManyImagesError(
-            f"Maximum of {MAX_PRODUCT_IMAGES} images per product. Remove one before uploading another."
+            f"Maximum of {max_images} images per product. Remove one before uploading another."
         )
 
     url, public_id = upload_image(file_bytes)
@@ -437,15 +488,81 @@ async def upload_product_image(
     await db.flush()
 
     await log_audit(
-        db, user_id=actor_user_id, action="UPLOAD_PRODUCT_IMAGE", entity_type="ProductImage",
-        entity_id=str(image.id), metadata={"productId": str(product_id), "publicId": public_id},
+        db,
+        user_id=actor_user_id,
+        action="UPLOAD_PRODUCT_IMAGE",
+        entity_type="ProductImage",
+        entity_id=str(image.id),
+        metadata={"productId": str(product_id), "publicId": public_id},
     )
     await db.commit()
     await db.refresh(image)
     return image
 
 
-async def delete_product_image(db: AsyncSession, image_id: uuid.UUID, *, actor_user_id: uuid.UUID) -> None:
+async def upload_product_video(
+    db: AsyncSession,
+    product_id: uuid.UUID,
+    file_bytes: bytes,
+    *,
+    actor_user_id: uuid.UUID,
+) -> Product:
+    product = await db.get(Product, product_id)
+    if product is None:
+        raise ProductNotFoundError(f"Product {product_id} not found")
+
+    url, public_id = store_product_video(file_bytes)
+    old_public_id = product.video_public_id
+    product.video_url = url
+    product.video_public_id = public_id
+    try:
+        await log_audit(
+            db,
+            user_id=actor_user_id,
+            action="UPLOAD_PRODUCT_VIDEO",
+            entity_type="Product",
+            entity_id=str(product_id),
+            metadata={"publicId": public_id},
+        )
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        delete_video(public_id)
+        raise
+    if old_public_id and old_public_id != public_id:
+        delete_video(old_public_id)
+    await db.refresh(product)
+    return product
+
+
+async def delete_product_video(
+    db: AsyncSession,
+    product_id: uuid.UUID,
+    *,
+    actor_user_id: uuid.UUID,
+) -> None:
+    product = await db.get(Product, product_id)
+    if product is None:
+        raise ProductNotFoundError(f"Product {product_id} not found")
+
+    old_public_id = product.video_public_id
+    product.video_url = None
+    product.video_public_id = None
+    await log_audit(
+        db,
+        user_id=actor_user_id,
+        action="DELETE_PRODUCT_VIDEO",
+        entity_type="Product",
+        entity_id=str(product_id),
+    )
+    await db.commit()
+    if old_public_id:
+        delete_video(old_public_id)
+
+
+async def delete_product_image(
+    db: AsyncSession, image_id: uuid.UUID, *, actor_user_id: uuid.UUID
+) -> None:
     """New vs. the old app: also destroys the Cloudinary asset (wart #2 fix)
     - the old app only deleted the DB row, leaving the actual image
     orphaned in Cloudinary storage."""
@@ -457,8 +574,12 @@ async def delete_product_image(db: AsyncSession, image_id: uuid.UUID, *, actor_u
     public_id = image.cloudinary_public_id
     await db.delete(image)
     await log_audit(
-        db, user_id=actor_user_id, action="DELETE_PRODUCT_IMAGE", entity_type="ProductImage",
-        entity_id=str(image_id), metadata={"productId": str(product_id)},
+        db,
+        user_id=actor_user_id,
+        action="DELETE_PRODUCT_IMAGE",
+        entity_type="ProductImage",
+        entity_id=str(image_id),
+        metadata={"productId": str(product_id)},
     )
     await db.commit()
 
