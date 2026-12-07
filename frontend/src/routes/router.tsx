@@ -16,6 +16,7 @@ const SupplierGuidesPage = lazyNamed(() => import("../features/guides/SupplierGu
 const SupplierGuideEditorPage = lazyNamed(() => import("../features/guides/SupplierGuidePages"), "SupplierGuideEditorPage");
 const AdminGuidesPage = lazyNamed(() => import("../features/guides/AdminGuidePages"), "AdminGuideManagementPage");
 const AdminGuideEditorPage = lazyNamed(() => import("../features/guides/AdminGuidePages"), "AdminGuideEditorPage");
+const AdminLegalDocumentsPage = lazyNamed(() => import("../features/legal/AdminLegalDocumentsPage"), "AdminLegalDocumentsPage");
 const CartPage = lazyNamed(() => import("../features/cart/CartPage"), "CartPage");
 const CheckoutPage = lazyNamed(() => import("../features/checkout/CheckoutPage"), "CheckoutPage");
 const ConfirmationPage = lazyNamed(() => import("../features/checkout/ConfirmationPage"), "ConfirmationPage");
@@ -151,6 +152,7 @@ export const router = createBrowserRouter([
       { path: "guides", element: withSuspense(<AdminGuidesPage />) },
       { path: "guides/new", element: withSuspense(<AdminGuideEditorPage />) },
       { path: "guides/:guideId", element: withSuspense(<AdminGuideEditorPage />) },
+      { path: "legal-documents", element: withSuspense(<AdminLegalDocumentsPage />) },
       { path: "categories", element: withSuspense(<AdminCategoriesPage />) },
       { path: "homepage/banners", element: withSuspense(<AdminHomepageBannersPage />) },
       { path: "homepage/products", element: withSuspense(<AdminHomepageProductPlacementsPage />) },

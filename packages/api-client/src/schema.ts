@@ -632,6 +632,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/legal/{document_type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Legal Document */
+        get: operations["get_legal_document_legal__document_type__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/guides": {
         parameters: {
             query?: never;
@@ -1278,6 +1295,58 @@ export interface paths {
         head?: never;
         /** Update Placement */
         patch: operations["update_placement_admin_homepage_product_placements__placement_id__patch"];
+        trace?: never;
+    };
+    "/admin/legal-documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Legal Document Revisions */
+        get: operations["list_legal_document_revisions_admin_legal_documents_get"];
+        /** Save Legal Document Draft */
+        put: operations["save_legal_document_draft_admin_legal_documents_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/legal-documents/markets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Legal Markets */
+        get: operations["list_legal_markets_admin_legal_documents_markets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/legal-documents/{revision_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish Legal Document */
+        post: operations["publish_legal_document_admin_legal_documents__revision_id__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/admin/guides": {
@@ -4623,6 +4692,142 @@ export interface components {
          * @enum {string}
          */
         LaceType: "HD_LACE" | "TRANSPARENT_LACE" | "SWISS_LACE" | "MEDIUM_BROWN" | "NONE";
+        /** LegalDocumentOut */
+        LegalDocumentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Document Type
+             * @enum {string}
+             */
+            document_type: "privacy" | "terms";
+            /** Country Code */
+            country_code: string;
+            /** Version */
+            version: number;
+            /** Status */
+            status: string;
+            /** Translations */
+            translations: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** Source References */
+            source_references: {
+                [key: string]: unknown;
+            }[];
+            /** Effective Date */
+            effective_date: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Published At */
+            published_at: string | null;
+        };
+        /** LegalDocumentPublicOut */
+        LegalDocumentPublicOut: {
+            /**
+             * Document Type
+             * @enum {string}
+             */
+            document_type: "privacy" | "terms";
+            /** Requested Country Code */
+            requested_country_code: string;
+            /** Country Code */
+            country_code: string;
+            /** Country Name */
+            country_name: string;
+            /** Is Global Fallback */
+            is_global_fallback: boolean;
+            /**
+             * Locale
+             * @enum {string}
+             */
+            locale: "en" | "fr" | "vi";
+            /** Version */
+            version: number;
+            /** Effective Date */
+            effective_date: string | null;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            translation: components["schemas"]["LegalTranslation"];
+            /** Source References */
+            source_references: components["schemas"]["LegalSourceReference"][];
+        };
+        /** LegalDocumentWrite */
+        LegalDocumentWrite: {
+            /**
+             * Document Type
+             * @enum {string}
+             */
+            document_type: "privacy" | "terms";
+            /** Country Code */
+            country_code: string;
+            /** Translations */
+            translations: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** Source References */
+            source_references?: components["schemas"]["LegalSourceReference"][];
+            /** Effective Date */
+            effective_date?: string | null;
+        };
+        /** LegalMarketOut */
+        LegalMarketOut: {
+            /** Country Code */
+            country_code: string;
+            /** Country Name */
+            country_name: string;
+        };
+        /** LegalPublishConfirmation */
+        LegalPublishConfirmation: {
+            /** Review Confirmed */
+            review_confirmed: boolean;
+        };
+        /** LegalSection */
+        LegalSection: {
+            /** Heading */
+            heading: string;
+            /** Paragraphs */
+            paragraphs?: string[];
+            /** Bullets */
+            bullets?: string[];
+        };
+        /** LegalSourceReference */
+        LegalSourceReference: {
+            /** Label */
+            label: string;
+            /**
+             * Url
+             * Format: uri
+             */
+            url: string;
+        };
+        /** LegalTranslation */
+        LegalTranslation: {
+            /** Title */
+            title: string;
+            /** Summary */
+            summary: string;
+            /** Sections */
+            sections: components["schemas"]["LegalSection"][];
+        };
         /** LoginRequest */
         LoginRequest: {
             /**
@@ -8484,6 +8689,40 @@ export interface operations {
             };
         };
     };
+    get_legal_document_legal__document_type__get: {
+        parameters: {
+            query: {
+                country_code: string;
+                locale?: "en" | "fr" | "vi";
+            };
+            header?: never;
+            path: {
+                document_type: "privacy" | "terms";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalDocumentPublicOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_published_guides_guides_get: {
         parameters: {
             query?: never;
@@ -9893,6 +10132,114 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductPlacementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_legal_document_revisions_admin_legal_documents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalDocumentOut"][];
+                };
+            };
+        };
+    };
+    save_legal_document_draft_admin_legal_documents_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LegalDocumentWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalDocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_legal_markets_admin_legal_documents_markets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalMarketOut"][];
+                };
+            };
+        };
+    };
+    publish_legal_document_admin_legal_documents__revision_id__publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                revision_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LegalPublishConfirmation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalDocumentOut"];
                 };
             };
             /** @description Validation Error */

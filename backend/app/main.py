@@ -16,6 +16,7 @@ from app.routers import (
     countries,
     guides,
     homepage,
+    legal_documents,
     orders,
     payments,
     pricing,
@@ -24,15 +25,16 @@ from app.routers import (
     reviews,
     tracking,
 )
-from app.routers import privacy as privacy_requests
 from app.routers import (
     health as health_router,
 )
+from app.routers import privacy as privacy_requests
 from app.routers.admin import analytics as admin_analytics
 from app.routers.admin import audit_logs as admin_audit_logs
 from app.routers.admin import categories as admin_categories
 from app.routers.admin import guides as admin_guides
 from app.routers.admin import homepage as admin_homepage
+from app.routers.admin import legal_documents as admin_legal_documents
 from app.routers.admin import orders as admin_orders
 from app.routers.admin import payments as admin_payments
 from app.routers.admin import privacy as admin_privacy
@@ -104,6 +106,7 @@ app.include_router(countries.router)
 app.include_router(chat.router)
 app.include_router(products.router)
 app.include_router(homepage.router)
+app.include_router(legal_documents.router)
 app.include_router(guides.router)
 app.include_router(tracking.router)
 app.include_router(addresses.router)
@@ -118,6 +121,7 @@ app.include_router(admin_payments.router)
 app.include_router(admin_products.router)
 app.include_router(admin_categories.router)
 app.include_router(admin_homepage.router)
+app.include_router(admin_legal_documents.router)
 app.include_router(admin_guides.router)
 app.include_router(admin_suppliers.router)
 app.include_router(admin_returns.router)

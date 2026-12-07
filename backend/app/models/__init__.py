@@ -23,6 +23,7 @@ from app.models.identity import (
     RefreshToken,
     User,
 )
+from app.models.legal_documents import LegalDocumentRevision
 from app.models.orders import Order, OrderItem, OrderStatusHistory, Return, Review
 from app.models.package_legs import PackageConsolidationLeg
 from app.models.packages import Package
@@ -57,6 +58,7 @@ __all__ = [
     "ExternalShipment",
     "ExternalShipmentErasureChallenge",
     "Guide",
+    "LegalDocumentRevision",
     "HairColor",
     "HairLength",
     "HomepageBanner",

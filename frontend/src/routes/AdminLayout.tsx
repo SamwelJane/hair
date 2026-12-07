@@ -12,6 +12,7 @@ const LINKS = [
   { href: "/admin/promotions", label: "Promotions" },
   { href: "/admin/products", label: "Products" },
   { href: "/admin/guides", label: "Guides" },
+  { href: "/admin/legal-documents", label: "Legal Documents" },
   { href: "/admin/categories", label: "Categories" },
   { href: "/admin/suppliers", label: "Suppliers" },
   { href: "/admin/homepage/banners", label: "Homepage Banners" },

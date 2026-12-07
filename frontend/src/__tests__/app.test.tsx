@@ -18,8 +18,9 @@ import { en } from "../lib/i18n/en";
 import { fr } from "../lib/i18n/fr";
 import { vi } from "../lib/i18n/vi";
 
-function renderInProviders(ui: React.ReactElement) {
+function renderInProviders(ui: React.ReactElement, initialQueries: Array<{ key: readonly unknown[]; data: unknown }> = []) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  for (const query of initialQueries) qc.setQueryData(query.key, query.data);
   return renderToStaticMarkup(
     <QueryClientProvider client={qc}>
       <AuthProvider>
@@ -43,6 +44,35 @@ function renderGuideTopic(slug: string) {
 }
 
 describe("Frontend components & domain coverage", () => {
+  it("renders the selected country legal edition and labels the global fallback", () => {
+    const kenyaTerms = {
+      document_type: "terms", requested_country_code: "KE", country_code: "KE", country_name: "Kenya",
+      is_global_fallback: false, locale: "en", version: 2, effective_date: "2026-12-01",
+      published_at: "2026-12-01T00:00:00Z",
+      translation: { title: "Kenya Terms", summary: "Local edition", sections: [{ heading: "Returns", paragraphs: ["Local return window"], bullets: [] }] },
+      source_references: [],
+    };
+    const countryPage = renderInProviders(<TermsPage />, [
+      { key: ["legal-document", "terms", "KE", "en"], data: kenyaTerms },
+    ]);
+    expect(countryPage).toContain("Kenya Terms");
+    expect(countryPage).toContain("Local return window");
+    expect(countryPage).not.toContain("Global interim edition");
+
+    const fallbackTerms = {
+      ...kenyaTerms,
+      country_code: "GLOBAL",
+      is_global_fallback: true,
+      translation: { ...kenyaTerms.translation, title: "Global Interim Terms" },
+    };
+    const fallbackPage = renderInProviders(<TermsPage />, [
+      { key: ["legal-document", "terms", "KE", "en"], data: fallbackTerms },
+    ]);
+    expect(fallbackPage).toContain("Global Interim Terms");
+    expect(fallbackPage).toContain("Global interim edition");
+    expect(fallbackPage).toContain("Kenya");
+  });
+
   it("generates a scannable Code39 SVG barcode for VNKE and VNCM tracking numbers", () => {
     const html = renderToStaticMarkup(<Code39BarcodeSvg value="VNCM-20261201-ABC123" />);
     expect(html).toContain('aria-label="Barcode VNCM-20261201-ABC123"');
@@ -87,13 +117,32 @@ describe("Frontend components & domain coverage", () => {
   });
 
   it("renders PrivacyPage, TermsPage, GuidesPage, and NotFoundPage cleanly", () => {
-    const privacy = renderInProviders(<PrivacyPage />);
-    expect(privacy).toContain("Data Privacy Notice");
+    const publishedPrivacy = {
+      document_type: "privacy", requested_country_code: "KE", country_code: "KE", country_name: "Kenya",
+      is_global_fallback: false, locale: "en", version: 1, effective_date: "2026-12-01",
+      published_at: "2026-12-01T00:00:00Z",
+      translation: { title: "Kenya Privacy Notice", summary: "Kenya edition", sections: [{ heading: "Parcel privacy", paragraphs: ["De-identified parcel labels protect customer details."], bullets: [] }] },
+      source_references: [],
+    };
+    const privacy = renderInProviders(<PrivacyPage />, [
+      { key: ["legal-document", "privacy", "KE", "en"], data: publishedPrivacy },
+    ]);
+    expect(privacy).toContain("Kenya Privacy Notice");
     expect(privacy).toContain("De-identified parcel labels");
+    expect(privacy).toContain("Request erasure for a parcel without an account");
 
-    const terms = renderInProviders(<TermsPage />);
-    expect(terms).toContain("Terms of Service");
-    expect(terms).toContain("Ready-to-Ship");
+    const globalTerms = {
+      document_type: "terms", requested_country_code: "KE", country_code: "GLOBAL", country_name: "Kenya",
+      is_global_fallback: true, locale: "en", version: 3, effective_date: "2026-12-01",
+      published_at: "2026-12-01T00:00:00Z",
+      translation: { title: "Global Terms of Service", summary: "Interim edition", sections: [{ heading: "Orders", paragraphs: ["Order details are shown at checkout."], bullets: [] }] },
+      source_references: [],
+    };
+    const terms = renderInProviders(<TermsPage />, [
+      { key: ["legal-document", "terms", "KE", "en"], data: globalTerms },
+    ]);
+    expect(terms).toContain("Global Terms of Service");
+    expect(terms).toContain("Global interim edition");
 
     const guides = renderInProviders(<GuidesPage />);
     expect(guides).toContain("Find hair that fits your life");
